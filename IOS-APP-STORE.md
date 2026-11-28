@@ -56,7 +56,7 @@ what web users see apart from the Terms and Privacy pages.
 | --- | --- |
 | The set-up questions; targets set from weight and goal | Your own calorie and protein targets (Settings → Daily targets) |
 | This week's plan: "Plan my week for me", or pick from the 41 core recipes | "More ideas", Recipes → "Find more meal ideas" (all 130), typing in your own recipes |
-| Next week, but only from Friday (the week worth planning then) | Next week any day; the Sunday check-in that plans next week |
+| Next week, but only Friday to Sunday, when it is the week worth planning (Cameron confirmed, 28 Nov) | Next week any day; the Sunday check-in that plans next week |
 | The shopping list for **one** supermarket (picked on Shop, changeable in Settings) | The other three shops' prices, the "Cheapest" badge, "Where can I save?" switches |
 | Cook: the run sheet, step-by-step cook mode, the timer | Ingredient swaps ("Change the ingredients"), thighs instead of breast |
 | Home: this week's protein and food cost; avoid list, milk, reminders, account, backup | Weigh-ins and target nudges, spending by week (Home's progress cards) |
@@ -334,7 +334,7 @@ v104 (subscriptions), in order:
 2. RevenueCat: the app, the `premium` entitlement, the `default` offering, the public key into `config.js`, `MOCK_PURCHASES: false`.
 3. Deploy the RevenueCat webhook and test with a sandbox Apple ID on a real phone: subscribe, cancel, renew, restore,
    refund.
-4. ~~Pick the colours.~~ Done 28 Nov: dark navy (Midnight) stays the default. Still open: say if any lock should move between free and Premium.
+4. ~~Pick the colours.~~ Done 28 Nov: dark navy (Midnight) stays the default. Locks confirmed 28 Nov, including next week staying open to free users Friday to Sunday.
 5. Ask Monetise the questions in "Paid acquisition"; then pick an attribution route.
 6. Decide whether the website should move to the same free version and subscription (it still has the free week and £4.99 once).
 

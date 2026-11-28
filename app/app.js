@@ -141,7 +141,7 @@ const premium = () => !tiered() || paidUp() || matesUnlocked() || !!storePremium
 const isLocked = () => tiered() && !premium();
 const lockAttr = (why) => (isLocked() ? ` data-lock="${why}"` : '');
 const lockMark = () => (isLocked() ? `<span class="lockic" aria-label="Premium">${ic('lock', 14)}</span>` : '');
-// Free: one week at a time. This week always; next week from Friday (when it is the week worth planning). Premium: next week any day.
+// Free: one week at a time. This week always; next week Friday to Sunday, when it is the week worth planning (Cameron kept this, 28 Nov 2026). Premium: next week any day.
 const weekLocked = (k) => isLocked() && k === S.nextMon && ![0, 5, 6].includes(new Date().getDay());
 // Free: the list is for one supermarket, the one picked (Shop or Settings), or the week's own until one is picked. Premium: any, per week.
 const shopFor = (w) => (premium() ? w.shop : S.settings.myShop || w.shop);
