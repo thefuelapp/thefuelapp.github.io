@@ -10,7 +10,7 @@ results); no visible brands or faces; one photo per meal, never shared. Use `too
 | File | Meal | Photographer | Licence | Source |
 |---|---|---|---|---|
 | apple_crumble_overnight_oats.jpg | Apple crumble overnight oats | healthiermi | CC BY-SA 2.0 | https://www.flickr.com/photos/54781600@N05/29028527064 |
-| bacon_chicken_ranch_pasta.jpg | Creamy bacon chicken ranch pasta | CharmaineZoe's Marvelous Melange | CC BY 2.0 | https://www.flickr.com/photos/53499099@N00/26959168088 |
+| bacon_chicken_ranch_pasta.jpg | Creamy bacon chicken ranch pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/bacon_chicken_ranch_pasta.jpg |
 | banana_egg_pancakes.jpg | Banana egg pancakes | jonolist | CC BY-SA 2.0 | https://www.flickr.com/photos/46635911@N00/3848803773 |
 | banana.jpg | Peanut butter banana toast | @drunkenchimp | Unsplash Licence | https://unsplash.com/photos/a-piece-of-bread-with-bananas-and-nuts-on-it-iFa7eAcmfs8 |
 | bang_bang_salad.jpg | Bang bang crispy rice chicken salad | eknott@pdqfreshfoodfast.com | CC BY-SA 2.0 | https://www.flickr.com/photos/60683780@N07/5578026060 |
@@ -58,7 +58,7 @@ results); no visible brands or faces; one photo per meal, never shared. Use `too
 | eggbowl.jpg | Beef & egg chipotle bowls (mince or steak) | @vshnv_c | Unsplash Licence | https://unsplash.com/photos/food-photography-of-sandwich-and-cooked-meat-fU5_WBTXa_Y |
 | eggs_toast.jpg | Eggs on toast | jeffreyw | CC BY 2.0 | https://www.flickr.com/photos/7927684@N03/8337577843 |
 | eggs.jpg | welcome screen | @coffeefyworkafe | Unsplash Licence | https://unsplash.com/photos/sunny-side-up-egg-on-black-ceramic-plate-uh0zvg5VjlA |
-| fajitas.jpg | Chicken fajitas | jeffreyw | CC BY 2.0 | https://www.flickr.com/photos/7927684@N03/4871932179 |
+| fajitas.jpg | Chicken fajitas | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/fajitas.jpg |
 | friedrice-2.jpg | Prawn and egg fried rice | @picoftasty | Unsplash Licence | https://unsplash.com/photos/fry-rice-with-prawn-dish-dTNNDTbZr8I |
 | friedrice-3.jpg | Egg fried rice | @herryshani | Unsplash Licence | https://unsplash.com/photos/a-bowl-of-rice-with-vegetables-MVMohJBieo4 |
 | garlic_butter_chicken_rice.jpg | Garlic butter chicken with rice and broccoli | MattCC716 | CC BY-SA 2.0 | https://www.flickr.com/photos/27874898@N00/52049045840 |
@@ -77,7 +77,7 @@ results); no visible brands or faces; one photo per meal, never shared. Use `too
 | nuts.jpg | Handful of mixed nuts | @metinozer | Unsplash Licence | https://unsplash.com/photos/a-white-bowl-filled-with-nuts-on-top-of-a-table-emgaZL0cGqw |
 | pancakes.jpg | Cottage cheese protein pancakes | @calumlewis | Unsplash Licence | https://unsplash.com/photos/blue-and-white-ceramic-plate-with-pancakes-8Nc_oQsc2qQ |
 | pasta-salad.jpg | Tuna pasta salad | @shootdelicious | Unsplash Licence | https://unsplash.com/photos/vegetable-salad-in-white-ceramic-bowl-mW0LIBBHNdE |
-| pb_chicken_wrap.jpg | Peanut butter chicken wrap | stu_spivack | CC BY-SA 2.0 | https://www.flickr.com/photos/35034346243@N01/154761523 |
+| pb_chicken_wrap.jpg | Peanut butter chicken wrap | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/pb_chicken_wrap.jpg |
 | pesto_gnocchi.jpg | Crispy chicken & creamy pesto pasta | jeffreyw | CC BY 2.0 | https://www.flickr.com/photos/7927684@N03/4435988397 |
 | pitta-2.jpg | Turkey burgers in pitta | @angelopantazis | Unsplash Licence | https://unsplash.com/photos/a-close-up-of-a-sandwich-on-a-plate-TiTp2KE9Bfw |
 | pitta.jpg | Chicken pitta pockets with cucumber skyr | @myerslk88 | Unsplash Licence | https://unsplash.com/photos/a-plate-of-food-t97ZUtiJ6hc |
@@ -87,7 +87,7 @@ results); no visible brands or faces; one photo per meal, never shared. Use `too
 | porridge.jpg | Protein porridge | @wilcrza | Unsplash Licence | https://unsplash.com/photos/a-plate-of-food-VeRTm8WMTNM |
 | prawn_coconut_curry.jpg | Prawn coconut curry | rovingI | CC BY 2.0 | https://www.flickr.com/photos/70522326@N00/2203956526 |
 | quesadilla.jpg | Bean and cheese quesadillas | @benjaminguardia | Unsplash Licence | https://unsplash.com/photos/a-plate-topped-with-a-quesadilla-cut-in-half-_BW-YmENFcM |
-| red_curry.jpg | Coconut chicken red curry | ShashiBellamkonda | CC BY 2.0 | https://www.flickr.com/photos/35899785@N00/4172698679 |
+| red_curry.jpg | Coconut chicken red curry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/red_curry.jpg |
 | ricebowl-1.jpg | Soy sesame chicken rice box | @zayed_ahmed_zadu | Unsplash Licence | https://unsplash.com/photos/fried-rice-bowl-with-glazed-chicken-ZK8kPP8I4rY |
 | salmon_pesto_pasta.jpg | Salmon pesto pasta with peas | Jeffrey_Allen | CC BY 2.0 | https://www.flickr.com/photos/41092497@N00/3774411161 |
 | salmon_traybake.jpg | Salmon, potato and broccoli traybake | nathanborror | CC BY 2.0 | https://www.flickr.com/photos/72897141@N00/2815891083 |
@@ -99,7 +99,7 @@ results); no visible brands or faces; one photo per meal, never shared. Use `too
 | shawarma_chicken_bowl.jpg | Shawarma-spiced chicken bowl | Shoshanah | CC BY 2.0 | https://www.flickr.com/photos/68737200@N00/3856978749 |
 | skewers.jpg | Satay chicken skewers | @zayed_ahmed_zadu | Unsplash Licence | https://unsplash.com/photos/a-blue-plate-topped-with-meat-and-vegetables-2EhrT8L_IWo |
 | skyr_pb_bowl.jpg | Skyr with peanut butter and honey | missmeng | CC BY 2.0 | https://www.flickr.com/photos/41720539@N03/8126243331 |
-| slow_cooker_chicken_burritos.jpg | Slow cooker chicken & rice burritos | theCSSdiv | CC BY 2.0 | https://www.flickr.com/photos/92146798@N00/5137293375 |
+| slow_cooker_chicken_burritos.jpg | Slow cooker chicken & rice burritos | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/slow_cooker_chicken_burritos.jpg |
 | snack_avocado_egg_toast.jpg | Avocado and egg on toast | koelnblogging.com | CC BY 2.0 | https://www.flickr.com/photos/79720048@N07/38163380282 |
 | snack_babybel_apple.jpg | Babybel and an apple | Berries.com | CC BY 2.0 | https://www.flickr.com/photos/126560659@N06/17047772758 |
 | snack_cheese_wrap.jpg | Cheese and cucumber wrap roll | Vegan Feast Catering | CC BY 2.0 | https://www.flickr.com/photos/25128194@N02/5004379023 |
