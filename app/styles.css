@@ -1530,3 +1530,11 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .brandbar .trialpill.pill-pro::before { display: none; }
 .brandbar .trialpill.pill-pro { display: inline-flex; align-items: center; gap: 5px; }
 .lockic { display: inline-flex; vertical-align: -2px; opacity: .8; }
+/* v104: locked things in the free version (the iPhone app) */
+.shopbtn.locked { opacity: .75; } .shopbtn.locked .pr { display: inline-flex; align-items: center; }
+.lockrow, .lockcard { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; padding: 14px 15px; margin: 10px 0; }
+.lockrow b { display: block; font-size: 15px; } .lockrow small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.lockcard .lbl { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; } .lockcard .small { display: block; }
+.btn .lockic, .gr-v .lockic, .wtabs .lockic, .hswitch .lockic { margin-left: 6px; }
+.look .lockic { margin-left: auto; }
+.card.myshop h3 { margin: 0; }

@@ -138,6 +138,13 @@ function canUse() { return !cloud.enabled || tiered() || hasAccess() || trialAct
 // opens the paywall (an element with data-lock="<why>" is caught first thing in onAction). Bought on the web, a code or the mates unlock = Premium.
 const tiered = () => cloud.enabled && iapWanted();
 const premium = () => !tiered() || paidUp() || matesUnlocked() || !!storePremium();
+const isLocked = () => tiered() && !premium();
+const lockAttr = (why) => (isLocked() ? ` data-lock="${why}"` : '');
+const lockMark = () => (isLocked() ? `<span class="lockic" aria-label="Premium">${ic('lock', 14)}</span>` : '');
+// Free: one week at a time. This week always; next week from Friday (when it is the week worth planning). Premium: next week any day.
+const weekLocked = (k) => isLocked() && k === S.nextMon && ![0, 5, 6].includes(new Date().getDay());
+// Free: the list is for one supermarket, the one picked (Shop or Settings), or the week's own until one is picked. Premium: any, per week.
+const shopFor = (w) => (premium() ? w.shop : S.settings.myShop || w.shop);
 // v87: someone who has never put a meal in any week is still "new". New people open on Plan (not Home) and see one clear first step.
 const everPlanned = () => !!S.stepPlanned || Object.values(S.weeks || {}).some((w) => Object.values(w.portions || {}).some((n) => n > 0));
 // "Planned a week" (the goal the launch plan counts): a week with at least 7 meals in it. It also starts the free-week clock.
@@ -375,7 +382,7 @@ function portionsFromGrid(w = W()) {
 function dayList(days) { const c = {}; for (const d of days) c[d] = (c[d] || 0) + 1; return Object.keys(c).map(Number).sort((x, y) => x - y).map((d) => c[d] > 1 ? `${P.DAYS[d]} ×${c[d]}` : P.DAYS[d]).join(', '); }
 function weekLabel(k) { return k === S.thisMon ? 'This week' : k === S.nextMon ? 'Next week' : `Week of ${fmtDate(k)}`; }
 function weekSwitch() {
-  return `<div class="wtabs" role="tablist">${[S.thisMon, S.nextMon].map((k) => `<button role="tab" aria-selected="${S.activeWeek === k}" class="${S.activeWeek === k ? 'on' : ''}" data-action="week" data-week="${k}">${weekLabel(k)}<small>${fmtDate(k)} – ${fmtDate(addDays(k, 6))}</small></button>`).join('')}</div>`;
+  return `<div class="wtabs" role="tablist">${[S.thisMon, S.nextMon].map((k) => `<button role="tab" aria-selected="${S.activeWeek === k}" class="${S.activeWeek === k ? 'on' : ''}" data-action="week" data-week="${k}"${weekLocked(k) ? ' data-lock="ahead"' : ''}>${weekLabel(k)}${weekLocked(k) ? lockMark() : ''}<small>${fmtDate(k)} – ${fmtDate(addDays(k, 6))}</small></button>`).join('')}</div>`;
 }
 
 // One line under each page title: where this page sits in Plan, Shop, Cook (n = 0 for the two extras).
@@ -525,6 +532,7 @@ async function syncOnFocus() {
 const SUB_SCREENS = ['recipes', 'pantry', 'settings']; // screens reached from More (or a link), not from the tab bar: they carry a Back button
 function markTabs() { const w = W(); if (!w) return; const d = { plan: Object.values(w.portions || {}).some((n) => n > 0), shop: !!w.done }; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('done', !!d[b.dataset.tab])); }
 function render(opts = {}) {
+  if (weekLocked(S.activeWeek) && !['off', 'loading'].includes(cloud.status)) S.activeWeek = S.thisMon; // not while the account is still loading: a web buyer would look free for a moment
   if (S.tab !== 'shop') { saveUndo = null; saveOpen = false; priceOpen = false; trolleyOpen = false; hideUndo(); } // leaving Shop drops the Undo: the week may be edited elsewhere
   const view = document.getElementById('view'); const y = view.scrollTop;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === S.tab || (b.dataset.tab === 'more' && ['recipes', 'pantry', 'settings'].includes(S.tab)))); markTabs();
@@ -572,11 +580,11 @@ function homeTop(w) {
   const left = steps.filter((x) => !x.done).length; const now = steps.findIndex((x) => !x.done);
   const chips = `<div class="hsteps">${steps.map((x, i) => `${i ? '<i></i>' : ''}<button class="${x.done ? 'done' : i === now ? 'now' : ''}" data-action="go-tab" data-to="${x.k}">${x.word}${x.done ? ic('check', 14) : ''}</button>`).join('')}<span>${left ? `${left} to go` : 'All done'}</span></div>`;
   let next = null;
-  if (due.length) next = { eye: 'Sunday check-in', title: due[0] === S.thisMon ? 'Check in on this week' : `Check in on ${fmtDate(due[0])}`, sub: 'Under a minute', attrs: `data-action="checkin-start" data-week="${due[0]}"` };
+  if (due.length && !isLocked()) next = { eye: 'Sunday check-in', title: due[0] === S.thisMon ? 'Check in on this week' : `Check in on ${fmtDate(due[0])}`, sub: 'Under a minute', attrs: `data-action="checkin-start" data-week="${due[0]}"` };
   else if (!planned) next = null;
   else if (now === 1) next = { eye: 'Next · step 2 of 3', title: c && lines.length ? `Shop at ${esc(P.SHOP_NAMES[c.shop])}` : 'Shop', sub: c && lines.length ? `${lines.length - ticked} to get${ticked ? ` · ${ticked} in the trolley` : ''}` : 'Your list is ready', attrs: 'data-action="go-tab" data-to="shop"' };
   else if (now === 2) next = { eye: 'Next · step 3 of 3', title: `Cook ${cookShort(w)}${cookGone ? ' · gone' : ''}`, sub: rs && rs.list.length ? `${rs.list.length} recipe${rs.list.length === 1 ? '' : 's'} · ${rs.minutes} min` : 'Nothing to batch cook', attrs: 'data-action="go-tab" data-to="cook"' };
-  else if (S.activeWeek === S.thisMon) next = { eye: 'Week sorted', title: 'Plan next week', sub: `${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}`, attrs: `data-action="go-tab" data-to="plan" data-week="${S.nextMon}"` };
+  else if (S.activeWeek === S.thisMon) next = { eye: 'Week sorted', title: 'Plan next week', sub: weekLocked(S.nextMon) ? 'Opens on Friday, or now with Premium' : `${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}`, attrs: `data-action="go-tab" data-to="plan" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}` };
   const nextHtml = next ? `<button class="nextrow" ${next.attrs}><span class="grow"><small>${next.eye}</small><b>${next.title}</b><span>${next.sub}</span></span><i>${ic('go', 20)}</i></button><div class="pline"><i style="width:${Math.round(((3 - left) / 3) * 100)}%"></i></div>` : '';
   const nxt = S.weeks[S.nextMon]; const nextPlanned = Object.values(nxt?.portions || {}).some((n) => n > 0);
   const nudge = S.activeWeek === S.thisMon && todayIdx() >= 5 && !nextPlanned && now !== -1 ? `<button class="hlink" data-action="go-tab" data-to="plan" data-week="${S.nextMon}">Next week is not planned yet${ic('go', 14)}</button>` : '';
@@ -591,7 +599,7 @@ function homeMenu(w) {
 function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
-  const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${fmtDate(S.activeWeek)} – ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}">${weekLabel(other)}${ic('go', 14)}</button></div>`;
+  const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${fmtDate(S.activeWeek)} – ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
   const next = homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
@@ -621,7 +629,8 @@ function renderHome() {
     weight = `<div class="card"><div class="row"><span class="grow lbl">${ic('scale', 15)}Weight · ${goalName}</span><button class="btn ghost small" data-action="weigh-add">Add today</button></div>${svg}<p class="small muted" style="margin:4px 0 0">${esc(verdict)}</p></div>`
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
   }
-  return `${head}${next}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${spend}${weight}${wn}`;
+  const progress = isLocked() ? `<button class="card lockcard" data-action="paywall" data-why="progress"><span class="grow"><span class="lbl">${ic('scale', 15)}Your progress</span><span class="small muted">Weight trend and spending, week by week.</span></span>${lockMark()}</button>` : `${spend}${weight}`;
+  return `${head}${next}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
 }
 // ----- More: everything that isn't a step. Recipes, Pantry and Settings are the same pages as before, reached from here. -----
 // v101: one kind of row everywhere a list of settings or links is shown. A group is a rounded panel; a row shows a label, its value and an arrow.
@@ -633,7 +642,7 @@ function renderMore() {
   const due = checkinWeeks(); const done = (S.checkins || {})[S.thisMon];
   return `<h1>More</h1>
   ${gl('', gr('Recipes', `${REC().filter((r) => inLibrary(r.id)).length} in your list`, 'data-action="go-tab" data-to="recipes"', { icon: 'book' }) + gr('Pantry', 'What you have', 'data-action="go-tab" data-to="pantry"', { icon: 'tub' }) + gr('Settings', '', 'data-action="go-tab" data-to="settings"', { icon: 'cog' }))}
-  ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, 'Due', `data-action="checkin-start" data-week="${k}"`, { icon: 'check', cls: 'due' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
+  ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, isLocked() ? lockMark() : 'Due', `data-action="checkin-start" data-week="${k}"${lockAttr('ahead')}`, { icon: 'check', cls: 'due' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', isLocked() ? lockMark() : done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"${lockAttr('ahead')}`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
   ${gl('About', gr('What is new', APP_VERSION, 'data-action="set-sheet" data-sheet="whatsnew"') + grLink('Help and contact', 'support.html') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html'))}
   <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION}<br>Meal photos show a similar dish, from Unsplash photographers.</p>`;
 }
@@ -809,7 +818,7 @@ function renderPlan() {
     const tagChips = tagTags.length > 1 ? `<div class="chip-row"><button class="chip ${!tag ? 'on' : ''}" data-action="idea-tag" data-tag="">All</button>${tagTags.map(([k, l]) => `<button class="chip ${tag === k ? 'on' : ''}" data-action="idea-tag" data-tag="${k}">${l}</button>`).join('')}</div>` : '';
     const moreHtml = !extraAll.length ? '' : planMore
       ? `<h2 class="pickgroup more" id="more-meals">More ideas <span>${extraAll.length}</span></h2>${tagChips}${extra.length ? tiles(extra) : '<p class="small muted">Nothing under that filter.</p>'}<button class="btn ghost block" data-action="plan-more" style="margin:12px 0 10px">Hide more ideas</button>`
-      : `<button class="btn ghost block" data-action="plan-more" id="more-meals" style="margin:12px 0 10px">More ideas · ${extraAll.length}</button>`;
+      : `<button class="btn ghost block" data-action="plan-more" id="more-meals" style="margin:12px 0 10px"${lockAttr('library')}>More ideas · ${extraAll.length}${lockMark()}</button>`;
     const st0 = S.settings;
     const start = !everPlanned()
       ? `<div class="card starthero" id="pick-head"><h3>Plan your week</h3><p class="small muted" style="margin:2px 0 12px">Your targets: <b>${st0.proteinTarget}g protein</b> a day · <b>${(st0.kcalTarget || 0).toLocaleString()} kcal</b> · <b>£${st0.budget}</b> a week</p><button class="btn block autoplanbtn" data-action="autoplan">Plan my week for me</button><p class="small muted" style="margin:8px 0 0">One tap fills your week to those targets and prices it at four supermarkets. Swap any meal after.</p></div><h2 class="orpick">Or pick the meals yourself</h2>`
@@ -1049,7 +1058,7 @@ function shopTotals(w, { recipes = REC(), all = false, thigh = S.settings.prefer
     b.elsewhereWeek = P.round2(b.notSold.filter((m) => !isStock(m.id)).reduce((t, m) => t + cheapestElsewhere(m.id, b.shop), 0));
   }
   ranked.sort((a, b) => (a.unpriced.length - b.unpriced.length) || (a.comparable - b.comparable));
-  return { ...sn, ranked, byShop, cheapestElsewhere, isStock, best: ranked[0] || null, chosen: byShop[w.shop] || ranked[0] || null };
+  return { ...sn, ranked, byShop, cheapestElsewhere, isStock, best: ranked[0] || null, chosen: byShop[shopFor(w)] || ranked[0] || null };
 }
 function tillNow(w, o) { const t = shopTotals(w, o); return Object.keys(t.needsAll).length && t.chosen ? { shop: t.chosen.shop, total: t.chosen.comparable, stock: t.chosen.stock } : null; }
 
@@ -1061,7 +1070,7 @@ function autoPlan(seed = 1, opts = {}) {
   toast('Planning your week…', 4000);
   setTimeout(() => {
     const raw = RAW(), learn = learnFromMeals(S.meals); // what the Sunday check-ins taught us: skipped-twice mains are left out, eaten-every-time ones get a nudge
-    const pool = raw.filter((r) => !r.slots.includes('snack') && !isAvoided(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast'));
+    const pool = raw.filter((r) => !r.slots.includes('snack') && !isAvoided(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast') && (premium() || inLibrary(r.id))); // the free version plans from its own recipes
     const args = { P, ING: ING(), core: new Set(raw.filter((r) => r.core).map((r) => r.id)), liked: learn.liked, days: liveDays(w), cookDay: w.cookDay, kcal: S.settings.kcalTarget, protein: S.settings.proteinTarget, budget: S.settings.budget,
       pantry: w.pantry || {}, resolve: resolveFor(w), choiceOf: (id) => { const it = ingById(id); return it?.choices?.length ? chosenFor(w, it) : null; }, seed, differentFrom: before };
     let r = planWeek({ ...args, pool: before ? pool : pool.filter((x) => inLibrary(x.id)) }); // "Try another week" draws on every recipe they eat, so it really is another week
@@ -1232,9 +1241,10 @@ function renderShop() {
   const verdict = P.budgetVerdict(chosen.weekly, 0, budget); // v86: the budget is judged on the week's food; one-off basics are shown on their own
   const oldest = ranked.map((b) => b.oldest).filter(Boolean).sort()[0];
   // shop picker: one chip per shop, total on it
-  const chips = ranked.map((b) => {
+  const chips = (isLocked() ? P.SHOPS.map((x) => byShop[x]).filter(Boolean) : ranked).map((b) => { // free: a fixed order, so the order does not give the cheapest away
+    if (isLocked() && b !== chosen) return `<button class="shopbtn locked" data-action="pick-shop" data-shop="${b.shop}" data-lock="compare"><span class="sn"><b>${P.SHOP_NAMES[b.shop]}</b></span><span class="pr">${lockMark()}</span></button>`; // free: the other shops' prices are Premium
     const dead = b.unpriced.length === b.missing.length && b.lines.length === 0;
-    const tag = b === bestWeek && b.lines.length ? '<em>Cheapest</em>' : b.notSold.length ? `<em class="q">${b.notSold.length} not sold</em>` : b.unpriced.length ? `<em class="q">${b.unpriced.length} unpriced</em>` : '';
+    const tag = b === bestWeek && b.lines.length && !isLocked() ? '<em>Cheapest</em>' : b.notSold.length ? `<em class="q">${b.notSold.length} not sold</em>` : b.unpriced.length ? `<em class="q">${b.unpriced.length} unpriced</em>` : '';
     return `<button class="shopbtn ${b === chosen ? 'on' : ''} ${dead ? 'dead' : ''}" data-action="pick-shop" data-shop="${b.shop}" aria-pressed="${b === chosen}"><span class="sn"><b>${P.SHOP_NAMES[b.shop]}</b>${tag}</span><span class="pr">${b.lines.length ? P.gbp(b.weekly) : '—'}</span></button>`;
   }).join('');
   // the list for the chosen shop
@@ -1279,11 +1289,11 @@ function renderShop() {
   const ideas = saveOpen ? saveIdeas(w) : { list: [], all: 0 }; const undo = undoFor(w);
   const ideaRow = (x) => `<div class="line saverow"><span class="grow"><span class="name">${esc(x.title)}</span><span class="sub">${esc(x.sub)}</span></span><span class="cost alt">−${P.gbp(x.save)}</span><button class="btn small" data-action="save-switch" data-key="${esc(x.key)}">Switch</button></div>`;
   const undoHtml = undo ? `<div class="done-box undo-box"><span>${esc(undo.text)}</span><button class="btn ghost small" data-action="save-undo">Undo</button></div>` : '';
-  const whyHtml = chosen.lines.length ? `<details class="fold" id="savefold" ${saveOpen ? 'open' : ''}><summary><b>Where can I save?</b><span class="muted small">cheaper switches, made for you</span></summary>
+  const whyHtml = !chosen.lines.length ? '' : isLocked() ? `<button class="lockrow" data-action="paywall" data-why="compare"><span class="grow"><b>Where can I save?</b><small>Cheaper switches, made for you</small></span>${lockMark()}</button>` : `<details class="fold" id="savefold" ${saveOpen ? 'open' : ''}><summary><b>Where can I save?</b><span class="muted small">cheaper switches, made for you</span></summary>
     ${undoHtml}
     ${ideas.list.map(ideaRow).join('') || `<p class="small muted">${!saveOpen ? 'Working out the switches…' : undo ? 'Nothing else worth switching.' : ideas.started ? (w.done ? 'This shop is done.' : 'Untick your list to see switches again.') : 'Nothing cheaper that keeps your protein up.'}</p>`}
     ${ideas.list.length > 1 && ideas.all > 0 ? `<button class="btn block" data-action="save-all" style="margin-top:10px">Make all these switches · ${P.gbp(ideas.all)} cheaper</button>` : ''}
-    </details>` : ''; // Cameron: just the switches. The price-of-everything lists went.
+    </details>`; // Cameron: just the switches. The price-of-everything lists went.
   const splitHtml = '';
   const unpricedAll = ids.filter((id) => !(ingById(id)?.packs || []).length).map((id) => ingById(id)?.name);
   const haveIds = Object.keys(needsAll).filter((id) => pantryFor[id] !== undefined);
@@ -1315,14 +1325,16 @@ function renderShop() {
   const toolRows = gl('', gr('Add something to this shop', '', 'data-action="extra-add"', { icon: 'plus' }) + gr('Share the list', '', 'data-action="share-list"', { icon: 'share' }) + gr('Copy the list', '', 'data-action="copy-list"', { icon: 'copy', plain: true }) + (online[chosen.shop] ? grLink(`Shop online at ${P.SHOP_NAMES[chosen.shop]}`, online[chosen.shop](''), { icon: 'basket', blank: true }) : ''));
   const cd = cookData(w).rs; const nextRow = `<button class="nextrow" data-action="go-tab" data-to="cook"><span class="grow"><small>Next · step 3 of 3</small><b>Cook ${cookShort(w)}</b><span>${cd.list.length ? `${cd.list.length} recipe${cd.list.length === 1 ? '' : 's'} · ${hm(cd.minutes)}` : 'Nothing to batch cook'}</span></span><i>${ic('go', 20)}</i></button>`;
   // v88: price → where are you shopping → basics → save fold → the list → stock-ups → extras → facts → share → next
-  const verdictHtml = verdict.state === 'ok' ? `<p class="verdict ok">✓ ${P.gbp(verdict.left)} under your ${P.gbp(budget)}</p>` : `<p class="verdict over">${P.gbp(verdict.over)} over your ${P.gbp(budget)} · <a href="#" data-action="open-save">Where can I save?</a></p>`;
+  const verdictHtml = verdict.state === 'ok' ? `<p class="verdict ok">✓ ${P.gbp(verdict.left)} under your ${P.gbp(budget)}</p>` : `<p class="verdict over">${P.gbp(verdict.over)} over your ${P.gbp(budget)} · <a href="#" data-action="open-save"${lockAttr('compare')}>Where can I save?</a></p>`;
+  const myShopCard = isLocked() && !S.settings.myShop ? `<div class="card myshop"><h3>Where do you shop?</h3><p class="small muted" style="margin:2px 0 10px">Your list is for one supermarket. Pick yours; you can change it in Settings.</p><div class="chip-row">${P.SHOPS.map((x) => `<button class="chip ${x === chosen.shop ? 'on' : ''}" data-action="my-shop" data-shop="${x}">${P.SHOP_NAMES[x]}</button>`).join('')}</div></div>` : '';
   return `${shopTop}
+  ${myShopCard}
   ${doneBox}
   <div class="card shophead slim"><div class="row"><span class="grow"><b class="bigtotal">${P.gbp(chosen.weekly)}</b> <span class="muted">at ${P.SHOP_NAMES[chosen.shop]}</span></span><span class="leftn"><b>${toGet.length}</b> left</span></div>
     <div class="budget prog"><i style="width:${chosen.lines.length ? Math.round(got.length / chosen.lines.length * 100) : 0}%"></i></div>
     ${verdictHtml}${chosen.stock > 0.004 ? `<p class="small muted" style="margin:2px 0 0">Plus ${P.gbp(chosen.stock)} of cupboard basics, bought once.</p>` : ''}
   </div>
-  <details class="fold" id="pricefold" ${priceOpen ? 'open' : ''}><summary><b>Prices by shop and savings</b><span class="muted small">${cupHtml ? 'Compare shops and tick off what you own' : bestWeek && bestWeek.lines.length ? `${P.SHOP_NAMES[bestWeek.shop]} is cheapest this week` : 'Compare the four shops'}</span></summary>
+  <details class="fold" id="pricefold" ${priceOpen ? 'open' : ''}><summary><b>Prices by shop and savings</b><span class="muted small">${isLocked() ? (cupHtml ? 'Tick off what you own. Compare shops with Premium' : 'Compare the four shops with Premium') : cupHtml ? 'Compare shops and tick off what you own' : bestWeek && bestWeek.lines.length ? `${P.SHOP_NAMES[bestWeek.shop]} is cheapest this week` : 'Compare the four shops'}</span></summary>
     <div class="shops" style="margin-top:10px">${chips}</div>
     ${cupHtml}
     ${whyHtml}
@@ -1471,13 +1483,13 @@ function renderRecipes() {
   const tag = S.ideaTag || '';
   const ideas = all.filter((r) => !inLibrary(r.id) && !isAvoided(r) && (!tag || tagsOf(r).has(tag)) && (!q || r.name.toLowerCase().includes(q)));
   const ideasCount = all.filter((r) => !inLibrary(r.id) && !isAvoided(r)).length;
-  const ideasHtml = S.ideasOpen ? `<div class="card" id="ideas"><h3>Meal ideas <span class="muted small">${ideasCount} not in your list</span></h3>
+  const ideasHtml = S.ideasOpen && !isLocked() ? `<div class="card" id="ideas"><h3>Meal ideas <span class="muted small">${ideasCount} not in your list</span></h3>
     <div class="chip-row"><button class="chip ${!tag ? 'on' : ''}" data-action="idea-tag" data-tag="">All</button>${TAGS.map(([k, l]) => `<button class="chip ${tag === k ? 'on' : ''}" data-action="idea-tag" data-tag="${k}">${l}</button>`).join('')}</div>
     ${ideas.length ? ideas.map((r) => recipeRow(r, `<button class="btn small" data-action="lib-add" data-id="${r.id}">+ Add</button>`)).join('') : '<p class="muted">Nothing left to add here. Try another filter, or type one in.</p>'}</div>` : '';
   return `<div class="navbar"><button class="navback" data-action="screen-back">${ic('left', 18)}Back</button></div><h1>Recipes</h1>${stepLine(0, 'Every meal you can pick from.')}
-  <button class="btn block ${S.ideasOpen ? 'ghost' : ''}" data-action="ideas-toggle" style="margin-bottom:10px">${S.ideasOpen ? 'Hide meal ideas' : `✨ Find more meal ideas (${ideasCount})`}</button>
+  <button class="btn block ${S.ideasOpen ? 'ghost' : ''}" data-action="ideas-toggle" style="margin-bottom:10px"${lockAttr('library')}>${S.ideasOpen && !isLocked() ? 'Hide meal ideas' : `✨ Find more meal ideas (${ideasCount})`}${lockMark()}</button>
   ${ideasHtml}
-  <div class="row" style="margin-bottom:12px"><button class="btn ghost grow" data-action="add-recipe">+ Type a recipe in</button></div>
+  <div class="row" style="margin-bottom:12px"><button class="btn ghost grow" data-action="add-recipe"${lockAttr('library')}>+ Type a recipe in${lockMark()}</button></div>
   <input class="search" placeholder="Search ${mine.length} of your recipes" value="${esc(S.search || '')}" data-search maxlength="60" inputmode="search" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false">
   <h2>My recipes</h2><div class="card">${list || '<p class="muted">Nothing here yet. Add some from the ideas above.</p>'}</div>
   <div class="card nextcard"><b>Found something you fancy?</b><p class="small muted">Every meal here is on the Plan page, ready to tick.</p><button class="btn block" data-action="go-tab" data-to="plan">Back to Plan</button></div>`;
@@ -1496,7 +1508,7 @@ function recipeDetail(r) {
   const lib = inLibrary(r.id);
   return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>
   <h2>Per portion${r.tweaked ? ' <span class="badge">edited by you</span>' : ''}</h2><div class="ing-list">${ings}</div>
-  <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}">Change the ingredients</button>
+  <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}"${lockAttr('swaps')}>Change the ingredients${lockMark()}</button>
   <h2>Method${r.tweakedMethod ? ' <span class="badge">adjusted for your changes</span>' : ''}</h2><ol class="steps">${r.method.map((m) => `<li>${esc(m)}</li>`).join('')}</ol>
   ${r.notes ? `<p class="small muted">${esc(r.notes)}</p>` : ''}
   ${r.source && r.source.startsWith('http') ? `<p class="small"><a href="${esc(r.source)}" target="_blank" rel="noopener">Source reel</a></p>` : ''}
@@ -1853,11 +1865,11 @@ function renderSettings() {
   return `<div class="navbar"><button class="navback" data-action="settings-back">${ic('left', 18)}Back</button></div><h1>Settings</h1>
   ${gl('', account)}
   ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change these and the targets and portions follow.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
-  ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal`, open('targets')) + gr('Protein', `${st.proteinTarget}g`, open('targets')), 'Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.')}
+  ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')), 'Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.')}
   ${gl('Look', gr('Colours', `<i class="lchip mini" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></i>${L.name}`, open('look')))}
-  ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.'))}
-  ${gl('Weigh-ins', gr('Add a weigh-in', wt ? `${wt.latest} kg · ${fmtDate(wt.points[wt.points.length - 1].date)}` : 'None yet', 'data-action="weigh-add"') + gsw('Suggest target changes', 'adjustTargets', st.adjustTargets !== false, 'Offers +200 or −200 kcal from your weigh-ins. Never automatic.'))}
-  ${gl('Money', gr('Spending by week', avg ? `${P.gbp(avg)} average` : 'Nothing logged yet', open('money')))}
+  ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
+  ${gl('Weigh-ins', gr('Add a weigh-in', isLocked() ? lockMark() : wt ? `${wt.latest} kg · ${fmtDate(wt.points[wt.points.length - 1].date)}` : 'None yet', 'data-action="weigh-add"' + lockAttr('progress')) + (isLocked() ? gr('Suggest target changes', lockMark(), 'data-action="paywall" data-why="progress"') : gsw('Suggest target changes', 'adjustTargets', st.adjustTargets !== false, 'Offers +200 or −200 kcal from your weigh-ins. Never automatic.')))}
+  ${gl('Money', gr('Spending by week', isLocked() ? lockMark() : avg ? `${P.gbp(avg)} average` : 'Nothing logged yet', open('money') + lockAttr('progress')))}
   ${gl('App', (isStandalone() ? '' : gr('Put FU£L on your home screen', '', open('install'))) + (isNative() ? gsw('Shop and cook reminders', 'remind', !!st.remind, 'The evening before your cook day, and that morning.') : '') + (cloud.enabled ? gsw('Count my visits, anonymously', 'countSteps', st.countSteps !== false, 'Which steps people get stuck on. A random number for this phone, never your name, email or plan.') : '') + gr('Show the intro again', '', 'data-action="intro"', { plain: true }) + gr('Show the tips again', '', 'data-action="tips-again"', { plain: true }) + gr('Copy a backup', '', 'data-action="export"', { plain: true }) + gr('Paste a backup', '', 'data-action="import"', { plain: true }))}
   ${gl('About', gr('What is new', APP_VERSION, open('whatsnew')) + grLink('Help and contact', 'support.html') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html'))}
   ${gl('', `<button class="gr danger" data-action="reset"><span class="gr-l">Reset everything</span></button>`)}
@@ -1879,12 +1891,13 @@ function settingsSheet(kind) {
     <label class="field">Protein <b data-val="proteinTarget">${st.proteinTarget}g</b> a day<input class="range" type="range" min="80" max="260" step="5" data-setting="proteinTarget" value="${st.proteinTarget}"></label>
     <div id="macro-preview">${macroPreview(st.kcalTarget, st.proteinTarget)}</div>
     <button class="btn ghost block" data-action="suggest-targets" style="margin-top:12px">Reset to match my weight and goal</button>${done}`;
-  if (kind === 'look') return `<h3>Colours</h3><p class="small muted" style="margin:0 0 12px">Tap one. It changes straight away.</p><div class="looks">${Object.entries(LOOKS).map(([k, L]) => `<button class="look ${lookKey() === k ? 'on' : ''}" data-action="look" data-look="${k}" aria-pressed="${lookKey() === k}"><span class="lchip" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></span><b>${L.name}</b>${lookKey() === k ? ic('check', 16) : ''}</button>`).join('')}</div>${done}`;
+  if (kind === 'look') return `<h3>Colours</h3><p class="small muted" style="margin:0 0 12px">Tap one. It changes straight away.</p><div class="looks">${Object.entries(LOOKS).map(([k, L]) => `<button class="look ${lookKey() === k ? 'on' : ''}" data-action="look" data-look="${k}" aria-pressed="${lookKey() === k}"${k !== lookKey() && k !== DEFAULT_LOOK ? lockAttr('looks') : ''}><span class="lchip" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></span><b>${L.name}</b>${lookKey() === k ? ic('check', 16) : k !== DEFAULT_LOOK ? lockMark() : ''}</button>`).join('')}</div>${done}`;
   if (kind === 'avoid') return `<h3>Things you do not eat</h3><p class="small muted" style="margin:0 0 12px">Hidden from every list.</p><div class="chip-row">${Object.entries(AVOID).map(([k, v]) => `<button class="chip ${st.avoid.includes(k) ? 'on' : ''}" data-action="avoid" data-id="${k}">${v.label}</button>`).join('')}</div>
     <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${done}`;
   if (kind === 'money') return `<h3>Spending by week</h3>${moneyCard()}${done}`;
   if (kind === 'install') return `${installCard(true)}${done}`;
   if (kind === 'mates') return `${matesHtml(false)}${done}`;
+  if (kind === 'myshop') return `<h3>Your supermarket</h3><p class="small muted" style="margin:0 0 12px">Your list is priced for this one. Premium compares all four.</p><div class="gl">${P.SHOPS.map((k) => `<button class="gr opt ${S.settings.myShop === k ? 'on' : ''}" data-action="my-shop" data-shop="${k}"><span class="gr-l">${P.SHOP_NAMES[k]}</span>${S.settings.myShop === k ? ic('check', 18) : ''}</button>`).join('')}</div>${done}`;
   if (kind === 'premium') { const s = storePremium(); const f = iapPlans()[s?.product === PRODUCTS().monthly ? 'monthly' : 'yearly'];
     return `<h3>FU£L Premium</h3><p class="small muted" style="margin:0 0 12px">${!s ? 'Yours for life.' : s.trial ? `Free trial until ${dayName(new Date(s.until))}. ${s.renews ? `Then ${esc(f?.price || '')} a ${f?.per || 'year'}, unless you cancel before.` : 'It will not renew, so nothing is charged.'}` : `${s.product === PRODUCTS().monthly ? 'Monthly' : 'Yearly'}, ${s.renews ? `renews ${dayName(new Date(s.until))}` : `ends ${dayName(new Date(s.until))} and will not renew`}.`}</p>
     <div class="gl">${s ? gr('Manage or cancel', '', 'data-action="iap-manage"') : ''}${gr('Restore purchases', '', 'data-action="iap-restore"', { plain: true })}</div>${done}`; }
@@ -2171,6 +2184,7 @@ function onAction(e) {
   if (picked && !(el && el.dataset.action === 'cell')) { dropPicked(null); }
   if (!el) return;
   const a = el.dataset.action, id = el.dataset.id; const w = W();
+  if (el.dataset.lock && isLocked()) { e.preventDefault?.(); paywall(el.dataset.lock); return; } // v104: a locked feature (the iPhone app's free version)
   haptic(['inc', 'dec', 'week', 'cm-next', 'cm-back', 'avoid', 'look', 'cook-view', 'cook-back', 'set-sheet'].includes(a) ? 'tick' : 'tap');
   if (a === 'inc' || a === 'dec') {
     if (a === 'inc' && P.roomFor(recById(id), P.freeSlots(w.grid, w.days)) <= 0) return;
@@ -2203,6 +2217,7 @@ function onAction(e) {
   else if (a === 'useby-meals') { pantryBase = null; S.activeWeek = S.thisMon; S.tab = 'plan'; planAdd = null; save(); render({ top: true }); document.getElementById('useup-card')?.scrollIntoView({ block: 'start' }); }
   else if (a === 'useup') { w.useUp ||= {}; if (w.useUp[id]) delete w.useUp[id]; else { w.useUp[id] = true; if (w.pantry[id] === undefined) w.pantry[id] = true; } save(); render(); }
   else if (a === 'pick-shop') { w.shop = el.dataset.shop; save(); render(); }
+  else if (a === 'my-shop') { S.settings.myShop = el.dataset.shop; w.shop = el.dataset.shop; save(); haptic('save'); closeSheet(); render(); toast(`Your list is for ${P.SHOP_NAMES[el.dataset.shop]}`); }
   else if (a === 'look') { if (LOOKS[el.dataset.look]) { S.look = el.dataset.look; applyTheme(); save(); if (!refreshSet()) render(); } }
   else if (a === 'loan-clear') { e.preventDefault(); delete S.loan; save(); render(); }
   else if (a === 'whatsnew-seen') { S.seenVersion = APP_VERSION; save(); render(); }
