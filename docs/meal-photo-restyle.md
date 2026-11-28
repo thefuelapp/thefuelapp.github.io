@@ -151,3 +151,11 @@ Not covered: `curry.jpg` and `eggs.jpg` are used only by the welcome screen phot
 | sundried_tomato_chicken_rice | Creamy sun-dried tomato chicken & rice | sundried_tomato_chicken_rice.jpg | REDO | Amateur snapshot, patterned plate |
 | bbq_bacon_chicken_wraps | BBQ bacon chicken wraps | bbq_bacon_chicken_wraps.jpg | REDO | Checked paper and pickles, amateur |
 | cucumber_tuna_salad | Cucumber tuna salad on toast | sandwich.jpg | KEEP | Dark studio shot of a toasted sandwich with filling and leaves |
+
+## Status: installed (28 Nov 2026)
+
+All 114 REDO images are in `app/img/meals/<slug>.jpg` (640x480), pinned by slug photo keys in `recipes.json`, credited as
+AI-generated for Fuel (CC0) in `credits.json`. The 100 old photos they replace were removed (the test allows no unused photos).
+Still a little off: black bean and cheese burritos (some chicken visible), high-protein yogurt pot (a bowl with toppings, not a
+plain pot), turkey chilli (turkey looks like chunks, not mince), sticky thigh traybake (in a bowl, not a tray), and a few close formats
+(pitta vs wrap, bowl vs tray, a loose shepherd's pie, turkey and veg rice with chicken-like pieces).
