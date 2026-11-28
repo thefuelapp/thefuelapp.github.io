@@ -1538,3 +1538,6 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .btn .lockic, .gr-v .lockic, .wtabs .lockic, .hswitch .lockic { margin-left: 6px; }
 .look .lockic { margin-left: auto; }
 .card.myshop h3 { margin: 0; }
+/* v104: a dish with no accurate photo yet shows a plain plate, never another dish's photo */
+.mph.none { display: flex; align-items: center; justify-content: center; color: var(--muted); background: var(--panel-2); }
+.mph.none .ico { opacity: .55; }
