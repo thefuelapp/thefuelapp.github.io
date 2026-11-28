@@ -20,4 +20,6 @@ for f in index.html sw.js .nojekyll site/index.html app/index.html app/app.js ap
   case "$f" in .nojekyll) ;; *) [ -s "$ROOT/$f" ] || { echo "CHECK FAILED: $f is empty"; exit 1; } ;; esac
 done
 (cd "$SRC" && node --test tests/*.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the logic tests fail (run: cd app && node --test tests/*.mjs)"; exit 1; }
+# The iPhone app's pretend shop (test builds) must be off in anything sent to the App Store. A warning, not a failure: the website never uses it.
+if grep -q "MOCK_PURCHASES: true" "$SRC/config.js"; then echo "WARNING: config.js IAP.MOCK_PURCHASES is true. Fine for a simulator build; set it to false before any TestFlight or App Store build."; fi
 echo "check passed: scripts parse, site files present, tests pass"
