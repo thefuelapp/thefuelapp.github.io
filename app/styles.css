@@ -1494,3 +1494,39 @@ input.switch:checked { background: var(--accent); } input.switch:checked::after 
 /* typed text reads the right way round whatever language it is in, and a long word never pushes a row off the screen */
 input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unicode-bidi: plaintext; }
 .gr-l, .rp-steps p, .rp-note, .rp-t h1, .mt-name, .recipe-row, .line .name, .cm-step, .wnlist p { overflow-wrap: anywhere; }
+
+/* ---------- v104: the paywall (the iPhone app). Above Cook mode and the door; sheets (the test-purchase confirm, sign-in) open above it. ---------- */
+#paywall { position: fixed; inset: 0; z-index: 46; background: var(--bg); color: var(--text); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#paywall[hidden] { display: none; }
+.pwwrap { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 26px); animation: introIn .4s cubic-bezier(.2,.8,.2,1) both; }
+.pwtop { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.pweyebrow { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .01em; padding: 7px 12px; border: 1.5px solid var(--edge2); border-radius: 10px; }
+.pweyebrow b { color: var(--mark); }
+.pwclose { background: var(--fill); border: 0; color: var(--text); font: 600 14px/1 Manrope, -apple-system, sans-serif; padding: 11px 15px; border-radius: 999px; }
+#paywall h1 { font-size: 36px; margin: 0 0 8px; }
+.pwsub { font-size: 16px; color: var(--muted); margin: 0 0 18px; line-height: 1.4; }
+.pwperks { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 12px; }
+.pwperks li { display: flex; gap: 12px; align-items: center; }
+.pwperks .pwic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--fill); color: var(--mark); }
+.pwperks b { display: block; font-size: 15.5px; font-weight: 700; }
+.pwperks small { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
+.pwplans { display: grid; gap: 10px; margin-bottom: 14px; }
+.pwplan { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--panel); color: var(--text); border: 2px solid var(--edge); border-radius: 16px; padding: 16px 15px; font: inherit; transition: border-color .15s, transform .12s; }
+.pwplan:active { transform: scale(.985); }
+.pwplan.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pw-radio { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--edge2); }
+.pwplan.on .pw-radio { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 6px); }
+.pw-l { flex: 1; min-width: 0; } .pw-l b { display: block; font-size: 16.5px; font-weight: 700; } .pw-l small { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+.pwplan.on .pw-l small { color: var(--text); }
+.pw-r { text-align: right; } .pw-r b { display: block; font-family: var(--display); font-weight: 800; font-size: 24px; letter-spacing: -.02em; line-height: 1; } .pw-r small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+.pw-badge { position: absolute; top: -11px; right: 14px; font-style: normal; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; background: var(--accent); color: var(--onac); padding: 4px 9px; border-radius: 999px; }
+.pwcta { display: block; width: 100%; border: 0; border-radius: 16px; padding: 17px; background: var(--accent); color: var(--onac); font: 800 17px/1.1 Manrope, -apple-system, sans-serif; box-shadow: 0 12px 28px -12px var(--accent); }
+.pwcta:disabled { opacity: .5; }
+.pwline { text-align: center; font-size: 14px; font-weight: 600; margin: 10px 0 6px; }
+.pwfine { text-align: center; font-size: 11.5px; line-height: 1.45; color: var(--muted); margin: 0 4px 8px; }
+.pwmock { text-align: center; font-size: 12px; font-weight: 700; color: var(--onac); background: var(--accent); border-radius: 10px; padding: 7px 10px; margin: 6px 0 8px; opacity: .85; }
+.pwlinks { display: flex; justify-content: center; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0 0; color: var(--muted); }
+.pwlinks button, .pwlinks a { background: none; border: 0; padding: 8px 2px; font: 600 13px Manrope, -apple-system, sans-serif; color: var(--text); text-decoration: none; }
+.brandbar .trialpill.pill-pro::before { display: none; }
+.brandbar .trialpill.pill-pro { display: inline-flex; align-items: center; gap: 5px; }
+.lockic { display: inline-flex; vertical-align: -2px; opacity: .8; }

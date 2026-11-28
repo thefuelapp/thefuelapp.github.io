@@ -79,3 +79,19 @@ export async function setTimerNote(endMs, what) {
     await N.schedule({ notifications: [timerNote(endMs, what)] }); return true;
   } catch { return false; }
 }
+
+// ---- a note that stays on this phone even if FU£L is deleted and put back: the iOS Keychain (ios/App/App/FuelDevicePlugin.swift) ----
+// Used for one thing so far: "this phone has had its free trial" (iap.js). Kept on this device only: not synced through iCloud, not
+// moved to a new phone, not tied to an account or an email. Without the plugin (the website, the tests, an older build) it falls back
+// to localStorage, which deleting the app clears.
+const FLAG = 'fuel:device:';
+export async function deviceFlag(key) {
+  let local = false; try { local = localStorage.getItem(FLAG + key) === '1'; } catch {}
+  const K = plugin('FuelDevice'); if (!K) return local;
+  try { const r = await K.get({ key }); return local || r?.value === '1'; } catch { return local; }
+}
+export async function setDeviceFlag(key, on = true) {
+  try { if (on) localStorage.setItem(FLAG + key, '1'); else localStorage.removeItem(FLAG + key); } catch {}
+  const K = plugin('FuelDevice'); if (!K) return false;
+  try { if (on) await K.set({ key, value: '1' }); else await K.remove({ key }); return true; } catch { return false; }
+}
