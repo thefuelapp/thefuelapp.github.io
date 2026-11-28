@@ -1538,3 +1538,7 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .btn .lockic, .gr-v .lockic, .wtabs .lockic, .hswitch .lockic { margin-left: 6px; }
 .look .lockic { margin-left: auto; }
 .card.myshop h3 { margin: 0; }
+.devlook { display: flex; align-items: center; gap: 6px; margin: 4px 0 14px; padding: 6px; border: 1.5px dashed var(--edge2); border-radius: 12px; font-size: 12px; }
+.devlook span { flex: 1; padding-left: 6px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 10.5px; }
+.devlook button { border: 0; background: var(--fill); color: var(--text); font: 700 12.5px Manrope, -apple-system, sans-serif; padding: 8px 11px; border-radius: 9px; }
+.devlook button.on { background: var(--accent); color: var(--onac); }
