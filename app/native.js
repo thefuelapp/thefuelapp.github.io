@@ -81,7 +81,7 @@ export async function setTimerNote(endMs, what) {
 }
 
 // ---- a note that stays on this phone even if FU£L is deleted and put back: the iOS Keychain (ios/App/App/FuelDevicePlugin.swift) ----
-// Used for one thing so far: "this phone has had its free trial" (iap.js). Kept on this device only: not synced through iCloud, not
+// Used for one thing so far: "this phone has had its free trial" (iap.js; dormant since 28 Nov 2026, when the trial was dropped). Kept on this device only: not synced through iCloud, not
 // moved to a new phone, not tied to an account or an email. Without the plugin (the website, the tests, an older build) it falls back
 // to localStorage, which deleting the app clears.
 const FLAG = 'fuel:device:';

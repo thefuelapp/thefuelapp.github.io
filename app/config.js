@@ -10,7 +10,7 @@ export const CONFIG = {
   SUPPORT_INSTAGRAM: 'https://www.instagram.com/the.fuelapp/',
   SUPPORT_EMAIL: '',       // TODO(owner): the support address for the App Store listing. Empty = the app shows no email. Also fill it in on support.html and privacy.html.
   // The iPhone app only (Capacitor). The website and the home-screen web app keep paying through CHECKOUT_URL above.
-  // Since v104 the iPhone app sells FU£L Premium as an Apple subscription (yearly or monthly, a 7-day free trial on yearly).
+  // Since v104 the iPhone app sells FU£L Premium as an Apple subscription (yearly or monthly, paid from day one: no free trial, the free version is how people try it).
   IAP: {
     REVENUECAT_IOS_KEY: '',                       // TODO(owner): RevenueCat → Project → API keys → the PUBLIC Apple key (starts appl_). Never a secret key (sk_). Empty = buying is off (or pretend, see MOCK_PURCHASES).
     ENTITLEMENT_ID: 'premium',                    // TODO: must match the entitlement made in RevenueCat

@@ -140,22 +140,21 @@ test('in the iPhone app Stripe, codes and the mates unlock are out, and with no 
   try { assert.equal(I.iapReady(), false); assert.equal(await I.iapSync(), false); const r = await I.iapBuy('yearly'); assert.equal(r.ok, false); assert.ok(r.error); }
   finally { CONFIG.IAP.MOCK_PURCHASES = was; }
 });
-test('test shop: yearly starts a 7-day trial, the phone remembers it, and a new Apple ID on the same phone is not offered another', async () => {
+test('test shop: no free trial on either plan; yearly is paid from day one, renews, and can be stopped', async () => {
   const was = CONFIG.IAP.MOCK_PURCHASES; CONFIG.IAP.MOCK_PURCHASES = true;
   try {
-    fakeApp(); assert.equal(I.iapMock(), true); assert.equal(await I.iapSync(), true);
-    assert.equal(I.iapPlans().yearly.price, '£19.99'); assert.equal(I.iapPlans().monthly.price, '£2.99');
-    assert.equal(I.iapTrialDays('yearly'), 7); assert.equal(I.iapTrialDays('monthly'), 0); assert.equal(I.storePremium(), null);
-    const r = await I.iapBuy('yearly'); assert.equal(r.ok, true); assert.equal(r.sub.trial, true); assert.ok(I.storePremium());
-    assert.equal(store.get('fuel:device:trialUsed'), '1'); assert.equal(I.iapTrialDays('yearly'), 0);
-    await I.mockAction('reset'); assert.equal(I.storePremium(), null); // a different Apple ID would be eligible with Apple...
-    assert.equal(I.iapTrialDays('yearly'), 0, '...but this phone has had its trial');
-    await I.mockAction('phone'); assert.equal(I.iapTrialDays('yearly'), 7);
-    await I.iapBuy('monthly'); assert.equal(I.storePremium().trial, false, 'monthly has no trial');
+    fakeApp(); await I.mockAction('reset'); assert.equal(I.iapMock(), true); assert.equal(await I.iapSync(), true);
+    assert.equal(I.iapPlans().yearly.price, '£19.99'); assert.equal(I.iapPlans().yearly.perMonth, '£1.67'); assert.equal(I.iapPlans().yearly.save, 44);
+    assert.equal(I.iapPlans().monthly.price, '£2.99');
+    assert.equal(I.iapTrialDays('yearly'), 0, 'no trial (Cameron, 28 Nov)'); assert.equal(I.iapTrialDays('monthly'), 0); assert.equal(I.storePremium(), null);
+    const r = await I.iapBuy('yearly'); assert.equal(r.ok, true); assert.equal(r.sub.trial, false);
+    assert.ok(Date.parse(r.sub.until) - Date.now() > 360 * 864e5, 'a paid year, not a week');
+    assert.equal(store.has('fuel:device:trialUsed'), false, 'no trial, so the phone is not marked');
     await I.mockAction('cancel'); assert.equal(I.storePremium().renews, false); await I.mockAction('end'); assert.equal(I.storePremium(), null);
+    await I.iapBuy('monthly'); assert.ok(I.storePremium()); await I.mockAction('end'); assert.ok(I.storePremium(), 'a renewing plan rolls on');
   } finally { CONFIG.IAP.MOCK_PURCHASES = was; await I.mockAction('reset'); }
 });
-test('in-app purchase, with a key: no account needed to buy, sign-in moves to RevenueCat, Apple decides the trial, a trial marks the phone', async () => {
+test('in-app purchase, with a key: no account needed to buy, sign-in moves to RevenueCat; if a trial were ever set up, Apple decides it and it marks the phone', async () => {
   const y = { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'fuel_yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', introPrice: { price: 0, cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 } } };
   const m = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'fuel_monthly', price: 2.99, priceString: '£2.99', currencyCode: 'GBP' } };
   const trial = { entitlements: { active: { premium: { isActive: true, productIdentifier: 'fuel_yearly', periodType: 'TRIAL', expirationDate: new Date(Date.now() + 7 * 864e5).toISOString(), willRenew: true } } }, managementURL: 'https://apps.apple.com/account/subscriptions' };

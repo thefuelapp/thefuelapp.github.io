@@ -2,13 +2,13 @@
 // Apple does not allow the iPhone app to sell through Stripe (App Review 3.1.1), so in the app the Stripe link is never shown and
 // this file is the only way to pay. The website and the home-screen web app never load a purchase from here: iapWanted() is false.
 //
-// What is on sale (v104): two auto-renewable subscriptions in one subscription group, yearly (with Apple's 7-day free trial, an
-// "introductory offer") and monthly. Both open the RevenueCat entitlement "premium". No account is needed to buy: RevenueCat keeps
-// the purchase under an anonymous id and moves it to the FU£L account when the person signs in (logIn).
+// What is on sale (v104): two auto-renewable subscriptions in one subscription group, yearly and monthly, both paid from day one.
+// Both open the RevenueCat entitlement "premium". No account is needed to buy: RevenueCat keeps the purchase under an anonymous id
+// and moves it to the FU£L account when the person signs in (logIn).
 //
-// The free trial is once per Apple ID (Apple enforces that, across the whole group) and once per PHONE: when a trial starts, a flag
-// goes into this phone's Keychain (native.js deviceFlag), which survives deleting the app. A phone with the flag is never offered the
-// trial again, whatever email or account is used on it. IOS-APP-STORE.md, "The free trial", has the reasoning.
+// NO FREE TRIAL (Cameron, 28 Nov 2026): the free version is how people try FU£L; a week of everything free would make it pointless.
+// So no introductory offer is set up in App Store Connect. The trial handling below (introDays, trialFor, the once-per-phone Keychain
+// flag) is kept, dormant, in case one is ever added: the app would then show it, and only once per phone. IOS-APP-STORE.md explains.
 //
 // With no RevenueCat key and CONFIG.IAP.MOCK_PURCHASES on (test builds only), the same screens run against a pretend shop that
 // charges nothing. STILL TO DO before this can take money: IOS-APP-STORE.md, "In-app purchase".
@@ -131,7 +131,7 @@ export async function iapRestore() {
 const MOCK_KEY = 'fuel:mock-store';
 const DAY = 86400000;
 const MOCK = {
-  yearly: () => ({ identifier: PRODUCTS().yearly, title: 'FU£L Premium, yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', subscriptionPeriod: 'P1Y', introPrice: { price: 0, priceString: '£0.00', cycles: 1, period: 'P1W', periodUnit: 'WEEK', periodNumberOfUnits: 1 } }),
+  yearly: () => ({ identifier: PRODUCTS().yearly, title: 'FU£L Premium, yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', subscriptionPeriod: 'P1Y', introPrice: null }), // no free trial (28 Nov)
   monthly: () => ({ identifier: PRODUCTS().monthly, title: 'FU£L Premium, monthly', price: 2.99, priceString: '£2.99', currencyCode: 'GBP', subscriptionPeriod: 'P1M', introPrice: null }),
 };
 function mockState() { try { return JSON.parse(localStorage.getItem(MOCK_KEY) || '{}') || {}; } catch { return {}; } }

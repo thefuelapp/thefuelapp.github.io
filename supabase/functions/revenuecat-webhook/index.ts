@@ -1,8 +1,8 @@
 // DRAFT, NOT DEPLOYED, NOT TESTED AGAINST A REAL REVENUECAT EVENT (written 27 Nov 2026, changed for subscriptions 28 Nov 2026,
 // before any RevenueCat account existed).
-// Supabase Edge Function: RevenueCat webhook. When someone subscribes to FU£L Premium in the iPhone app (yearly or monthly, the free
-// trial included), RevenueCat calls this and it writes a row in `entitlements` (plan 'premium', expires_at = the end of the paid-for or
-// trial period), so the same account opens Premium on the website and on another phone. Each renewal moves expires_at on; an expiry or
+// Supabase Edge Function: RevenueCat webhook. When someone subscribes to FU£L Premium in the iPhone app (yearly or monthly; there is no
+// free trial since 28 Nov 2026, but one would be handled the same way), RevenueCat calls this and it writes a row in `entitlements`
+// (plan 'premium', expires_at = the end of the paid-for period), so the same account opens Premium on the website and on another phone. Each renewal moves expires_at on; an expiry or
 // a refund removes the row. It never touches access that came from Stripe, a code or the mates unlock (their rows have other sources).
 //
 // The iPhone app itself does not wait for this: it asks RevenueCat directly (app/iap.js storePremium). This row is for everywhere else.
