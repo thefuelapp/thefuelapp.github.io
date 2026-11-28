@@ -53,7 +53,7 @@ const LOOKS = {
   daynavy: { name: 'Daylight navy', dark: false, pg: '244, 238, 224', tx: '#0e1b2e', txc: '14, 27, 46', p: '#0e1b2e', pt: 'rgb(244, 238, 224)', ptc: '244, 238, 224', s2: '#e9e0cc', ac: '#ffd21f', onac: '#14120a', mark: '#0e1b2e', tabbg: '#0e1b2e', tabtx: 'rgba(244, 238, 224, .8)', tabon: 'rgb(244, 238, 224)', tabontx: '#0e1b2e' },
   daygreen: { name: 'Daylight green', dark: false, pg: '242, 238, 226', tx: '#10271c', txc: '16, 39, 28', p: '#10271c', pt: 'rgb(242, 238, 226)', ptc: '242, 238, 226', s2: '#e4e0cf', ac: '#f56b2a', onac: '#1d0d04', tabbg: '#10271c', tabtx: 'rgba(242, 238, 226, .8)', tabon: 'rgb(242, 238, 226)', tabontx: '#10271c' },
 };
-const DEFAULT_LOOK = 'midnight';
+const DEFAULT_LOOK = 'midnight'; // dark navy with the yellow accent: Cameron's pick for the default (28 Nov 2026, compared with Daylight navy in the simulator)
 const lookKey = () => (LOOKS[S.look] ? S.look : DEFAULT_LOOK);
 const isDark = () => LOOKS[lookKey()].dark;
 function applyTheme() {
@@ -596,8 +596,6 @@ function homeMenu(w) {
   if (!items.length) return '';
   return `<div class="hmenu-h"><h2>On the menu</h2><span>Tap one to cook it</span></div><div class="hmenu">${items.map(([id, n]) => { const r = recById(id); return `<button class="hmeal" data-action="cook-open" data-id="${id}" aria-label="${esc(r.name)}: open on Cook">${photoImg(r)}<span class="mt-scrim"></span><b class="mt-cnt">×${n}</b><span class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${r.cookMinutes ? `${r.cookMinutes} min` : 'No cooking'}</span></span></button>`; }).join('')}</div>`;
 }
-// Test builds only (the same switch as the pretend shop): flip Home between the dark navy look and its light twin, to compare them.
-function devLook() { if (!iapMock()) return ''; const k = lookKey(); return `<div class="devlook"><span>Test build · colours</span><button class="${k === 'midnight' ? 'on' : ''}" data-action="dev-look" data-look="midnight">Dark navy</button><button class="${k === 'daynavy' ? 'on' : ''}" data-action="dev-look" data-look="daynavy">Light</button></div>`; }
 function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
@@ -632,7 +630,7 @@ function renderHome() {
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
   }
   const progress = isLocked() ? `<button class="card lockcard" data-action="paywall" data-why="progress"><span class="grow"><span class="lbl">${ic('scale', 15)}Your progress</span><span class="small muted">Weight trend and spending, week by week.</span></span>${lockMark()}</button>` : `${spend}${weight}`;
-  return `${devLook()}${head}${next}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
+  return `${head}${next}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
 }
 // ----- More: everything that isn't a step. Recipes, Pantry and Settings are the same pages as before, reached from here. -----
 // v101: one kind of row everywhere a list of settings or links is shown. A group is a rounded panel; a row shows a label, its value and an arrow.
@@ -2220,7 +2218,6 @@ function onAction(e) {
   else if (a === 'useup') { w.useUp ||= {}; if (w.useUp[id]) delete w.useUp[id]; else { w.useUp[id] = true; if (w.pantry[id] === undefined) w.pantry[id] = true; } save(); render(); }
   else if (a === 'pick-shop') { w.shop = el.dataset.shop; save(); render(); }
   else if (a === 'my-shop') { S.settings.myShop = el.dataset.shop; w.shop = el.dataset.shop; save(); haptic('save'); closeSheet(); render(); toast(`Your list is for ${P.SHOP_NAMES[el.dataset.shop]}`); }
-  else if (a === 'dev-look') { S.look = el.dataset.look; applyTheme(); save(); render(); }
   else if (a === 'look') { if (LOOKS[el.dataset.look]) { S.look = el.dataset.look; applyTheme(); save(); if (!refreshSet()) render(); } }
   else if (a === 'loan-clear') { e.preventDefault(); delete S.loan; save(); render(); }
   else if (a === 'whatsnew-seen') { S.seenVersion = APP_VERSION; save(); render(); }

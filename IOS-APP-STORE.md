@@ -93,16 +93,15 @@ cheapest. "Plan my week for me" plans from the free recipes only.
 
 With no RevenueCat key and `CONFIG.IAP.MOCK_PURCHASES: true` (as committed), the paywall sells against a pretend shop: a confirm
 sheet stands in for Apple's, nothing is charged, and the yearly plan gets a 7-day "trial". **Settings → Test build only** has: stop it
-renewing, skip to the end of the period, forget test purchases (a new Apple ID) and forget this phone's free trial. Home has a
-test-only switch between the dark navy look (Midnight) and its light twin (Daylight navy). `npm run check` warns while
+renewing, skip to the end of the period, forget test purchases (a new Apple ID) and forget this phone's free trial. `npm run check` warns while
 `MOCK_PURCHASES` is on: **set it to `false` before any TestFlight or App Store build.** (With a key filled in, the pretend shop is
 off anyway.)
 
-### Colours (Cameron to pick)
+### Colours (decided 28 Nov 2026)
 
-Recommendation: keep **Midnight** (dark navy, yellow accent) as the default. It stands out next to the white fitness apps, matches
-the FU£L logo, and the meal photos look better on dark. Its light twin (Daylight navy) is one tap away on Home in test builds, and
-any look can still be picked in Settings → Colours.
+Cameron compared the dark navy look (Midnight) with its light twin (Daylight navy) in the simulator and kept **dark navy with the
+yellow accent** as the default (`DEFAULT_LOOK = 'midnight'` in `app.js`). It stands out next to the white fitness apps and matches the
+FU£L logo. The test-build switch used for the comparison was removed; every look is still in Settings → Colours (Premium in the app).
 
 ### What Cameron needs to set up (App Store Connect, then RevenueCat)
 
@@ -341,7 +340,7 @@ v104 (subscriptions), in order:
 2. RevenueCat: the app, the `premium` entitlement, the `default` offering, the public key into `config.js`, `MOCK_PURCHASES: false`.
 3. Deploy the RevenueCat webhook and test with a sandbox Apple ID on a real phone: trial, cancel during the trial, convert, restore,
    refund. Check that a reinstall is not offered a second trial.
-4. Pick the colours (recommendation: keep Midnight) and say if any lock should move between free and Premium.
+4. ~~Pick the colours.~~ Done 28 Nov: dark navy (Midnight) stays the default. Still open: say if any lock should move between free and Premium.
 5. Ask Monetise the questions in "Paid acquisition"; then pick an attribution route.
 6. Decide whether the website should move to the same free version and subscription (it still has the free week and £4.99 once).
 
