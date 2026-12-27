@@ -278,6 +278,24 @@ Opening the link straight in the iPhone app is a follow-up (nothing below is bui
 
 A `fuel://plan/<id>` address would work without step 1, but it does nothing on a phone without the app, so it was left out.
 
+### Lock-In: user-generated content (v109, guideline 1.2)
+
+Nothing shows until `supabase/community.sql` has been run. No comments, messages, photo uploads or follows.
+
+| Apple asks for | Where it is |
+| --- | --- |
+| Filter objectionable content | `fuel_text_ok()` and `blocked_terms` in `community.sql`: every name, post and shared recipe. Refuses links, emails and phone numbers too |
+| Report content and people | Three dots on any post or leaderboard name, then Report. Hidden from the reporter at once, from everyone at 3 different reporters |
+| Block abusive users | Same menu, then Block. Works both ways, feed and leaderboard. Undo: Settings → Blocked users |
+| Act on reports within 24 hours | `app/owner.html` → Lock-In reports: hide or show a post, ban or unban a person. Nothing sends an alert, so **somebody has to open that page every day** |
+| Agree to terms with zero tolerance | The sheet before the first post or challenge (`community_join` keeps the version and time); `community-guidelines.html`; `terms.html` |
+| Published contact | Instagram `@the.fuelapp`. **A support email is still needed before submission**: `config.js`, `support.html`, `community-guidelines.html` |
+| Account deletion | Every table cascades from `auth.users`, so `delete_my_account()` (`hardening.sql`) removes it all |
+
+Before submitting: say yes to user-generated content in the App Store age-rating questions, add the display name and posts to the App Privacy
+answers (linked to the person, app functionality), and give the reviewer an account that has joined with a post or two in the feed.
+On the free iPhone version the Sunday check-in is Premium, so a free user can join the challenge but cannot earn points; the screen says so.
+
 ### Smaller things
 
 - The Supabase library still loads from a CDN at start-up, as on the web. The app's first ever launch therefore needs a signal.

@@ -105,7 +105,7 @@ function draw(d, demo) {
   <p class="note" style="margin-top:18px">Not counted here: visits to the website and money after Stripe's fees. Stripe's own dashboard has the exact payouts.</p>`;
   DAYS = days; chart();
   main.insertAdjacentHTML('beforeend', '<div id="growth"><p class="note">Loading the free-week funnel…</p></div>');
-  loadGrowth(demo); loadPrices(demo);
+  loadCommunity(demo); loadGrowth(demo); loadPrices(demo);
 }
 // ---------- since v81: the free week (no account needed), where people come from, mates and creators (supabase/growth.sql) ----------
 const STEPS = [['visit', 'Visited the website'], ['open', 'Opened the app'], ['setup', 'Started set-up'], ['planned', 'Planned a week (7+ meals)'], ['account', 'Made an account'], ['paid', 'Paid £4.99'], ['home', 'On their home screen'], ['shared', 'Shared their week or link']];
@@ -115,6 +115,27 @@ function demoGrowth() {
     by_source: [{ source: 'tt', visits: 210, opened: 120, setup: 88, planned: 51, accounts: 15, paid: 6, home: 30, shared: 9 }, { source: 'ig', visits: 120, opened: 66, setup: 50, planned: 27, accounts: 9, paid: 5, home: 17, shared: 8 }, { source: 'rugby', visits: 22, opened: 21, setup: 20, planned: 14, accounts: 6, paid: 3, home: 9, shared: 5 }, { source: 'direct', visits: 60, opened: 26, setup: 13, planned: 4, accounts: 1, paid: 0, home: 2, shared: 0 }],
     creators: [{ code: 'JESS', name: 'Jess (sample)', handle: '@sample', email: 'sample@example.com', active: true, commission_pence: 100, promo_code: 'FREE-JESS', visits: 140, planned: 33, accounts: 9, sales: 6, on_hold_pence: 200, payable_pence: 300, paid_pence: 100, secret: 'demo' }],
     mates: { codes: 40, with_a_mate: 12, unlocked: 3, claimed: 2 } };
+}
+// ---------- Lock-In: reports to act on within 24 hours (supabase/community.sql) ----------
+const demoReports = () => ({ open: [{ post_id: 1, user: 'a', name: 'Sample name', kind: 'streak', body: 'A made-up post that three people reported', hidden: true, banned: false, people: 3, oldest: new Date(Date.now() - 30 * 36e5).toISOString(), reasons: [{ reason: 'offensive', note: 'Rude about my mate' }, { reason: 'spam', note: null }, { reason: 'offensive', note: null }] }, { post_id: null, user: 'b', name: 'Another sample', hidden: false, banned: false, people: 1, oldest: new Date(Date.now() - 2 * 36e5).toISOString(), reasons: [{ reason: 'harassment', note: null }] }], hidden: [], people: [{ user: 'c', name: 'Banned sample', banned: true, hidden: false }] });
+async function loadCommunity(demo) {
+  let box = $('community'); if (!box) { box = document.createElement('div'); box.id = 'community'; main.append(box); }
+  let d; if (demo) d = demoReports();
+  else { const { data, error } = await db.rpc('owner_reports'); if (error) { box.innerHTML = `<h2>Lock-In reports</h2><div class="card"><p class="note">${error.code === 'PGRST202' || /schema cache/i.test(error.message) ? 'Lock-In is not set up yet. Run supabase/community.sql in the SQL editor, after shared-plans.sql.' : esc(error.message)}</p></div>`; return; } d = data; }
+  const act = (a, r, label, ghost) => `<button class="${ghost ? 'ghost' : ''}" data-mod="${a}" data-post="${esc(r.post_id ?? '')}" data-user="${esc(r.user ?? '')}">${label}</button>`, late = (r) => Date.now() - new Date(r.oldest) > 864e5;
+  const what = (r) => `<b>${esc(r.name || 'Someone')}</b>${r.banned ? ' <span class="pill none">banned</span>' : ''}${r.post_id ? `<br>${r.body ? esc(r.body) : '<span class="note">No words, just the numbers.</span>'}<br><span class="note">${esc(r.kind)} post${r.plan_id ? ` · <a href="./?plan=${encodeURIComponent(r.plan_id)}" target="_blank" rel="noopener">see the week</a>` : ''}</span>` : '<br><span class="note">The person, not one post</span>'}`;
+  const hid = d.hidden.filter((h) => !d.open.some((r) => r.post_id === h.post_id)), ppl = d.people.filter((p) => p.banned || !d.open.some((r) => r.post_id == null && r.user === p.user));
+  box.innerHTML = `<h2>Lock-In reports</h2><div class="card" style="overflow-x:auto">${d.open.length ? `<table><tr><th>What</th><th>Why</th><th>Waiting</th><th></th></tr>${d.open.map((r) => `<tr><td style="max-width:340px;overflow-wrap:anywhere">${what(r)}</td><td>${r.reasons.map((x) => `${esc(x.reason)}${x.note ? `<br><span class="note">${esc(x.note)}</span>` : ''}`).join('<br>')}</td><td><span class="${late(r) ? 'down' : ''}">${ago(r.oldest)}</span><br><span class="note">${+r.people} ${+r.people === 1 ? 'person' : 'people'}${r.hidden ? ' · hidden now' : ''}</span></td><td style="white-space:nowrap">${r.post_id ? `${act('hide_post', r, r.hidden ? 'Keep hidden' : 'Hide post')} ${act('unhide_post', r, r.hidden ? 'Show again' : 'It is fine', true)} ` : `${act('unban_user', r, 'They are fine', true)} `}${r.banned ? '' : act('ban_user', r, 'Ban user')}</td></tr>`).join('')}</table>` : '<p class="note">No open reports.</p>'}
+    <p class="note">Apple expects reports to be dealt with within 24 hours. Three different people reporting something hides it until you decide. A ban hides everything that person posted and stops them posting.</p></div>
+    ${hid.length ? `<h2>Hidden posts</h2><div class="card" style="overflow-x:auto"><table>${hid.map((r) => `<tr><td style="overflow-wrap:anywhere">${what(r)}</td><td style="white-space:nowrap">${act('unhide_post', r, 'Show again', true)}</td></tr>`).join('')}</table></div>` : ''}
+    ${ppl.length ? `<h2>Banned and hidden people</h2><div class="card" style="overflow-x:auto"><table>${ppl.map((r) => `<tr><td><b>${esc(r.name)}</b><br><span class="note">${r.banned ? 'Banned' : 'Hidden after three reports'}</span></td><td style="white-space:nowrap">${act('unban_user', r, r.banned ? 'Unban' : 'Show again', true)}</td></tr>`).join('')}</table></div>` : ''}`;
+  if (demo) return;
+  box.querySelectorAll('[data-mod]').forEach((b) => { b.onclick = async () => {
+    const m = b.dataset; if (m.mod === 'ban_user' && !confirm('Ban this person from Lock-In? Everything they posted disappears. You can unban them later.')) return;
+    b.closest('td').querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    const { data, error } = await db.rpc('owner_moderate', { p_action: m.mod, p_post_id: m.post ? +m.post : null, p_user: m.user || null });
+    if (error || !data?.ok) alert(error?.message || data?.error || 'That did not save.'); loadCommunity(false);
+  }; });
 }
 // ---------- prices waiting for a decision (supabase/prices.sql) ----------
 const SHOP_LABEL = { aldi: 'Aldi', asda: 'ASDA', tesco: 'Tesco', sainsburys: "Sainsbury's", waitrose: 'Waitrose', mands: 'M&S', lidl: 'Lidl' };

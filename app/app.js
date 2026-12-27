@@ -9,12 +9,14 @@ import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPri
 import { shopSwitcher } from './shop-switcher.js';
 import * as M from './memory.js';
 import { planScreens, drawCard } from './share-plan.js';
+import { lockIn } from './community.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v108';
+const APP_VERSION = 'v109';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v109', '27 Dec 2026', 'Getting ready for January: Lock-In, a place to post your week, your streak or your budget, copy someone else\'s week in a tap, and take on the January Challenge. It shows up under More when it opens.'],
   ['v108', '27 Dec 2026', 'Share your week as a link. Anyone who opens it sees the meals, the cost and the protein, and can copy the whole week into their own FU£L in one tap, sized to their targets. The picture for your Story is new too, with your meals on it.'],
   ['v107', '27 Dec 2026', 'FU£L remembers more. Tell it what is in your kitchen and which allergens you avoid (Settings, Food) and it only suggests meals that fit. A new week opens with what is left from the last one. A weigh-in 1 kg or more away offers new targets. Home counts your weeks in a row and an estimate of what you have saved.'],
   ['v106', '27 Dec 2026', 'Changing supermarket is one tap: every shop and its price sits at the top of Shop and Plan, and Home has Change shop. The list says when a pack leaves some over, and offers meals that use it up. Your Sunday check-in asks what is left and takes it off next week\'s list.'],
@@ -106,7 +108,7 @@ function cleanState(o) {
   if ('setupFirst' in out && out.setupFirst !== true) delete out.setupFirst;
   if ('streak' in out) { const k = out.streak || {}, n = (v) => Math.min(5000, Math.max(0, Math.floor(+v) || 0)); out.streak = { weeks: n(k.weeks), best: n(k.best), lastWeek: /^\d{4}-\d{2}-\d{2}$/.test(k.lastWeek) ? k.lastWeek : null }; }
   if ('weightAsk' in out && !(typeof out.weightAsk === 'number' && out.weightAsk >= 30 && out.weightAsk <= 200)) delete out.weightAsk;
-  if ('tab' in out && !['home', 'plan', 'shop', 'cook', 'more', 'recipes', 'pantry', 'settings'].includes(out.tab)) out.tab = 'home';
+  if ('tab' in out && !['home', 'plan', 'shop', 'cook', 'more', 'recipes', 'pantry', 'settings', 'lockin'].includes(out.tab)) out.tab = 'home';
   if ('library' in out) out.library = arr(out.library, 2000).filter(idOk);
   return out;
 }
@@ -464,8 +466,9 @@ async function boot() {
   onCloudChange(async () => {
     const gated = gateScreen();
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
-    if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
+    if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); LOCK.refresh(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
     if (iapWanted()) iapSyncSoon();
+    if (!cloud.user) LOCK.refresh();
     if (!cloud.user) syncedFor = null; // signing out and back in (or in as someone else) runs the sync again
     if (cloud.recovery && cloud.user) { cloud.recovery = false; newPassSheet(); } // arrived from a "reset my password" email
     if (cloud.user && !gated) noteOpen();
@@ -561,14 +564,14 @@ async function syncOnFocus() {
 }
 
 // The 1 and 2 on the tab bar turn into ticks: Plan once a meal is picked, Shop once the list is all ticked off. Cook never does (the app can't know you cooked).
-const SUB_SCREENS = ['recipes', 'pantry', 'settings']; // screens reached from More (or a link), not from the tab bar: they carry a Back button
+const SUB_SCREENS = ['recipes', 'pantry', 'settings', 'lockin']; // screens reached from More (or a link), not from the tab bar: they carry a Back button
 function markTabs() { const w = W(); if (!w) return; const d = { plan: Object.values(w.portions || {}).some((n) => n > 0), shop: !!w.done }; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('done', !!d[b.dataset.tab])); }
 function render(opts = {}) {
   if (weekLocked(S.activeWeek) && !['off', 'loading'].includes(cloud.status)) S.activeWeek = S.thisMon; // not while the account is still loading: a web buyer would look free for a moment
   if (S.tab !== 'shop') { saveUndo = null; saveOpen = false; priceOpen = false; trolleyOpen = false; hideUndo(); } // leaving Shop drops the Undo: the week may be edited elsewhere
   const view = document.getElementById('view'); const y = view.scrollTop;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === S.tab || (b.dataset.tab === 'more' && ['recipes', 'pantry', 'settings'].includes(S.tab)))); markTabs();
-  const page = ({ home: renderHome, more: renderMore, plan: renderPlan, cook: renderCook, shop: renderShop, recipes: renderRecipes, pantry: renderPantry, settings: renderSettings })[S.tab] || renderHome;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === S.tab || (b.dataset.tab === 'more' && SUB_SCREENS.includes(S.tab)))); markTabs();
+  const page = ({ home: renderHome, more: renderMore, plan: renderPlan, cook: renderCook, shop: renderShop, recipes: renderRecipes, pantry: renderPantry, settings: renderSettings, lockin: LOCK.page })[S.tab] || renderHome;
   const body = page(); const inRecipe = S.tab === 'cook' && !!cookView; // the recipe page and the screens under More carry their own Back, so no brand bar
   view.classList.toggle('has-dock', page === renderPlan || inRecipe); view.classList.toggle('bare', inRecipe);
   const bar = `<div class="brandbar">${S.tab === 'settings' ? '' : `<button class="gear" data-action="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`}<span class="wordmark" aria-label="Fuel">FU<b>£</b>L</span>${S.tab === 'settings' ? '' : trialPill()}</div>`;
@@ -653,7 +656,7 @@ function renderHome() {
   const next = homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
-  if (!planned) return `${head}${memoryChips()}${next}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
+  if (!planned) return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen; const budget = st0.budget, target = st0.proteinTarget;
   const food = c ? c.weekly : 0; const pm = mealCost(food, st.filled); const over = food > budget + 0.004;
   const live = w.days.map((on, i) => on && !isPast(i)); const lowDays = st.perDay.map((p, i) => ({ p, i })).filter(({ p, i }) => live[i] && p < target);
@@ -680,7 +683,7 @@ function renderHome() {
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
   }
   const progress = isLocked() ? `<button class="card lockcard" data-action="paywall" data-why="progress"><span class="grow"><span class="lbl">${ic('scale', 15)}Your progress</span><span class="small muted">Weight trend and spending, week by week.</span></span>${lockMark()}</button>` : `${spend}${weight}`;
-  return `${head}${memoryChips()}${next}${rollCard(w)}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
+  return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
 }
 // ----- More: everything that isn't a step. Recipes, Pantry and Settings are the same pages as before, reached from here. -----
 // v101: one kind of row everywhere a list of settings or links is shown. A group is a rounded panel; a row shows a label, its value and an arrow.
@@ -691,9 +694,10 @@ const gl = (head, rows, foot = '') => `${head ? `<h2>${head}</h2>` : ''}<div cla
 function renderMore() {
   const due = checkinWeeks(); const done = (S.checkins || {})[S.thisMon];
   return `<h1>More</h1>${memoryChips('streak')}
+  ${LOCK.on() ? gl('', gr('Lock-In', '', 'data-action="go-tab" data-to="lockin"', { icon: 'flame', sub: 'The feed and the January Challenge' })) : ''}
   ${gl('', gr('Recipes', `${REC().filter((r) => inLibrary(r.id)).length} in your list`, 'data-action="go-tab" data-to="recipes"', { icon: 'book' }) + gr('Pantry', 'What you have', 'data-action="go-tab" data-to="pantry"', { icon: 'tub' }) + gr('Settings', '', 'data-action="go-tab" data-to="settings"', { icon: 'cog' }))}
   ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, isLocked() ? lockMark() : 'Due', `data-action="checkin-start" data-week="${k}"${lockAttr('ahead')}`, { icon: 'check', cls: 'due' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', isLocked() ? lockMark() : done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"${lockAttr('ahead')}`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
-  ${gl('About', gr('What is new', APP_VERSION, 'data-action="set-sheet" data-sheet="whatsnew"') + grLink('Help and contact', 'support.html') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
+  ${gl('About', gr('What is new', APP_VERSION, 'data-action="set-sheet" data-sheet="whatsnew"') + grLink('Help and contact', 'support.html') + (LOCK.on() ? grLink('Community guidelines', 'community-guidelines.html') : '') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
   <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION}<br>Meal photos by Unsplash and Flickr photographers: see Photo credits.</p>`;
 }
 
@@ -1250,6 +1254,7 @@ function shareWeeks() {
 }
 const PLANS = planScreens({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, showText, showUndo, ask, askChoice, accountSheet, track, haptic, nativeShare, matesCode, recipe: (id) => recById(id), recipes: () => RAW(), short: shortName, photo: (r) => photoImg(r), numbers: weekNumbers, card: shareCard, weeks: shareWeeks, put: putSharedWeek, warn: shareWarn, sharePicture: () => shareWeek(),
   blocked: (plan) => { if (!isLocked() || !plan.grid.some((d) => P.SLOTS.some((s) => { const id = P.isTub(d[s]) ? P.tubRecipe(d[s]) : d[s]; return P.isRecipeCell(id) && !inLibrary(id); }))) return false; paywall('library'); return true; } }); // the free iPhone version plans from its own recipes
+const LOCK = lockIn({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe: (id) => recById(id), photo: (r) => photoImg(r), numbers: weekNumbers, streak: () => streakNow().weeks, locked: isLocked, plans: PLANS, leave: () => screenBack() });
 async function shareWeek() {
   const card = await shareCard(W(), await PLANS.address(W())); if (!card) { toast('Plan some meals first'); return; }
   const { blob, url, text } = card; const file = new File([blob], 'my-fuel-week.png', { type: 'image/png' });
@@ -1562,7 +1567,7 @@ function checkinFinish() {
   if (CI.portions !== 'same') setTargets(Math.round((S.settings.kcalTarget * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget);
   S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null };
   { const { due, ...k } = M.streakFor(S, S.thisMon); S.streak = k; } // so the best run outlives old check-ins
-  track('checkin'); save();
+  track('checkin'); save(); LOCK.checkedIn();
 }
 // First-time tip cards, one per tab. Dismissed with "Got it" (S.tips[key]); "Show the tips again" in Settings clears them.
 const TIPS = {
@@ -2001,7 +2006,8 @@ function renderSettings() {
   ${gl('Weigh-ins', gr('Add a weigh-in', isLocked() ? lockMark() : wt ? `${wt.latest} kg · ${fmtDate(wt.points[wt.points.length - 1].date)}` : 'None yet', 'data-action="weigh-add"' + lockAttr('progress')) + (isLocked() ? gr('Suggest target changes', lockMark(), 'data-action="paywall" data-why="progress"') : gsw('Suggest target changes', 'adjustTargets', st.adjustTargets !== false, 'Offers +200 or −200 kcal from your weigh-ins. Never automatic.')))}
   ${gl('Money', gr('Spending by week', isLocked() ? lockMark() : avg ? `${P.gbp(avg)} average` : 'Nothing logged yet', open('money') + lockAttr('progress')) + gr('Saved, estimated', isLocked() ? lockMark() : savedNow().saved >= 1 ? `£${Math.floor(savedNow().saved)}` : 'After a check-in', open('saved') + lockAttr('progress')))}
   ${gl('App', (isStandalone() ? '' : gr('Put FU£L on your home screen', '', open('install'))) + (isNative() ? gsw('Shop and cook reminders', 'remind', !!st.remind, 'The evening before your cook day, and that morning.') : '') + (cloud.enabled ? gsw('Count my visits, anonymously', 'countSteps', st.countSteps !== false, 'Which steps people get stuck on. A random number for this phone, never your name, email or plan.') : '') + gr('Show the intro again', '', 'data-action="intro"', { plain: true }) + gr('Show the tips again', '', 'data-action="tips-again"', { plain: true }) + gr('Copy a backup', '', 'data-action="export"', { plain: true }) + gr('Paste a backup', '', 'data-action="import"', { plain: true }))}
-  ${gl('About', gr('What is new', APP_VERSION, open('whatsnew')) + grLink('Help and contact', 'support.html') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
+  ${LOCK.on() && LOCK.signedIn() ? gl('Lock-In', gr('Blocked users', '', 'data-action="lk-blocked"')) : ''}
+  ${gl('About', gr('What is new', APP_VERSION, open('whatsnew')) + grLink('Help and contact', 'support.html') + (LOCK.on() ? grLink('Community guidelines', 'community-guidelines.html') : '') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
   ${gl('', `<button class="gr danger" data-action="reset"><span class="gr-l">Reset everything</span></button>`)}
   ${iapMock() ? gl('Test build only', gr('Pretend shop', sub ? `${sub.trial ? 'Trial' : 'Paid'} · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}` : 'Nothing bought', '', { plain: true }) + gr('Stop it renewing', '', 'data-action="mock-act" data-kind="cancel"', { plain: true }) + gr('Skip to the end of the period', '', 'data-action="mock-act" data-kind="end"', { plain: true }) + gr('Forget test purchases (a new Apple ID)', '', 'data-action="mock-act" data-kind="reset"', { plain: true }), 'Not in App Store builds: config.js IAP.MOCK_PURCHASES. Nothing here is charged.') : ''}
   <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION} · prices checked ${dateRange(DATA.priceDates || [])}</p>
@@ -2433,7 +2439,7 @@ function onAction(e) {
   else if (a === 'plan-add') { planAdd = true; render({ top: true }); }
   else if (a === 'plan-week') { planAdd = false; render({ top: true }); }
   // Next-step buttons inside a page. They must not carry data-tab (that lives on the tab bar only), so they name the tab in data-to; data-week also switches week.
-  else if (a === 'go-tab') { if (S.tab === 'plan' && el.dataset.to !== 'plan') firstPaywall(); if (el.dataset.week && S.weeks[el.dataset.week]) S.activeWeek = el.dataset.week; if (el.dataset.to !== S.tab) pantryBase = null; const deeper = SUB_SCREENS.includes(el.dataset.to) && !SUB_SCREENS.includes(S.tab); if (deeper) S.prevTab = S.tab; if (el.dataset.to === 'cook') cookView = null; S.tab = el.dataset.to; planAdd = null; save(); render({ top: true, anim: deeper ? 'push' : '' }); }
+  else if (a === 'go-tab') { if (S.tab === 'plan' && el.dataset.to !== 'plan') firstPaywall(); if (el.dataset.week && S.weeks[el.dataset.week]) S.activeWeek = el.dataset.week; if (el.dataset.to !== S.tab) pantryBase = null; const deeper = SUB_SCREENS.includes(el.dataset.to) && !SUB_SCREENS.includes(S.tab); if (deeper) S.prevTab = S.tab; if (el.dataset.to === 'cook') cookView = null; S.tab = el.dataset.to; planAdd = null; save(); render({ top: true, anim: deeper ? 'push' : '' }); if (S.tab === 'lockin') LOCK.opened(); }
   else if (a === 'scroll-pick') { const v = document.getElementById('view'), h = document.getElementById('pick-head'); if (h) v.scrollTo({ top: v.scrollTop + h.getBoundingClientRect().top - v.getBoundingClientRect().top - 6 }); }
   else if (a === 'intro') openIntro();
   else if (a === 'intro-goal') { INTRO.goal = el.dataset.goal; S.settings.goal = INTRO.goal; bustCaches(); save(); introStep(2); }
@@ -2509,6 +2515,7 @@ function onAction(e) {
   else if (a === 'autoplan-keep') { closeSheet(); firstPaywall(); }
   else if (a === 'share-week') { PLANS.sheet(); }
   else if (/^(pv|sp)-/.test(a)) { PLANS.action(a, el); }
+  else if (/^lk-/.test(a)) { LOCK.action(a, el); }
   else if (a === 'code-sheet') { openSheet(`<h3>Have a code?</h3><p class="small muted" style="margin:0 0 10px">From a friend, a club, a creator or the founder.</p><form id="code-form"><input class="field" id="gate-code" name="code" required maxlength="40" placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="width:100%;font-size:18px;letter-spacing:.06em"><button class="btn block" type="submit" style="margin-top:10px">Use it</button><div id="code-msg" class="signin-msg" hidden></div></form><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); }
   else if (a === 'copy-link') { navigator.clipboard?.writeText(el.dataset.url).then(() => toast('Link copied'), () => showText('Your link', el.dataset.url)); }
   else if (a === 'plan-more') { planMore = !planMore; justAdded.clear(); render(); if (planMore) document.getElementById('more-meals')?.scrollIntoView({ block: 'start' }); }
@@ -2655,6 +2662,7 @@ function onSubmit(e) {
   e.preventDefault();
   const f = e.target; const fd = new FormData(f);
   if (f.id === 'price-form') { sendPrice(f); return; }
+  if (/^lk-/.test(f.id)) { LOCK.submit(f, fd); return; }
   if (f.id === 'set-num') {
     const k = f.dataset.key, v = parseFloat(String(fd.get('v')).replace(',', '.')), oldWeight = S.settings.weight;
     if (k === 'weight' && !(v >= 30 && v <= 200)) { toast('Enter a weight between 30 and 200 kg'); haptic('warn'); return; }
