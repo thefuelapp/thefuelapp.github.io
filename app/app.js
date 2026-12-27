@@ -8,12 +8,14 @@ import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden,
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
 import * as M from './memory.js';
+import { planScreens, drawCard } from './share-plan.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v107';
+const APP_VERSION = 'v108';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v108', '27 Dec 2026', 'Share your week as a link. Anyone who opens it sees the meals, the cost and the protein, and can copy the whole week into their own FU£L in one tap, sized to their targets. The picture for your Story is new too, with your meals on it.'],
   ['v107', '27 Dec 2026', 'FU£L remembers more. Tell it what is in your kitchen and which allergens you avoid (Settings, Food) and it only suggests meals that fit. A new week opens with what is left from the last one. A weigh-in 1 kg or more away offers new targets. Home counts your weeks in a row and an estimate of what you have saved.'],
   ['v106', '27 Dec 2026', 'Changing supermarket is one tap: every shop and its price sits at the top of Shop and Plan, and Home has Change shop. The list says when a pack leaves some over, and offers meals that use it up. Your Sunday check-in asks what is left and takes it off next week\'s list.'],
   ['v104', '28 Nov 2026', 'The iPhone app gets FU£L Premium: every supermarket compared, planning ahead, swaps, your own targets, every recipe and your progress. The website is unchanged.'],
@@ -101,6 +103,7 @@ function cleanState(o) {
   if ('weeks' in out) { const w = {}; if (out.weeks && typeof out.weeks === 'object' && !Array.isArray(out.weeks)) for (const k of Object.keys(out.weeks)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && out.weeks[k] && typeof out.weeks[k] === 'object') { w[k] = out.weeks[k]; if ('shop' in w[k] && !isShop(w[k].shop)) delete w[k].shop; if ('rolled' in w[k]) w[k].rolled = cleanRolled(w[k].rolled); } out.weeks = w; }
   if ('settings' in out) { const st = out.settings && typeof out.settings === 'object' && !Array.isArray(out.settings) ? { ...out.settings } : {}; delete st.__proto__; st.avoid = arr(st.avoid, 40).filter((x) => typeof x === 'string' && x.length <= 30); if ('avoidText' in st) st.avoidText = arr(st.avoidText, 40).map((x) => str(x, 40).toLowerCase()).filter(Boolean); if ('preferredShop' in st && !isShop(st.preferredShop)) delete st.preferredShop; cleanMemory(st); out.settings = { ...baseState().settings, ...st }; }
   if ('look' in out && typeof out.look !== 'string') delete out.look;
+  if ('setupFirst' in out && out.setupFirst !== true) delete out.setupFirst;
   if ('streak' in out) { const k = out.streak || {}, n = (v) => Math.min(5000, Math.max(0, Math.floor(+v) || 0)); out.streak = { weeks: n(k.weeks), best: n(k.best), lastWeek: /^\d{4}-\d{2}-\d{2}$/.test(k.lastWeek) ? k.lastWeek : null }; }
   if ('weightAsk' in out && !(typeof out.weightAsk === 'number' && out.weightAsk >= 30 && out.weightAsk <= 200)) delete out.weightAsk;
   if ('tab' in out && !['home', 'plan', 'shop', 'cook', 'more', 'recipes', 'pantry', 'settings'].includes(out.tab)) out.tab = 'home';
@@ -380,7 +383,7 @@ function setupWeeks() {
   for (const r of RAW()) if (r.core && !S.coreSeen.includes(r.id)) { S.coreSeen.push(r.id); if (S.library && !S.library.includes(r.id)) S.library.push(r.id); }
   for (const wk of Object.values(S.weeks)) wk.snacks ||= {};
   for (const w of Object.values(S.weeks)) { w.days ||= [true, true, true, true, true, true, true]; w.choices ||= {}; w.pantry ||= {}; w.fresh ||= {}; if (!w.grid) relayout(w); }
-  if (!S.settings.onboarded && Object.values(S.weeks).some((w) => Object.keys(w.portions).length)) S.settings.onboarded = true;
+  if (!S.settings.onboarded && !S.setupFirst && Object.values(S.weeks).some((w) => Object.keys(w.portions).length)) S.settings.onboarded = true;
   save();
 }
 function lockedCells(w) { const l = {}; (w.grid || []).forEach((d, i) => { for (const s of P.SLOTS) if (P.isOut(d[s]) || P.isTub(d[s])) l[`${i}-${s}`] = d[s]; }); return l; }
@@ -457,10 +460,11 @@ async function boot() {
   const couldReport = reportsOn(); fetchPrices().then((rows) => { if (rows?.length || reportsOn() !== couldReport) { layPrices(cachedRows()); if (document.getElementById('sheet').hidden && !document.activeElement?.matches('input, textarea')) render(); } }).catch(() => {}); // after the first draw, and never in the way of it
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
+  PLANS.fromAddress(); // ?plan=… opens over everything, set-up and the door included
   onCloudChange(async () => {
     const gated = gateScreen();
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
-    if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
+    if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
     if (iapWanted()) iapSyncSoon();
     if (!cloud.user) syncedFor = null; // signing out and back in (or in as someone else) runs the sync again
     if (cloud.recovery && cloud.user) { cloud.recovery = false; newPassSheet(); } // arrived from a "reset my password" email
@@ -1210,39 +1214,44 @@ async function autoPlanSheet(r, seed, extra = {}) {
     <div class="stack" style="margin-top:14px"><button class="btn block" data-action="autoplan-keep">${onTrial() ? 'Start my free week' : 'Looks good'}</button><div class="row" style="gap:8px"><button class="btn ghost grow" data-action="autoplan" data-seed="${seed + 1}">Try another</button><button class="btn ghost grow" data-action="share-week">Share it</button></div></div>`);
 }
 
-// ----- Share card: a picture of this week's real numbers, for a Story, with the person's own link -----
-async function drawShareCard(w) {
-  const st = P.gridStats(liveGrid(w), REC(), ING(), snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen;
-  if (!st.filled || !c) return null;
-  let code = S.mate?.code || ''; if (!code && cloud.enabled) { try { const m = await mateCode(); S.mate = { ...(S.mate || {}), ...m }; save(); code = m.code; } catch {} }
-  const url = `${shareBase()}${code ? `?c=${code}` : ''}`;
-  const meals = Object.entries(w.portions).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id, n]) => [(recById(id)?.name || id).replace(/\s*\([^)]*\)/g, ''), n]);
-  try { await document.fonts.load('800 80px Manrope'); await document.fonts.load('600 40px Manrope'); } catch {}
-  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const g = cv.getContext('2d');
-  const LK = LOOKS[lookKey()]; const navy = LK.tx, pink = LK.mark || LK.ac, sun = LK.ac, cream = `rgb(${LK.pg})`, muted = `rgba(${LK.txc}, .62)`; // v100: the card is drawn in the look you have chosen
-  g.fillStyle = cream; g.fillRect(0, 0, 1080, 1920);
-  g.fillStyle = sun; g.fillRect(0, 0, 1080, 14);
-  const word = (x, y, size) => { g.font = `800 ${size}px Manrope, sans-serif`; g.textBaseline = 'alphabetic'; let cx = x; for (const [t, col] of [['FU', navy], ['£', pink], ['L', navy]]) { g.fillStyle = col; g.fillText(t, cx, y); cx += g.measureText(t).width; } };
-  word(90, 210, 76);
-  g.fillStyle = muted; g.font = '600 40px Manrope, sans-serif'; g.fillText(`My week · ${weekLabel(S.activeWeek).toLowerCase()}`, 90, 300);
-  const big = (y, a, b, col = navy) => { g.font = '800 150px Manrope, sans-serif'; g.fillStyle = col; g.fillText(a, 86, y); const wA = g.measureText(a).width; g.font = '600 54px Manrope, sans-serif'; g.fillStyle = navy; g.fillText(b, 86 + wA + 24, y); };
-  big(520, String(st.filled), 'meals');
-  big(720, P.gbp(c.weekly), `food at ${P.SHOP_NAMES[c.shop]}`, pink);
-  big(920, `${st.avg}g`, 'protein a day');
-  g.fillStyle = navy; g.fillRect(90, 1000, 900, 4);
-  g.font = '600 46px Manrope, sans-serif'; const rows = Math.min(7, meals.length); const gap = Math.min(96, Math.floor(540 / Math.max(1, rows))); let y = 1090 + Math.max(0, (540 - gap * rows) / 2);
-  const fit = (t, max) => { if (g.measureText(t).width <= max) return t; while (t.length > 4 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
-  for (const [n, k] of meals.slice(0, 7)) { g.fillStyle = navy; g.fillText(fit(n, 780), 90, y); g.fillStyle = muted; const t = `×${k}`; g.fillText(t, 990 - g.measureText(t).width, y); y += gap; }
-  if (meals.length > 7) { g.fillStyle = muted; g.fillText(`and ${meals.length - 7} more`, 90, y); }
-  g.fillStyle = LK.p; g.fillRect(0, 1640, 1080, 280);
-  g.fillStyle = LK.pt; g.font = '700 48px Manrope, sans-serif'; g.fillText('Planned in FU£L. First week free.', 90, 1745);
-  g.fillStyle = LK.pt; g.font = '600 42px Manrope, sans-serif'; g.fillText(url.replace('https://', ''), 90, 1820);
-  g.fillStyle = `rgba(${LK.ptc}, .6)`; g.font = '500 30px Manrope, sans-serif'; g.fillText(`Prices checked ${dateRange(listDates(shopTotals(w), c))}`, 90, 1880);
-  const blob = await new Promise((res) => cv.toBlob(res, 'image/png')); if (!blob) return null;
-  return { blob, url, text: `My week: ${st.filled} meals, ${P.gbp(c.weekly)} of food at ${P.SHOP_NAMES[c.shop]}, ${st.avg}g protein a day. Planned in FU£L:` };
+// ----- Share my week (v108): a picture for a Story, and a link that opens the week in anyone's FU£L. Both live in share-plan.js. -----
+// The whole week, not only the days still to come, so the picture, the link and the page the link opens all say the same thing.
+function weekNumbers(w) { const st = P.gridStats(w.grid, REC(), ING(), snackExtra(w), w.days), T = shopTotals(w, { whole: true }), c = st.filled ? T.chosen : null; return { meals: st.filled, protein: st.avg, kcal: st.avgKcal, cost: c ? c.weekly : 0, shop: c?.shop || '', checked: c ? dateRange(listDates(T, c)) : '' }; }
+async function matesCode() { if (S.mate?.code || !cloud.enabled) return S.mate?.code || ''; try { const m = await mateCode(); S.mate = { ...(S.mate || {}), ...m }; save(); return m.code; } catch { return ''; } }
+async function shareCard(w, link = '') {
+  const n = weekNumbers(w); if (!n.meals || !n.shop) return null;
+  const code = await matesCode(), url = link || `${shareBase()}${code ? `?c=${code}` : ''}`, shop = P.SHOP_NAMES[n.shop];
+  const list = Object.entries(weekCounts(w)).filter(([id]) => recById(id)).sort((a, b) => b[1] - a[1]).map(([id, k]) => ({ name: recById(id).name.replace(/\s*\([^)]*\)/g, ''), n: k, photo: photoOf(recById(id)) }));
+  const blob = await drawCard({ look: LOOKS[lookKey()], title: `My week · ${fmtDate(S.activeWeek)} – ${fmtDate(addDays(S.activeWeek, 6))}`, cost: P.gbp(n.cost), shop, meals: n.meals, protein: n.protein, kcal: n.kcal, list, url, foot: link ? 'Open it. Copy it into your week.' : 'Planned in FU£L. First week free.', priced: `Prices checked ${n.checked}` });
+  return blob && { blob, url, text: `My week: ${n.meals} meals, ${P.gbp(n.cost)} of food at ${shop}, ${n.protein}g protein a day. Planned in FU£L:` };
 }
+// A shared week goes into this week or next: the person's own pantry, shop and extras stay, everything about the old meals goes. Undo puts it all back.
+function putSharedWeek(key, made, label) {
+  const old = S.weeks[key] || blankWeek(), was = JSON.stringify({ week: old, spend: S.spendLog?.[key] || null, library: S.library, recipes: S.customRecipes, foods: S.customIngredients, active: S.activeWeek });
+  const { pantry, useUp, rolled, shop, extras: also, choices } = old;
+  S.weeks[key] = { ...blankWeek(), ...JSON.parse(JSON.stringify({ pantry: pantry || {}, useUp, rolled, shop, extras: also, choices: choices || {} })), portions: made.portions, grid: made.grid, days: made.days, cookDay: made.cookDay, snacks: made.snacks };
+  if (S.spendLog) delete S.spendLog[key];
+  const add = (have, more) => [...(have || []).filter((o) => !more.some((m) => m.id === o.id)), ...more]; S.customRecipes = add(S.customRecipes, made.recipes); S.customIngredients = add(S.customIngredients, made.foods);
+  for (const id of [...Object.keys(made.portions), ...Object.keys(made.snacks)]) if (!S.library.includes(id)) S.library.push(id);
+  const fresh = !S.settings.onboarded; if (fresh) S.setupFirst = true; // someone new: their own targets still come from set-up, which keeps this week as it is
+  S.activeWeek = key; S.tab = 'plan'; planAdd = false; bustCaches(); save(); render({ top: true }); haptic('save');
+  const gone = made.dropped ? ` ${made.dropped} meal${made.dropped === 1 ? ' is' : 's are'} no longer in FU£L.` : '';
+  if (fresh && canUse()) { ensureIntro(); toast(`The week is saved.${gone} A few quick questions size it to you.`, 4500); return; }
+  gateScreen(); showUndo(`It’s in ${label.toLowerCase()}.${gone}`, () => {
+    const u = JSON.parse(was); S.weeks[key] = u.week; if (u.spend) (S.spendLog ||= {})[key] = u.spend; S.library = u.library; S.customRecipes = u.recipes; S.customIngredients = u.foods; S.activeWeek = S.weeks[u.active] ? u.active : key; planAdd = null; bustCaches(); save(); render({ top: true }); toast('Put back as it was'); }, 12000);
+}
+function shareWarn(recipes) { // what the person has told us they avoid. Never says a meal is free of anything
+  const hit = recipes.filter((r) => flagged(r).length), no = recipes.filter((r) => !flagged(r).length && isAvoided(r));
+  return [hit.length ? `On your allergen list: ${hit.map((r) => `${shortName(r)} (${allergenWords(flagged(r))})`).join(', ')}. Others may contain them too, so always check labels.` : '', no.length ? `Has things you do not eat: ${no.map(shortName).join(', ')}.` : ''].filter(Boolean).join(' ');
+}
+function shareWeeks() {
+  const t = (new Date().getDay() + 6) % 7, one = (key, from) => ({ key, from, label: weekLabel(key), dates: `${fmtDate(key)} – ${fmtDate(addDays(key, 6))}`, meals: (S.weeks[key]?.grid || []).reduce((n, d) => n + P.SLOTS.filter((s) => d[s] && !P.isOut(d[s])).length, 0) });
+  const now = one(S.thisMon, t), next = weekLocked(S.nextMon) ? [] : [one(S.nextMon, 0)]; return t === 6 && next.length ? next : t >= 4 ? [...next, now] : [now, ...next];
+}
+const PLANS = planScreens({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, showText, showUndo, ask, askChoice, accountSheet, track, haptic, nativeShare, matesCode, recipe: (id) => recById(id), recipes: () => RAW(), short: shortName, photo: (r) => photoImg(r), numbers: weekNumbers, card: shareCard, weeks: shareWeeks, put: putSharedWeek, warn: shareWarn, sharePicture: () => shareWeek(),
+  blocked: (plan) => { if (!isLocked() || !plan.grid.some((d) => P.SLOTS.some((s) => { const id = P.isTub(d[s]) ? P.tubRecipe(d[s]) : d[s]; return P.isRecipeCell(id) && !inLibrary(id); }))) return false; paywall('library'); return true; } }); // the free iPhone version plans from its own recipes
 async function shareWeek() {
-  const card = await drawShareCard(W()); if (!card) { toast('Plan some meals first'); return; }
+  const card = await shareCard(W(), await PLANS.address(W())); if (!card) { toast('Plan some meals first'); return; }
   const { blob, url, text } = card; const file = new File([blob], 'my-fuel-week.png', { type: 'image/png' });
   const ns = await nativeShare({ text, url, blob, fileName: 'my-fuel-week.png' }); if (ns) { if (ns === 'shared') track('shared'); return; }
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text, url }); track('shared'); return; } } catch (e) { if (e?.name === 'AbortError') return; }
@@ -2139,7 +2148,7 @@ function introStep(n) {
     2: `<h1>How much do you weigh?</h1><p>Kilos, roughly. Your daily protein and calorie targets come from this and your goal. Meals are sized to them, never more than 1.5× the recipe.</p><input class="big" type="number" id="intro-weight" inputmode="decimal" placeholder="kg" value="${S.settings.onboarded ? wt : ''}" min="30" max="200"><div class="stat-row"><div><b id="iw-p">${S.settings.onboarded ? `${P.proteinTargetFor(wt, g)}g` : '—'}</b><span>protein a day</span></div><div><b id="iw-f">${S.settings.onboarded ? P.kcalTargetFor(wt, g).toLocaleString() : '—'}</b><span>kcal a day</span></div></div><button class="go" data-action="intro-weight">Next</button><button class="back" data-action="intro-back">Back</button>`,
     3: `<h1>Weekly food budget?</h1><p>The shop list always shows what's left against it.</p><div class="chips">${budgets.map((b) => `<button class="opt ${S.settings.budget === b ? 'on' : ''}" data-action="intro-budget" data-budget="${b}">£${b}</button>`).join('')}</div><p style="margin-bottom:6px">Or type your own</p><input class="big" type="number" id="intro-budget" inputmode="numeric" placeholder="£" min="10" max="300"><p style="margin:14px 0 6px">Or work it out from what's left</p><div class="row" style="gap:8px"><input class="big grow" type="number" id="intro-loan-left" inputmode="numeric" placeholder="£ left" value="${S.loan?.left || ''}" style="margin:0"><input class="big grow" type="date" id="intro-loan-until" value="${S.loan?.until || ''}" style="margin:0;font-size:16px"></div><p class="small" id="intro-loan-out" style="margin:8px 0 0;min-height:1.4em"></p><button class="go" data-action="intro-budget-custom">Next</button><button class="back" data-action="intro-back">Back</button>`,
     4: `<h1>Anything you don't eat?</h1><p>Recipes with these are hidden. Tap all that apply.</p><div class="chips">${Object.entries(AVOID).map(([k, v]) => `<button class="opt ${S.settings.avoid.includes(k) ? 'on' : ''}" data-action="intro-avoid" data-id="${k}">${v.label}</button>`).join('')}</div><p style="margin:16px 0 6px">Anything else? Allergies, or things you just don't like.</p><div class="row"><input class="big grow" id="intro-avoid-text" data-enter="intro-avoid-add" maxlength="40" placeholder="e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" style="font-size:18px;text-align:left;margin:0"><button class="go" style="width:auto;margin:0;padding:14px 18px;font-size:16px" data-action="intro-avoid-add">Add</button></div>${avoidTextChips('intro-avoid-rm')}<p style="margin:16px 0 6px">Which milk?</p><div class="chips">${[['milk', 'Dairy'], ['oat_milk', 'Oat'], ['almond_milk', 'Almond'], ['soya_milk', 'Soya']].map(([k, l]) => `<button class="opt ${(S.settings.milk || 'milk') === k ? 'on' : ''}" data-action="intro-milk" data-id="${k}">${l}</button>`).join('')}</div><button class="go" data-action="intro-next">Next</button><button class="back" data-action="intro-back">Back</button>`,
-    5: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days === 14 ? '14 days are' : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I'll pick my own meals</button><button class="back" data-action="intro-back">Back</button>`,
+    5: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days === 14 ? '14 days are' : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
   }[n];
   el.innerHTML = `<div class="wrap ${n ? '' : 'welcome'}">${dots}${step}</div>`; el.hidden = false;
   const wIn = document.getElementById('intro-weight');
@@ -2156,6 +2165,7 @@ document.getElementById('intro').addEventListener('click', onAction);
 document.getElementById('cookmode').addEventListener('click', onAction);
 document.getElementById('gate').addEventListener('click', onAction);
 document.getElementById('paywall').addEventListener('click', onAction);
+document.getElementById('planview').addEventListener('click', onAction);
 document.getElementById('gate').addEventListener('submit', onSubmit);
 let sheetAfter = null; // run once when the sheet closes, however it closes (a settings sheet redraws the page behind it)
 function openSheet(html, after) { const s = document.getElementById('sheet'), inner = document.getElementById('sheet-inner'); inner.innerHTML = html; inner.style.transform = ''; inner.style.transition = ''; inner.scrollTop = 0; s.hidden = false; sheetAfter = after || null; if (!after) setSheet = null; }
@@ -2456,7 +2466,7 @@ function onAction(e) {
   else if (a === 'cm-back') { CM.step = Math.max(0, CM.step - 1); cmRender(); }
   else if (a === 'cm-timer') { cmTimerStart(+el.dataset.mins); }
   else if (a === 'cm-timer-stop') { cmTimerStop(); cmRender(); }
-  else if (a === 'intro-done' || a === 'intro-auto') { S.settings.onboarded = true; S.seenVersion = APP_VERSION; S.tips ||= {}; S.tips.plan = true; /* the last set-up screen just showed the same three steps */ save(); closeIntro(); S.tab = 'plan'; planAdd = null; for (const wk of Object.values(S.weeks)) relayout(wk); render({ top: true }); if (a === 'intro-auto') autoPlan(1); }
+  else if (a === 'intro-done' || a === 'intro-auto') { S.settings.onboarded = true; S.seenVersion = APP_VERSION; S.tips ||= {}; S.tips.plan = true; /* the last set-up screen just showed the same three steps */ save(); closeIntro(); S.tab = 'plan'; planAdd = null; for (const [k, wk] of Object.entries(S.weeks)) if (!(S.setupFirst && k === S.activeWeek)) relayout(wk); delete S.setupFirst; save(); render({ top: true }); if (a === 'intro-auto') autoPlan(1); }
   else if (a === 'suggest-targets') { const resized = setTargets(P.kcalTargetFor(S.settings.weight, S.settings.goal), P.proteinTargetFor(S.settings.weight, S.settings.goal)); refreshSet(); haptic('save'); toast(`${S.settings.kcalTarget.toLocaleString()} kcal and ${S.settings.proteinTarget}g protein a day.${resized ? ' Portions resized to match.' : ''}`, 3500); }
   else if (a === 'sinc' || a === 'sdec') { w.snacks[id] = Math.max(0, (w.snacks[id] || 0) + (a === 'sinc' ? 1 : -1)); if (!w.snacks[id]) delete w.snacks[id]; save(); refreshPlan(rowSel(id)); }
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
@@ -2497,7 +2507,8 @@ function onAction(e) {
   else if (a === 'mates-share') { shareMates(); }
   else if (a === 'autoplan') { autoPlan(+(el.dataset.seed || 1)); }
   else if (a === 'autoplan-keep') { closeSheet(); firstPaywall(); }
-  else if (a === 'share-week') { shareWeek(); }
+  else if (a === 'share-week') { PLANS.sheet(); }
+  else if (/^(pv|sp)-/.test(a)) { PLANS.action(a, el); }
   else if (a === 'code-sheet') { openSheet(`<h3>Have a code?</h3><p class="small muted" style="margin:0 0 10px">From a friend, a club, a creator or the founder.</p><form id="code-form"><input class="field" id="gate-code" name="code" required maxlength="40" placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="width:100%;font-size:18px;letter-spacing:.06em"><button class="btn block" type="submit" style="margin-top:10px">Use it</button><div id="code-msg" class="signin-msg" hidden></div></form><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); }
   else if (a === 'copy-link') { navigator.clipboard?.writeText(el.dataset.url).then(() => toast('Link copied'), () => showText('Your link', el.dataset.url)); }
   else if (a === 'plan-more') { planMore = !planMore; justAdded.clear(); render(); if (planMore) document.getElementById('more-meals')?.scrollIntoView({ block: 'start' }); }

@@ -263,6 +263,21 @@ invented. When there is a real, monitored one: replace the placeholder paragraph
 
 `privacy.html` now names Apple and RevenueCat. If anything else is added (analytics, push), update it and the App Store privacy answers together.
 
+### Shared weekly plans (v108): links open the website, not the app
+
+"Share a link to this week" sends `https://thefuelapp.github.io/?plan=<id>`. Version 1 opens the **web** preview on every phone, with or
+without the app installed: the front page passes the link to `/app/?plan=<id>`, which works signed out and before the paywall. An
+import there lands in the browser's copy of FU£L, and reaches the iPhone app through the person's account.
+
+Opening the link straight in the iPhone app is a follow-up (nothing below is built). It needs:
+
+1. **Associated Domains** switched on for `com.thefuelapp.fuel` in the Apple developer account, and `applinks:thefuelapp.github.io` in the app's entitlements.
+2. `/.well-known/apple-app-site-association` at the root of this repo (it answers 404 today), naming the team id and the path `/` with a `plan` query.
+   `.nojekyll` is already here, so Pages will serve the folder.
+3. `@capacitor/app`, listening for `appUrlOpen` and handing the id to `PLANS.openPlan(id)` in `app.js`. `SceneDelegate.swift` already passes the link on to Capacitor.
+
+A `fuel://plan/<id>` address would work without step 1, but it does nothing on a phone without the app, so it was left out.
+
 ### Smaller things
 
 - The Supabase library still loads from a CDN at start-up, as on the web. The app's first ever launch therefore needs a signal.
