@@ -1251,7 +1251,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 /* meal tones: eight, all made from the look's own colours */
 :root { --t0: var(--accent); --t0f: var(--onac); --t1: var(--p); --t1f: var(--pt);
   --t2: color-mix(in srgb, var(--accent) 30%, var(--panel)); --t2f: var(--text); --t3: color-mix(in srgb, var(--text) 18%, var(--panel)); --t3f: var(--text);
-  --t4: color-mix(in srgb, var(--accent) 62%, var(--bg)); --t4f: var(--onac); --t5: color-mix(in srgb, var(--text) 36%, var(--panel)); --t5f: var(--text);
+  --t4: color-mix(in srgb, var(--accent) 62%, var(--bg)); --t4f: var(--onac); --t5: color-mix(in srgb, var(--text) 31%, var(--panel)); --t5f: var(--text);
   --t6: color-mix(in srgb, var(--p) 72%, var(--bg)); --t6f: var(--pt); --t7: color-mix(in srgb, var(--accent) 14%, var(--panel)); --t7f: var(--text); }
 :root[data-theme=light] { --t4f: var(--text); }
 /* anything sitting on the contrast panel: the same variables, re-pointed, so what is inside needs no rules of its own */
@@ -1638,3 +1638,13 @@ body.joining #sheet { z-index: 45; } body.joining #hint { z-index: 50; }
 .lkmenu .gr.danger { justify-content: flex-start; } .lkmenu .gr.danger small { color: var(--muted); font-weight: 500; }
 #lk-report input[type=radio] { flex: none; appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin: 0; padding: 0; border: 2px solid var(--muted); border-radius: 50%; background: none; } #lk-report input[type=radio]:checked { border: 8px solid var(--mark); } #lk-report input[type=radio]:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
 .lkhtop .lbl, .lktop:has(.lkin) .lbl { margin: 0; line-height: 1.1; }
+.grid2 { grid-template-columns: 40px repeat(3, minmax(0, 1fr)) 40px; } .grid2 .cell { padding: 4px 4px 4px 7px; font-size: 12px; letter-spacing: -.025em; } .grid2 .cell .cname { max-width: 100%; hyphens: auto; -webkit-hyphens: auto; }
+@media (max-width: 359px) { .grid2 { gap: 4px; } .grid2 .cell { padding-left: 5px; font-size: 11px; } .grid2 .hd { font-size: 10.5px; letter-spacing: 0; } }
+@media (min-width: 560px) { .grid2 .cell { font-size: 13px; letter-spacing: 0; } }
+/* the list you hold in the shop: say the whole name, on two lines if it takes two */
+.card.list .line .name, .card.list .line .sub { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.wtabs button small { color: var(--text); opacity: .72; }
+#intro .row input.big[type=date] { min-height: 64px; -webkit-appearance: none; appearance: none; }
+.card.list.onp .line .name .n { display: inline-block; margin-right: 3px; padding: 1px 6px 2px; border-radius: 6px; background: var(--pt); color: var(--p); font-size: 13.5px; font-variant-numeric: tabular-nums; } .card.list.onp .line.done .name .n { background: none; color: inherit; padding-inline: 0; }
+.pickseg button small { color: var(--muted); opacity: 1; }
+#intro .wl > .wlmark + h1 { margin-top: 30px; }

@@ -46,3 +46,7 @@ test('over budget says so', () => { assert.match(postHtml(post({ kind: 'budget',
 test('report reasons are the ones the database takes', () => { for (const [v] of REASONS) assert.ok(sql.includes(`'${v}'`)); assert.equal(REASONS.length, 4); });
 test('the guidelines page has the version, zero tolerance, 24 hours and a way to reach us', () => { const g = read('../community-guidelines.html'); assert.ok(g.includes(`Version ${GUIDELINES},`)); for (const w of [/zero tolerance/i, /24 hours/, /the\.fuelapp/, /Report/, /Block/]) assert.match(g, w); });
 test('the new files are cached for offline and checked before a merge', () => { for (const f of ['community.js', 'community-guidelines.html']) { assert.ok(read('../sw.js').includes(f)); assert.ok(read('../../scripts/check.sh').includes(f)); } assert.equal(app.match(/APP_VERSION = '(v\d+)'/)[1], read('../sw.js').match(/fuel-(v\d+)/)[1]); });
+test('the website’s numbers are the real ones', () => {
+  const web = read('../../index.html'), items = (f) => JSON.parse(read(`../data/${f}.json`)).items, r = items('recipes'), priced = items('ingredients').filter((i) => !i.hidden && i.packs?.length).length;
+  const shown = [...web.matchAll(/class="ticket"/g)].length, snacks = r.filter((x) => x.slots.includes('snack')).length;
+  for (const t of [`<b>${r.length}</b><span>recipes, ${priced} ingredients priced`, `${r.length} recipes and counting`, `All ${r.length} recipes`, `Plus ${r.length - shown} more in the app`, `and ${snacks} snacks`]) assert.ok(web.includes(t), t); });

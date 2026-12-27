@@ -59,7 +59,7 @@ may ever be committed: see "Secrets" below.
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 139 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 148 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
@@ -67,7 +67,7 @@ mkdir -p /tmp/pg && (cd /tmp/pg && npm i @electric-sql/pglite@0.3)
 export PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js
 node supabase/tests/growth.test.mjs      # expect: 41 passed, 0 failed
 node supabase/tests/hardening.test.mjs   # expect: 28 passed, 0 failed
-node supabase/tests/prices.test.mjs      # expect: 30 passed, 0 failed
+node supabase/tests/prices.test.mjs      # expect: 33 passed, 0 failed
 node supabase/tests/shared-plans.test.mjs # expect: 30 passed, 0 failed
 node supabase/tests/community.test.mjs   # expect: 182 passed, 0 failed
 node supabase/tests/payment-webhook.test.mjs # expect: 24 passed, 0 failed (needs no PGlite)

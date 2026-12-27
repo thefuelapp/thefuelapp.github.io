@@ -13,9 +13,10 @@ import { lockIn } from './community.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v109';
+const APP_VERSION = 'v110';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v110', '27 Dec 2026', 'You can sign up for the January Challenge as soon as it opens: look on Home. FU£L is now £19.99 a year or £4.99 a month for new people, and if you already have it, nothing changes for you. Meal names fit on the week grid, and your shop list shows the whole product name.'],
   ['v109', '27 Dec 2026', 'Getting ready for January: Lock-In, a place to post your week, your streak or your budget, copy someone else\'s week in a tap, and take on the January Challenge. It shows up under More when it opens.'],
   ['v108', '27 Dec 2026', 'Share your week as a link. Anyone who opens it sees the meals, the cost and the protein, and can copy the whole week into their own FU£L in one tap, sized to their targets. The picture for your Story is new too, with your meals on it.'],
   ['v107', '27 Dec 2026', 'FU£L remembers more. Tell it what is in your kitchen and which allergens you avoid (Settings, Food) and it only suggests meals that fit. A new week opens with what is left from the last one. A weigh-in 1 kg or more away offers new targets. Home counts your weeks in a row and an estimate of what you have saved.'],
@@ -703,7 +704,7 @@ function renderMore() {
   ${gl('', gr('Recipes', `${REC().filter((r) => inLibrary(r.id)).length} in your list`, 'data-action="go-tab" data-to="recipes"', { icon: 'book' }) + gr('Pantry', 'What you have', 'data-action="go-tab" data-to="pantry"', { icon: 'tub' }) + gr('Settings', '', 'data-action="go-tab" data-to="settings"', { icon: 'cog' }))}
   ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, isLocked() ? lockMark() : 'Due', `data-action="checkin-start" data-week="${k}"${lockAttr('ahead')}`, { icon: 'check', cls: 'due' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', isLocked() ? lockMark() : done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"${lockAttr('ahead')}`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
   ${gl('About', gr('What is new', APP_VERSION, 'data-action="set-sheet" data-sheet="whatsnew"') + grLink('Help and contact', 'support.html') + (LOCK.on() ? grLink('Community guidelines', 'community-guidelines.html') : '') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
-  <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION}<br>Meal photos by Unsplash and Flickr photographers: see Photo credits.</p>`;
+  <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION}<br>Most meal photos are AI-made for FU£L; the rest are by the people in Photo credits.</p>`;
 }
 
 // ----- Plan -----
@@ -1099,7 +1100,7 @@ function aisleOf(it) { return it?.store === 'freezer' && !['protein'].includes(i
 function extrasSheet(q = '') {
   const have = new Set(extras().map((e) => e.id)); const s = q.trim().toLowerCase();
   const hits = s ? ING().filter((it) => !it.hidden && !(it.choices || []).length && !have.has(it.id) && (it.name.toLowerCase().includes(s) || String(it.aka || '').toLowerCase().includes(s))).slice(0, 12) : [];
-  return `<h3>Add something to the shop</h3><p class="small muted">Type what you want. Anything from the 290 priced ingredients is priced in with the rest of the list.</p>
+  return `<h3>Add something to the shop</h3><p class="small muted">Type what you want. Any of the ${ING().filter((it) => !it.hidden && it.packs?.length).length} ingredients we have prices for is priced in with the rest of the list.</p>
   <label class="field" style="margin:8px 0 0">What do you want to add?<input class="search" style="width:100%;font-size:18px;margin:6px 0 0" placeholder="e.g. milk, avocado, crisps" value="${esc(q)}" data-extra-search autofocus maxlength="60" inputmode="search" enterkeyhint="search" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
   <div id="extra-list" style="margin-top:8px">${hits.map((it) => `<button class="line" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f3ecdc" data-action="extra-pick" data-id="${it.id}"><span class="grow"><span class="name">${esc(it.name)}</span><span class="sub">${(it.packs || []).length ? 'priced' : 'no price on file'} · sold by ${it.unit === 'each' ? 'the piece' : it.unit}</span></span></button>`).join('')}${s.length >= 2 ? `<button class="btn ghost block" style="margin-top:10px" data-action="extra-custom" data-name="${esc(q.trim())}">${hits.length ? 'Not there? ' : 'Not in the list. '}Add “${esc(q.trim())}” as my own item</button>` : ''}</div>
   <button class="btn ghost block" data-action="close-sheet" style="margin-top:10px">Done</button>`;
@@ -2159,7 +2160,7 @@ function introStep(n) {
   INTRO.step = n;
   const el = document.getElementById('intro');
   const dots = n ? `<p class="istep">Step ${n} of 5${n < 5 ? ` · ${5 - n} to go` : ''}</p><div class="pline"><i style="width:${n * 20}%"></i></div>` : '';
-  const arc = ['curry', 'chilli', 'fajitas', 'bolognese', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
+  const arc = ['curry', 'chilli', 'fajitas', 'buffalo-chicken-pasta', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
   const freeDays = cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
   const goals = [['build', 'Build muscle', 'Rugby, lifting, bulking. 2g protein per kilo, calories up.'], ['lean', 'Stay lean and strong', 'Training most days, not bulking.'], ['lose', 'Lose fat, keep muscle', 'Calories down, protein high so you stay full.'], ['eatwell', 'Just eat well', 'Healthy, cheap, sorted. No targets to chase.']];
   const wt = S.settings.weight || 85; const g = INTRO.goal || 'build'; const picked = INTRO.goal; // nothing looks chosen until they choose
