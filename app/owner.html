@@ -105,7 +105,7 @@ function draw(d, demo) {
   <p class="note" style="margin-top:18px">Not counted here: visits to the website and money after Stripe's fees. Stripe's own dashboard has the exact payouts.</p>`;
   DAYS = days; chart();
   main.insertAdjacentHTML('beforeend', '<div id="growth"><p class="note">Loading the free-week funnel…</p></div>');
-  loadGrowth(demo);
+  loadGrowth(demo); loadPrices(demo);
 }
 // ---------- since v81: the free week (no account needed), where people come from, mates and creators (supabase/growth.sql) ----------
 const STEPS = [['visit', 'Visited the website'], ['open', 'Opened the app'], ['setup', 'Started set-up'], ['planned', 'Planned a week (7+ meals)'], ['account', 'Made an account'], ['paid', 'Paid £4.99'], ['home', 'On their home screen'], ['shared', 'Shared their week or link']];
@@ -115,6 +115,30 @@ function demoGrowth() {
     by_source: [{ source: 'tt', visits: 210, opened: 120, setup: 88, planned: 51, accounts: 15, paid: 6, home: 30, shared: 9 }, { source: 'ig', visits: 120, opened: 66, setup: 50, planned: 27, accounts: 9, paid: 5, home: 17, shared: 8 }, { source: 'rugby', visits: 22, opened: 21, setup: 20, planned: 14, accounts: 6, paid: 3, home: 9, shared: 5 }, { source: 'direct', visits: 60, opened: 26, setup: 13, planned: 4, accounts: 1, paid: 0, home: 2, shared: 0 }],
     creators: [{ code: 'JESS', name: 'Jess (sample)', handle: '@sample', email: 'sample@example.com', active: true, commission_pence: 100, promo_code: 'FREE-JESS', visits: 140, planned: 33, accounts: 9, sales: 6, on_hold_pence: 200, payable_pence: 300, paid_pence: 100, secret: 'demo' }],
     mates: { codes: 40, with_a_mate: 12, unlocked: 3, claimed: 2 } };
+}
+// ---------- prices waiting for a decision (supabase/prices.sql) ----------
+const SHOP_LABEL = { aldi: 'Aldi', asda: 'ASDA', tesco: 'Tesco', sainsburys: "Sainsbury's", waitrose: 'Waitrose', mands: 'M&S', lidl: 'Lidl' };
+const demoPrices = () => ({ pending: [{ ingredient_id: 'penne', shop: 'asda', pack_name: 'ASDA Penne 500g', size: 500, price: 0.95, prev_price: 0.71, source: 'auto', checked_at: '2026-12-22' }, { ingredient_id: 'penne', shop: 'mands', pack_name: 'M&S Penne Pasta 1kg', size: 1000, price: 1.35, prev_price: null, source: 'seed', checked_at: '2026-12-22' }],
+  reports: [{ id: 1, ingredient_id: 'milk', shop: 'tesco', pack_name: 'Tesco Semi Skimmed Milk 4 Pints', reported_price: 1.75, created_at: '2026-12-26T10:00:00Z' }],
+  runs: [{ id: 2, shop: 'asda', started_at: '2026-12-22T03:00:00Z', ok: true, seen: 300, changed: 21, pending: 1, note: '300 of 315 packs found' }, { id: 1, shop: 'mands', started_at: '2026-12-22T03:20:00Z', ok: false, seen: 9, changed: 0, pending: 0, note: 'Stopped after 9 of 159: HTTP 202. Nothing was changed.' }] });
+async function loadPrices(demo) {
+  let box = $('prices'); if (!box) { box = document.createElement('div'); box.id = 'prices'; main.append(box); }
+  let d; if (demo) d = demoPrices();
+  else { const { data, error } = await db.rpc('owner_price_queue'); if (error) { box.innerHTML = `<h2>Prices</h2><div class="card"><p class="note">${error.code === 'PGRST202' || /owner_price_queue|schema cache/i.test(error.message) ? 'Live prices are not set up yet. Run supabase/prices.sql in the SQL editor.' : esc(error.message)}</p></div>`; return; } d = data; }
+  const shop = (k) => esc(SHOP_LABEL[k] || k), money = (n) => (n == null ? '' : '£' + (+n).toFixed(2)), day = (x) => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const btns = (kind, i, yes, no) => `<button data-price="${kind}" data-i="${i}" data-yes="1">${yes}</button> <button class="ghost" data-price="${kind}" data-i="${i}">${no}</button>`;
+  const change = (r) => { if (r.prev_price == null) return 'new pack'; const k = Math.round((r.price / r.prev_price - 1) * 100); return k ? `was ${money(r.prev_price)}, ${k > 0 ? '+' : ''}${k}%` : 'same price, not sure it is the same pack'; };
+  box.innerHTML = `<h2>Prices waiting for you</h2><div class="card" style="overflow-x:auto">${d.pending.length ? `<table><tr><th>Shop</th><th>Pack</th><th>Price</th><th></th></tr>${d.pending.map((r, i) => `<tr><td>${shop(r.shop)}</td><td>${esc(r.pack_name)}<br><span class="note">${esc(r.ingredient_id)} · size ${esc(r.size)} · read ${day(r.checked_at)}${r.source === 'seed' ? ' · first price for this shop' : ''}</span></td><td><b>${money(r.price)}</b><br><span class="note">${change(r)}</span></td><td style="white-space:nowrap">${btns('pending', i, 'Approve', 'Reject')}</td></tr>`).join('')}</table>` : '<p class="note">Nothing waiting.</p>'}
+    <p class="note">Check the product and the pack size before approving. For Aldi, ASDA, Tesco and Sainsbury's the app ignores a price more than 25% away from the one it was built with, or a new pack size, even once approved: change it in <b>app/data/ingredients.json</b> too. Waitrose and M&amp;S stay hidden until they cover 80% of the everyday ingredients.</p></div>
+  <h2>Price reports from people</h2><div class="card" style="overflow-x:auto">${d.reports.length ? `<table><tr><th>Shop</th><th>Pack</th><th>They saw</th><th></th></tr>${d.reports.map((r, i) => `<tr><td>${shop(r.shop)}</td><td>${esc(r.pack_name || r.ingredient_id)}<br><span class="note">${esc(r.ingredient_id)} · sent ${day(r.created_at)}</span></td><td><b>${money(r.reported_price)}</b></td><td style="white-space:nowrap">${btns('report', i, 'Noted', 'Dismiss')}</td></tr>`).join('')}</table>` : '<p class="note">No new reports.</p>'}
+    <p class="note"><b>Noted does not change a price.</b> It only clears the report. To change the price, use the routine in tools/prices/README.md.</p></div>
+  <h2>Price refresh runs</h2><div class="card" style="overflow-x:auto">${d.runs.length ? `<table><tr><th>When</th><th>Shop</th><th>Result</th></tr>${d.runs.map((r) => `<tr><td>${day(r.started_at)}</td><td>${shop(r.shop)}</td><td>${r.ok == null ? 'Still going' : r.ok ? `<span class="up">Done</span> · ${+r.changed || 0} changed, ${+r.pending || 0} waiting` : '<span class="down">Stopped</span>'}<br><span class="note">${esc(r.note || '')}</span></td></tr>`).join('')}</table>` : '<p class="note">The weekly refresh has not run yet.</p>'}</div>`;
+  if (demo) return;
+  box.querySelectorAll('[data-price]').forEach((b) => { b.onclick = async () => {
+    const r = d[b.dataset.price === 'pending' ? 'pending' : 'reports'][+b.dataset.i]; b.closest('td').querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    const { data, error } = await db.rpc('owner_price_decide', { p_kind: b.dataset.price, p_id: r.id == null ? null : String(r.id), p_accept: !!b.dataset.yes, p_ingredient: r.ingredient_id, p_shop: r.shop, p_pack: r.pack_name });
+    if (error || !data?.ok) alert(error?.message || data?.error || 'That did not save.'); loadPrices(false);
+  }; });
 }
 async function loadGrowth(demo) {
   const box = $('growth'); let g;

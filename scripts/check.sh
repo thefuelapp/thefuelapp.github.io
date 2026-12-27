@@ -15,7 +15,7 @@ for f in "$SRC"/*.js; do
   node --check "$CHK/$n.mjs" || { echo "CHECK FAILED: $n.js has a syntax error"; rm -rf "$CHK"; exit 1; }
 done
 rm -rf "$CHK"
-for f in index.html sw.js .nojekyll site/index.html app/index.html app/app.js app/planner.js app/cloud.js app/growth.js app/autoplan.js app/insights.js app/config.js app/sw.js app/styles.css app/manifest.json app/data/recipes.json app/data/ingredients.json; do
+for f in index.html sw.js .nojekyll site/index.html app/index.html app/app.js app/planner.js app/prices-live.js app/shop-switcher.js app/cloud.js app/growth.js app/autoplan.js app/insights.js app/config.js app/sw.js app/styles.css app/manifest.json app/data/recipes.json app/data/ingredients.json; do
   [ -e "$ROOT/$f" ] || { echo "CHECK FAILED: $f is missing"; exit 1; }
   case "$f" in .nojekyll) ;; *) [ -s "$ROOT/$f" ] || { echo "CHECK FAILED: $f is empty"; exit 1; } ;; esac
 done

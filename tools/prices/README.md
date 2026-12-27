@@ -17,5 +17,8 @@ Prices are the standard shelf price everyone pays: no Clubcard or Nectar prices;
 ## Lidl
 lidl.co.uk lists only Lidl Plus offers and limited lines; its core range (milk, eggs, chicken, yoghurt…) is not published anywhere online, and trolley.co.uk carries no Lidl prices either. There is no source to price Lidl from.
 
+## Waitrose and M&S
+`seed_new_shops.py` gathers candidate packs for the two new shops and writes `dumps/seed_report.txt`. Nothing reaches the app until a person records a decision in `dumps/seed_decisions.json` and runs it with `--approve`. Both sites limit scripts, so most of it has to be read by hand in a browser tab: the report's OPEN lines are the M&S pages to look at. The steps are at the top of the script. `refresh.py` and `apply.py` do not cover these two shops.
+
 ## Files
 `candidates.json` — the 209 ingredients added in v46 with their search terms and nutrition. `merge.py`, `gen.py`, `asda_gen.py` — the v46 one-off tooling (Claude in Chrome + form POST), kept for reference; `refresh.py` supersedes them. `runner.js` — readable copy of the in-page scraper that `gen2.py` inlines.

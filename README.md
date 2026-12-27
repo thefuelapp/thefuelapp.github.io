@@ -39,6 +39,8 @@ may ever be committed: see "Secrets" below.
 | `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `data/` the recipes, ingredients and dated price table, `tests/` the logic tests. |
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 27 Nov 2026 with the public key: `growth.sql` is on the live project; `growth-2.sql` and `hardening.sql` are **not** (their functions answer 404). |
+| `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
+| `supabase/functions/price-refresh/` | The weekly price refresh. **Not deployed.** How to switch it on is below. |
 | `supabase/functions/payment-webhook/` | The deployed Stripe webhook: a paid checkout becomes a row in `entitlements`; a full refund removes it. |
 | `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase. Not deployed. |
 | `supabase/tests/` | Tests for the SQL on a real Postgres in Node (PGlite). How to run them is below. |
@@ -55,7 +57,7 @@ may ever be committed: see "Secrets" below.
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 81 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 106 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
@@ -63,7 +65,25 @@ mkdir -p /tmp/pg && (cd /tmp/pg && npm i @electric-sql/pglite@0.3)
 export PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js
 node supabase/tests/growth.test.mjs      # expect: 41 passed, 0 failed
 node supabase/tests/hardening.test.mjs   # expect: 28 passed, 0 failed
+node supabase/tests/prices.test.mjs      # expect: 30 passed, 0 failed
+node supabase/tests/price-refresh.test.mjs  # expect: 48 passed, 0 failed (needs no PGlite)
 ```
+
+## Switching on live prices
+
+Nothing here is live until these are done, and the app is fine without them. In order:
+
+1. Run `supabase/prices.sql` in Supabase's SQL editor. "Price wrong?" on the Shop list and the price queue on `app/owner.html` start working.
+2. Deploy the weekly refresh: `npx supabase functions deploy price-refresh --no-verify-jwt --project-ref htdmdthyrehhvzflajuk`, then
+   `npx supabase secrets set PRICE_REFRESH_SECRET=<a long random string> --project-ref htdmdthyrehhvzflajuk`. It reads ASDA only by default. `PRICE_SHOPS` adds
+   others, but Aldi, Sainsbury's, Tesco and Waitrose refuse scripts, and Ocado (M&S) stops after about ten pages. Those keep the routine in `tools/prices/`.
+3. Turn on the schedule: the commented block at the bottom of `prices.sql`.
+
+Small, certain price changes go live by themselves. The rest wait in the owner page. For the four main shops the app also ignores a price more than
+25% from the bundled one, so a big change needs `ingredients.json` updating as well.
+
+**Waitrose and M&S** are built in but hidden until each has approved prices for 80% of the ingredients that are not staples. Candidates and
+what is left to collect are in `tools/prices/dumps/seed_report.txt`; `tools/prices/seed_new_shops.py` says how to approve them.
 
 ## Secrets: where they live (none are in this repo)
 

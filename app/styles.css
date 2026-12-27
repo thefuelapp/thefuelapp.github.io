@@ -1541,3 +1541,26 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 /* v104: a dish with no accurate photo yet shows a plain plate, never another dish's photo */
 .mph.none { display: flex; align-items: center; justify-content: center; color: var(--muted); background: var(--panel-2); }
 .mph.none .ico { opacity: .55; }
+
+/* ---------- v106: the shop switcher (shop-switcher.js), on Shop, Plan and the Change shop sheet ---------- */
+.shopswitch { margin: 0 0 14px; }
+.shoppills { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scroll-snap-type: x proximity; scroll-padding: 0 18px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; } .shoppills::-webkit-scrollbar { display: none; }
+.shoppill { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-width: 104px; min-height: 76px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--fill); color: var(--text); font: inherit; text-align: left; scroll-snap-align: start; cursor: pointer; }
+.shoppill b { font: 700 14px/1.2 var(--display); letter-spacing: -.01em; white-space: nowrap; opacity: .8; }
+.shoppill .sp-price { font: 800 21px/1.1 var(--display); letter-spacing: -.045em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shoppill em { margin-top: 3px; font: 700 11.5px/1.2 var(--display); font-style: normal; white-space: nowrap; color: var(--mark); } .shoppill em.q { color: var(--muted); font-weight: 600; }
+.shoppill.on { background: var(--p); color: var(--pt); } .shoppill.on b { opacity: 1; } .shoppill.on em, .shoppill.on em.q { color: var(--pt); opacity: .75; }
+.shoppill:active { opacity: .7; } .shoppill:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.shoppill.locked .sp-price { display: inline-flex; align-items: center; min-height: 23px; }
+.shopline { margin: 8px 0 0; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--muted); }
+.shopswitch.compact { margin: 0 0 10px; } .compact .shoppill { min-width: 0; min-height: 48px; padding: 7px 13px; display: grid; grid-template-columns: auto auto; column-gap: 9px; align-items: center; align-content: center; } .compact .shoppill .sp-price { font-size: 15px; letter-spacing: -.02em; } .compact .shoppill em { grid-column: 1 / -1; margin: 0; font-size: 11px; } .compact .shopline { margin-top: 6px; }
+.sheet-inner .shoppills { margin: 0 -18px; }
+.pcshop { padding: 0; } .pcmain { flex: 1; display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 14px 14px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pcswap { display: inline-flex; align-items: center; gap: 3px; width: 100%; min-height: 44px; padding: 4px 14px 8px; border: 0; background: none; color: inherit; font: 700 13px/1 var(--display); text-align: left; cursor: pointer; } .pcmain:active, .pcswap:active { opacity: .7; }
+.card.list .line .leaves { font-weight: 600; }
+.card.list .line .pricebtn { flex: none; min-width: 44px; min-height: 44px; margin: -4px -8px -4px 0; padding: 0 8px; border: 0; background: none; color: inherit; font-family: inherit; text-align: right; cursor: pointer; }
+.listfoot { margin-top: 6px; }
+.shoprows.tills { background: var(--fill); margin-top: 10px; } .tills div { color: var(--text); } .tills b { font-size: 15px; } .tills b small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--muted); } .tills .here b::after { content: "Your shop"; margin-left: 8px; font-size: 11.5px; font-weight: 700; color: var(--mark); } .tills .here b { display: grid; grid-template-columns: auto 1fr; align-items: baseline; } .tills .here b small { grid-row: 2; grid-column: 1 / -1; }
+.leftrow { padding: 10px 0 0; } .leftrow > b { display: block; font-size: 15px; font-weight: 700; } .leftrow > b small { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); } .leftrow .chip-row { margin-top: 6px; }
+.pcmain b, .pcshop + .pc b { margin-top: 10px; }
+.gl-foot + .gl { margin-top: 18px; }

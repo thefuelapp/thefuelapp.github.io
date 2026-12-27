@@ -10,6 +10,7 @@
 // Among the weeks that pass, the cheapest full shop wins, with a nudge towards the app's core recipes and a little extra protein.
 
 const CUISINES = ['asian', 'italian', 'mexican', 'curry', 'british'];
+const TIE = 0.25; // pounds: between weeks that cost about the same, meals that share ingredients win. Never worth more than this, so plans do not get samey
 const FAMILY = { chicken_breast: 'chicken', chicken_thigh: 'chicken', chicken_mince: 'chicken' };
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -91,7 +92,9 @@ export function planWeek(o) {
     const short = Math.max(0, protein - r.st.avg), over = Math.max(0, P.round2(r.weekly - budget)), kShort = kcal ? Math.max(0, Math.round(kcal * 0.93 - r.st.avgKcal)) : 0; // calories under 93% of the target cost about 2p per kcal in the score: fuller days win when the price is close
     const classics = [...c.b, ...c.m].reduce((t, [id, n]) => t + (core.has(id) ? n : 0), 0) + c.m.reduce((t, [id, n]) => t + (liked.has(id) ? n * 0.7 : 0), 0); // a liked main counts like a core one (0.6 × 0.7 ≈ £0.42 a portion)
     const shared = differentFrom ? c.m.filter(([id]) => differentFrom[id]).length : 0; // mains kept from the week just shown (breakfast can stay)
-    const merit = r.total - 0.6 * classics - 0.3 * Math.max(0, Math.min(r.st.avg, cap) - protein) + 6 * shared;
+    const uses = {}; const ids = [...c.b, ...c.m].map(([id]) => id); for (const id of ids) for (const x of new Set(recById[id].ingredients.map((y) => y.id))) if (!isStock(x)) uses[x] = (uses[x] || 0) + 1;
+    const others = Object.fromEntries(Object.entries(uses).map(([x, n]) => [x, n - 1])), overlap = ids.reduce((t, id) => t + P.overlapScore(recById[id], others), 0) / ids.length; // how much the meals share fresh food with each other
+    const merit = r.total - TIE * overlap - 0.6 * classics - 0.3 * Math.max(0, Math.min(r.st.avg, cap) - protein) + 6 * shared;
     const score = merit + problems.length * 1000 + (over > 0 ? 200 + over * 50 : 0) + short * 20 + kShort * 0.02;
     return { ...r, problems, short, over, merit, score, ok: !problems.length && !short && !over, portions: portionsOf(c) };
   }

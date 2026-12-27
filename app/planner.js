@@ -2,8 +2,22 @@
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const SLOTS = ['breakfast', 'lunch', 'dinner'];
-export const SHOPS = ['aldi', 'asda', 'tesco', 'sainsburys']; // Lidl publishes no prices online, so it can't be compared
-export const SHOP_NAMES = { aldi: 'Aldi', lidl: 'Lidl', asda: 'ASDA', tesco: 'Tesco', sainsburys: "Sainsbury's", any: 'Any shop' };
+// The shops the app offers. The first four are always here; Waitrose and M&S join (offerShops) once enough of their prices are in,
+// so everything that walks SHOPS leaves a hidden shop out without having to know about it. Lidl publishes no prices online.
+export const SHOPS = ['aldi', 'asda', 'tesco', 'sainsburys'];
+export const NEW_SHOPS = ['waitrose', 'mands'];
+export const SHOP_NAMES = { aldi: 'Aldi', lidl: 'Lidl', asda: 'ASDA', tesco: 'Tesco', sainsburys: "Sainsbury's", waitrose: 'Waitrose', mands: 'M&S', any: 'Any shop' };
+export const SHOP_COVERAGE = 0.8; // a new shop shows only when it prices this share of the foods people buy each week
+/** the share of ingredients that are not staples this shop has a price for, 0 to 1 */
+export function shopCoverage(ingredients, shop) {
+  const core = ingredients.filter((i) => !i.staple && !i.hidden && !(i.choices || []).length);
+  return core.length ? core.filter((i) => (i.packs || []).some((p) => p.shop === shop && p.price > 0 && p.size > 0)).length / core.length : 0;
+}
+/** put the new shops that have enough prices into SHOPS, and take out any that no longer do; returns SHOPS */
+export function offerShops(ingredients) {
+  const on = NEW_SHOPS.filter((s) => shopCoverage(ingredients, s) >= SHOP_COVERAGE);
+  SHOPS.splice(0, SHOPS.length, ...SHOPS.filter((s) => !NEW_SHOPS.includes(s)), ...on); return SHOPS;
+}
 
 // Same list in, same lookup out: this used to be rebuilt on every call (over a thousand times per tap on the Plan tab).
 // Remembered per array; rebuilt when the array grows, shrinks or has its first or last item replaced. Items edited in place are seen as-is (same objects).
@@ -212,6 +226,35 @@ export function cheapestSplit(needs, ingredients, shops = SHOPS, threshold = 1) 
   if (best.missing.length > single.missing.length) return null;
   if (best.missing.length === single.missing.length && saving < threshold) return null;
   return { ...best, saving, versus: single.shop };
+}
+
+// ---------- what is left in the packs ----------
+/** each basket line with what is left once the week is cooked: { id, name, unit, bought, leftover, share } */
+export function packLeftovers(lines) {
+  return lines.map((l) => { const bought = l.n * l.pack.size, leftover = Math.max(0, round1(bought - l.need)); return { id: l.id, name: l.name, unit: l.unit, bought, leftover, share: bought ? leftover / bought : 0 }; });
+}
+export const LEFTOVER_SHARE = 0.25; // under a quarter of the pack is not worth a mention
+/** a rounded amount to say out loud: "400g", "1.2kg", "3" */
+export function about(q, unit) { return fmtQty(unit === 'each' ? Math.max(1, Math.round(q)) : q >= 1000 ? Math.round(q / 100) * 100 : q >= 100 ? Math.round(q / 50) * 50 : Math.max(5, Math.round(q / 5) * 5), unit); }
+/** up to `max` recipes that use up a leftover, one per leftover, the one that uses most of it first.
+ *  opts: planned (Set of recipe ids already in the week), ok (recipe -> can this person cook and eat it), resolve (as aggregateNeeds) */
+export function useUpIdeas(leftovers, recipes, { planned = new Set(), ok = () => true, resolve = (id) => id, max = 3 } = {}) {
+  const pool = recipes.filter((r) => !planned.has(r.id) && !r.slots.includes('snack') && ok(r)), out = [], taken = new Set();
+  for (const l of [...leftovers].filter((x) => x.share >= LEFTOVER_SHARE).sort((a, b) => b.share - a.share || (a.id < b.id ? -1 : 1))) {
+    let best = null;
+    for (const r of pool) {
+      if (taken.has(r.id)) continue;
+      const uses = r.ingredients.reduce((t, x) => t + (resolve(x.id) === l.id ? x.qty : 0), 0); if (!uses) continue;
+      const used = Math.min(1, uses / l.leftover); if (!best || used > best.used + 1e-9) best = { recipe: r, leftover: l, used };
+    }
+    if (best) { out.push(best); taken.add(best.recipe.id); }
+    if (out.length === max) break;
+  }
+  return out;
+}
+/** how much of a recipe is already on the week's list, 0 to 1 */
+export function overlapScore(recipe, needs) {
+  const ids = [...new Set(recipe.ingredients.map((x) => x.id))]; return ids.length ? ids.filter((id) => needs[id] > 0).length / ids.length : 0;
 }
 
 // ---------- layout ----------

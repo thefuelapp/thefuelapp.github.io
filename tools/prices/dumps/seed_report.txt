@@ -1,0 +1,165 @@
+Waitrose and M&S seed candidates, collected 2026-12-27. None are in the app. Every line needs a person to check it.
+M&S prices are Ocado delivery prices.
+
+M&S: stopped: HTTP 202, a bot check (after about ten pages). Candidates for 3 of 159 non-staples (1%); the app needs 80% APPROVED to show the shop.
+Waitrose: the site refuses scripts, so it has to be read by hand. Candidates for 0 of 159 non-staples (0%); the app needs 80% APPROVED to show the shop.
+
+CHECK    chicken_breast         mands     £0.01 M&S Cured Chicken Breast 213g [213.0g] (pack size unlike the other shops; 0.0x the usual price per unit) | £4.50 M&S Chicken Breast Pieces 250g [250.0g]
+NOFILL   almond_milk            mands     nothing listed under this name
+NOFILL   bacon                  mands     nothing listed under this name
+NOFILL   cheese_portions        mands     nothing listed under this name
+NOFILL   chipotle_paste         mands     nothing listed under this name
+NOFILL   cod                    mands     nothing listed under this name
+NOFILL   corn_tortilla          mands     nothing listed under this name
+NOFILL   cottage_cheese         mands     nothing listed under this name
+NOFILL   edamame                mands     nothing listed under this name
+NOFILL   enchilada_sauce        mands     nothing listed under this name
+NOFILL   fish_fingers           mands     nothing listed under this name
+NOFILL   gammon                 mands     nothing listed under this name
+NOFILL   gnocchi                mands     nothing listed under this name
+NOFILL   hummus                 mands     nothing listed under this name
+NOFILL   light_coconut_milk     mands     nothing listed under this name
+NOFILL   mixed_veg              mands     nothing listed under this name
+NOFILL   natural_yoghurt        mands     nothing listed under this name
+NOFILL   paneer                 mands     nothing listed under this name
+NOFILL   parmesan               mands     nothing listed under this name
+NOFILL   pepperoni              mands     nothing listed under this name
+NOFILL   pinto_beans            mands     nothing listed under this name
+NOFILL   pizza_base             mands     nothing listed under this name
+NOFILL   pork_loin              mands     nothing listed under this name
+NOFILL   quark                  mands     nothing listed under this name
+NOFILL   quorn_mince            mands     nothing listed under this name
+NOFILL   quorn_pieces           mands     nothing listed under this name
+NOFILL   rtd_protein_shake      mands     nothing listed under this name
+NOFILL   salad_bag              mands     nothing listed under this name
+NOFILL   skyr                   mands     nothing listed under this name
+NOFILL   tempeh                 mands     nothing listed under this name
+NOFILL   thin_cut_steak         mands     nothing listed under this name
+NOFILL   tinned_potatoes        mands     nothing listed under this name
+NOFILL   tofu                   mands     nothing listed under this name
+NOFILL   tuna                   mands     nothing listed under this name
+NOFILL   white_fish_frozen      mands     nothing listed under this name
+OPEN     apples                 mands     https://www.ocado.com/products/m-s-jazz-apples/518212011 | https://www.ocado.com/products/m-s-jazz-apples/518225011
+OPEN     asparagus              mands     https://www.ocado.com/products/m-s-extra-fine-asparagus/523735011
+OPEN     avocado                mands     https://www.ocado.com/products/m-s-smashed-avocado/515812011 | https://www.ocado.com/products/m-s-mexican-style-rice-avocado/517830011
+OPEN     baby_potatoes          mands     https://www.ocado.com/products/m-s-baby-potatoes/519958011 | https://www.ocado.com/products/m-s-peeled-baby-potatoes/693907011
+OPEN     bagels                 mands     https://www.ocado.com/products/m-s-5-perfectly-portioned-plain-bagels/703355011 | https://www.ocado.com/products/m-s-5-perfectly-portioned-seeded-protein-bagels/703354011
+OPEN     baked_beans            mands     https://www.ocado.com/products/m-s-baked-beans/562260011 | https://www.ocado.com/products/m-s-no-added-sugar-baked-beans/588682011
+OPEN     banana                 mands     https://www.ocado.com/products/m-s-6-bananas/679249011 | https://www.ocado.com/products/m-s-rainforest-alliance-small-bananas/620106011
+OPEN     basil                  mands     https://www.ocado.com/products/m-s-basil/518927011 | https://www.ocado.com/products/m-s-restoring-body-wash-watermint-lemon-basil/642139011
+OPEN     beef_burgers           mands     https://www.ocado.com/products/m-s-2-british-beef-burgers/679170011 | https://www.ocado.com/products/m-s-2-our-best-ever-british-beef-burgers/505124011
+OPEN     beetroot               mands     https://www.ocado.com/products/m-s-cooked-beetroot/517746011 | https://www.ocado.com/products/m-s-bunched-beetroot/679520011
+OPEN     black_beans            mands     https://www.ocado.com/products/m-s-black-beans/693916011 | https://www.ocado.com/products/m-s-black-turtle-beans/528649011
+OPEN     blueberries            mands     https://www.ocado.com/products/m-s-blueberries/518264011 | https://www.ocado.com/products/m-s-blueberries/675496011
+OPEN     bread                  mands     https://www.ocado.com/products/m-s-wholemeal-seeded-farmhouse-bread/510736011 | https://www.ocado.com/products/m-s-super-soft-wholemeal-medium-sliced-bread/510573011
+OPEN     broccoli               mands     https://www.ocado.com/products/m-s-broccoli/527578011 | https://www.ocado.com/products/m-s-tenderstem-broccoli/517981011
+OPEN     butter_beans           mands     https://www.ocado.com/products/m-s-butter-beans/693906011
+OPEN     butternut              mands     https://www.ocado.com/products/m-s-butternut-squash/517675011 | https://www.ocado.com/products/m-s-golden-butternut-squash/528179011
+OPEN     cabbage                mands     https://www.ocado.com/products/m-s-red-cabbage/519979011 | https://www.ocado.com/products/m-s-savoy-cabbage/518464011
+OPEN     cannellini             mands     https://www.ocado.com/products/m-s-cannellini-beans/693898011
+OPEN     carrots                mands     https://www.ocado.com/products/m-s-carrots/518554011 | https://www.ocado.com/products/m-s-british-carrots/518655011
+OPEN     cauliflower            mands     https://www.ocado.com/products/m-s-british-cauliflower/518354011 | https://www.ocado.com/products/m-s-bang-bang-cauliflower/649107011
+OPEN     celery                 mands     https://www.ocado.com/products/m-s-whole-celery/517990011
+OPEN     cheddar                mands     https://www.ocado.com/products/m-s-british-mature-cheddar/528014011 | https://www.ocado.com/products/m-s-smoky-mature-cheddar/595088011
+OPEN     cheddar_mozzarella     mands     https://www.ocado.com/products/m-s-grated-cheddar-mozzarella/528027011
+OPEN     cheese_slices          mands     https://www.ocado.com/products/m-s-comte-cheese/505810011 | https://www.ocado.com/products/m-s-comte-cheese/530881011
+OPEN     cherry_tomatoes        mands     https://www.ocado.com/products/m-s-cherry-tomatoes/517743011 | https://www.ocado.com/products/m-s-cherry-tomatoes/678755011
+OPEN     chicken_burgers        mands     https://www.ocado.com/products/m-s-british-crispy-southern-fried-chicken-burgers/551723011
+OPEN     chicken_drumsticks     mands     https://www.ocado.com/products/m-s-oakham-gold-chicken-drumsticks/592772011 | https://www.ocado.com/products/m-s-select-farms-british-free-range-chicken-drumsticks/520481011
+OPEN     chicken_mince          mands     https://www.ocado.com/products/m-s-british-less-than-5-fat-chicken-mince/634263011
+OPEN     chicken_wings          mands     https://www.ocado.com/products/m-s-oakham-gold-chicken-wings/592773011 | https://www.ocado.com/products/m-s-butter-chicken-wings/703395011
+OPEN     chickpeas              mands     https://www.ocado.com/products/m-s-chickpeas/671582011 | https://www.ocado.com/products/m-s-chickpeas/693903011
+OPEN     chilli                 mands     https://www.ocado.com/products/m-s-green-and-red-pickled-chillies/608365011
+OPEN     chopped_tomatoes       mands     https://www.ocado.com/products/m-s-chopped-italian-tomatoes/506085011
+OPEN     chorizo                mands     https://www.ocado.com/products/m-s-spanish-diced-chorizo/515559011 | https://www.ocado.com/products/m-s-spanish-whole-chorizo/515775011
+OPEN     coconut_milk           mands     https://www.ocado.com/products/m-s-coconut-milk/505526011 | https://www.ocado.com/products/m-s-coconut-milk/699743011
+OPEN     coriander              mands     https://www.ocado.com/products/m-s-ground-coriander/518922011 | https://www.ocado.com/products/m-s-aromatic-coriander/518580011
+OPEN     courgette              mands     https://www.ocado.com/products/m-s-courgettes/519957011
+OPEN     cream_cheese           mands     https://www.ocado.com/products/m-s-bell-peppers-with-cream-cheese/505742011
+OPEN     crumpets               mands     https://www.ocado.com/products/m-s-ultimate-crumpets/510867011 | https://www.ocado.com/products/m-s-ultimate-five-grain-crumpets/511018011
+OPEN     cucumber               mands     https://www.ocado.com/products/m-s-midi-cucumber/647275011 | https://www.ocado.com/products/m-s-whole-cucumber/518091011
+OPEN     curry_sauce_jar        mands     https://www.ocado.com/products/m-s-creamy-veg-curry/604838011 | https://www.ocado.com/products/m-s-hot-chicken-curry/509593011
+OPEN     dates                  mands     https://www.ocado.com/products/m-s-natural-zamli-dates/673003011 | https://www.ocado.com/products/m-s-pitted-deglet-nour-dates/509171011
+OPEN     diced_beef             mands     https://www.ocado.com/products/m-s-british-high-welfare-diced-beef/505621011 | https://www.ocado.com/products/m-s-british-high-welfare-aberdeen-angus-diced-beef/638385011
+OPEN     dill                   mands     https://www.ocado.com/products/m-s-dill/517767011
+OPEN     double_cream           mands     https://www.ocado.com/products/m-s-british-double-cream/517689011 | https://www.ocado.com/products/m-s-british-extra-thick-double-cream/502847011
+OPEN     egg                    mands     https://www.ocado.com/products/m-s-6-british-free-range-large-eggs/505041011 | https://www.ocado.com/products/m-s-12-british-free-range-large-eggs/505171011
+OPEN     egg_whites             mands     https://www.ocado.com/products/m-s-liquid-egg-white/626859011 | https://www.ocado.com/products/m-s-maxim-egg-cups-white/687087011
+OPEN     eggs_free_range        mands     https://www.ocado.com/products/m-s-6-british-free-range-large-eggs/505041011 | https://www.ocado.com/products/m-s-12-british-free-range-large-eggs/505171011
+OPEN     feta                   mands     https://www.ocado.com/products/m-s-greek-feta/518123011 | https://www.ocado.com/products/m-s-creamy-whipped-feta/688142011
+OPEN     filo                   mands     https://www.ocado.com/products/m-s-filo-pastry/606578011
+OPEN     frozen_broccoli        mands     https://www.ocado.com/products/m-s-broccoli/527578011 | https://www.ocado.com/products/m-s-tenderstem-broccoli/517981011
+OPEN     frozen_chips           mands     https://www.ocado.com/products/m-s-fish-chips/516695011 | https://www.ocado.com/products/m-s-chunky-chips/505544011
+OPEN     frozen_mixed_berries   mands     https://www.ocado.com/products/m-s-mixed-berries/518266011 | https://www.ocado.com/products/m-s-mixed-berries/523963011
+OPEN     frozen_peas            mands     https://www.ocado.com/products/m-s-young-garden-peas/517991011
+OPEN     frozen_spinach         mands     https://www.ocado.com/products/m-s-creamed-spinach/516845011
+OPEN     garlic                 mands     https://www.ocado.com/products/m-s-smoked-garlic/670638011 | https://www.ocado.com/products/m-s-chopped-garlic/609034011
+OPEN     ginger                 mands     https://www.ocado.com/products/m-s-ground-ginger/518843011 | https://www.ocado.com/products/m-s-chopped-ginger/505498011
+OPEN     grapes                 mands     https://www.ocado.com/products/m-s-grapes/677045011 | https://www.ocado.com/products/m-s-seedless-red-grapes/518292011
+OPEN     greek_yoghurt          mands     https://www.ocado.com/products/m-s-low-fat-greek-style-live-yoghurt/506117011
+OPEN     green_beans            mands     https://www.ocado.com/products/m-s-green-beans/519981011 | https://www.ocado.com/products/m-s-green-beans/595853011
+OPEN     green_lentils_tin      mands     https://www.ocado.com/products/m-s-green-lentils/509075011 | https://www.ocado.com/products/m-s-green-speckled-lentils/565735011
+OPEN     halloumi               mands     https://www.ocado.com/products/m-s-cypriot-halloumi/552747011 | https://www.ocado.com/products/m-s-cypriot-light-halloumi/552746011
+OPEN     ham                    mands     https://www.ocado.com/products/m-s-cured-lean-ham/509595011 | https://www.ocado.com/products/m-s-cured-lean-ham/532056011
+OPEN     hash_browns            mands     https://www.ocado.com/products/m-s-10-smoky-sausage-hash-browns/699485011
+OPEN     kale                   mands     https://www.ocado.com/products/m-s-curly-kale/518558011 | https://www.ocado.com/products/m-s-curly-kale/652667011
+OPEN     kidney_beans           mands     https://www.ocado.com/products/m-s-red-kidney-beans/693899011
+OPEN     kiwi                   mands     https://www.ocado.com/products/m-s-red-kiwis/649255011
+OPEN     lamb_chops             mands     https://www.ocado.com/products/m-s-british-lamb-double-chop/699451011 | https://www.ocado.com/products/m-s-4-british-lamb-loin-chops/505776011
+OPEN     lamb_mince             mands     https://www.ocado.com/products/m-s-british-10-fat-lamb-mince/699450011
+OPEN     leek                   mands     https://www.ocado.com/products/m-s-leeks/519899011 | https://www.ocado.com/products/m-s-cabbage-cavolo-nero-leeks/671101011
+OPEN     lemon                  mands     https://www.ocado.com/products/m-s-lemons/524028011 | https://www.ocado.com/products/m-s-unwaxed-lemons/518291011
+OPEN     lettuce                mands     https://www.ocado.com/products/m-s-iceberg-lettuce/517787011 | https://www.ocado.com/products/m-s-iceberg-lettuce/518090011
+OPEN     lime                   mands     https://www.ocado.com/products/m-s-limes/528789011 | https://www.ocado.com/products/m-s-6-lemons-and-limes/518256011
+OPEN     mackerel_tin           mands     https://www.ocado.com/products/m-s-hot-smoked-peppered-mackerel/627101011 | https://www.ocado.com/products/m-s-sweet-cured-hot-smoked-mackerel/581921011
+OPEN     mango                  mands     https://www.ocado.com/products/m-s-dried-mango/672776011 | https://www.ocado.com/products/m-s-blends-alphonso-mango/655646011
+OPEN     meatballs_ready        mands     https://www.ocado.com/products/m-s-12-beef-meatballs/520505011 | https://www.ocado.com/products/m-s-12-british-beef-meatballs/519917011
+OPEN     microwave_rice         mands     https://www.ocado.com/products/m-s-microwave-pilau-rice/509076011 | https://www.ocado.com/products/m-s-microwave-basmati-rice/509071011
+OPEN     milk                   mands     https://www.ocado.com/products/m-s-fresh-british-goat-s-milk-semi-skimmed/506091011 | https://www.ocado.com/products/m-s-made-without-lactose-semi-skimmed-milk/519572011
+OPEN     mint                   mands     https://www.ocado.com/products/m-s-mint/528142011 | https://www.ocado.com/products/m-s-fresh-mint/518579011
+OPEN     mozzarella             mands     https://www.ocado.com/products/m-s-grated-mozzarella/528029011 | https://www.ocado.com/products/m-s-buffalo-mozzarella/517701011
+OPEN     mushrooms              mands     https://www.ocado.com/products/m-s-british-white-mushrooms/518478011 | https://www.ocado.com/products/m-s-british-oyster-mushrooms/525632011
+OPEN     mushrooms_chestnut     mands     https://www.ocado.com/products/m-s-british-chestnut-mushrooms/518654011
+OPEN     naan                   mands     https://www.ocado.com/products/m-s-2-plain-naans/650676011 | https://www.ocado.com/products/m-s-2-peshwari-naans/509203011
+OPEN     nduja                  mands     https://www.ocado.com/products/m-s-nduja/532011011
+OPEN     onion                  mands     https://www.ocado.com/products/m-s-red-onions/513848011 | https://www.ocado.com/products/m-s-salad-onions/517703011
+OPEN     oranges                mands     https://www.ocado.com/products/m-s-select-farms-oranges/520701011 | https://www.ocado.com/products/m-s-single-orange/518290011
+OPEN     parsley                mands     https://www.ocado.com/products/m-s-parsley/518851011 | https://www.ocado.com/products/m-s-curly-parsley/528145011
+OPEN     passata                mands     https://www.ocado.com/products/m-s-italian-passata/529169011
+OPEN     pasta_sauce_jar        mands     https://www.ocado.com/products/m-s-penne-pasta/529179011 | https://www.ocado.com/products/m-s-alphabet-pasta/619891011
+OPEN     pepper                 mands     https://www.ocado.com/products/m-s-red-peppers/528414011 | https://www.ocado.com/products/m-s-green-peppers/528302011
+OPEN     pineapple              mands     https://www.ocado.com/products/m-s-king-pineapple/522438011 | https://www.ocado.com/products/m-s-dried-pineapple/673016011
+OPEN     pitta                  mands     https://www.ocado.com/products/m-s-wholemeal-pittas/510734011
+OPEN     pork_mince_5           mands     https://www.ocado.com/products/m-s-british-outdoor-heritage-gold-5-pork-mince/528749011 | https://www.ocado.com/products/m-s-british-outdoor-bred-heritage-gold-5-fat-pork-mince/699688011
+OPEN     prawns                 mands     https://www.ocado.com/products/m-s-crispy-king-prawns/682915011 | https://www.ocado.com/products/m-s-honduran-king-prawns/650535011
+OPEN     protein_yogurt         mands     https://www.ocado.com/products/m-s-vanilla-high-protein-yogurt/624263011 | https://www.ocado.com/products/m-s-vanilla-high-protein-yogurt/648776011
+OPEN     puff_pastry            mands     https://www.ocado.com/products/m-s-handcrafted-all-butter-puff-pastry/517676011
+OPEN     raisins                mands     https://www.ocado.com/products/m-s-raisins/509150011 | https://www.ocado.com/products/m-s-flame-raisins/671591011
+OPEN     raspberries            mands     https://www.ocado.com/products/m-s-raspberries/518227011 | https://www.ocado.com/products/m-s-raspberries/518302011
+OPEN     red_leicester          mands     https://www.ocado.com/products/m-s-red-leicester/517933011 | https://www.ocado.com/products/m-s-red-leicester/523942011
+OPEN     red_onion              mands     https://www.ocado.com/products/m-s-red-onions/513848011 | https://www.ocado.com/products/m-s-red-cooking-onions/528157011
+OPEN     roast_chicken          mands     https://www.ocado.com/products/m-s-british-whole-roast-chicken/505396011
+OPEN     rocket                 mands     https://www.ocado.com/products/m-s-wild-rocket/518094011
+OPEN     salmon                 mands     https://www.ocado.com/products/m-s-potted-salmon/509651011 | https://www.ocado.com/products/m-s-wild-canadian-red-salmon/509531011
+OPEN     salsa                  mands     https://www.ocado.com/products/m-s-red-salsa/509916011 | https://www.ocado.com/products/m-s-tomato-salsa/505324011
+OPEN     sardines_tin           mands     https://www.ocado.com/products/m-s-wild-cornish-sardines/569165011 | https://www.ocado.com/products/m-s-limited-edition-cornish-sardines/709250011
+OPEN     sausages               mands     https://www.ocado.com/products/m-s-butchers-8-pork-sausages/581659011 | https://www.ocado.com/products/m-s-6-heritage-gold-pork-sausages/679071011
+OPEN     smoked_salmon          mands     https://www.ocado.com/products/m-s-scottish-oak-smoked-salmon/505092011 | https://www.ocado.com/products/m-s-scottish-oak-smoked-salmon/515095011
+OPEN     sour_cream             mands     https://www.ocado.com/products/m-s-british-soured-cream/505335011
+OPEN     spinach                mands     https://www.ocado.com/products/m-s-creamed-spinach/516845011
+OPEN     spring_onion           mands     https://www.ocado.com/products/m-s-red-onions/513848011 | https://www.ocado.com/products/m-s-salad-onions/517703011
+OPEN     steak                  mands     https://www.ocado.com/products/m-s-wagyu-rump-steak/638498011 | https://www.ocado.com/products/m-s-rump-peppercorn-steak/708624011
+OPEN     strawberries           mands     https://www.ocado.com/products/m-s-xl-strawberries/517983011 | https://www.ocado.com/products/m-s-hand-picked-strawberries/518303011
+OPEN     sweet_potato           mands     https://www.ocado.com/products/m-s-sweet-potatoes/518491011 | https://www.ocado.com/products/m-s-white-flesh-sweet-potatoes/698999011
+OPEN     sweet_potato_fries     mands     https://www.ocado.com/products/m-s-sweet-potato-fries/506096011
+OPEN     sweetcorn              mands     https://www.ocado.com/products/m-s-petits-pois-and-sweetcorn/514872011
+OPEN     sweetcorn_tin          mands     https://www.ocado.com/products/m-s-petits-pois-and-sweetcorn/514872011
+OPEN     tomatoes               mands     https://www.ocado.com/products/m-s-cherry-tomatoes/517743011 | https://www.ocado.com/products/m-s-cherry-tomatoes/678755011
+OPEN     tortilla_wraps_mini    mands     https://www.ocado.com/products/m-s-soft-tortilla-wraps/511143011 | https://www.ocado.com/products/m-s-seeded-tortilla-wraps/510885011
+OPEN     turkey_breast          mands     https://www.ocado.com/products/m-s-cured-turkey-breast/509542011 | https://www.ocado.com/products/m-s-british-wafer-thin-turkey-breast/515824011
+OPEN     turkey_mince           mands     https://www.ocado.com/products/m-s-british-oakham-turkey-thigh-mince/528233011
+OPEN     white_potatoes         mands     https://www.ocado.com/products/m-s-white-potatoes/519668011 | https://www.ocado.com/products/m-s-white-flesh-sweet-potatoes/698999011
+OPEN     whole_chicken          mands     https://www.ocado.com/products/m-s-british-whole-roast-chicken/505396011 | https://www.ocado.com/products/m-s-garlic-herb-whole-chicken/645641011
+OPEN     wrap                   mands     https://www.ocado.com/products/m-s-soft-tortilla-wraps/511143011 | https://www.ocado.com/products/m-s-seeded-tortilla-wraps/510885011
+SEED     beef_mince_5           mands     £7.00 M&S Beef Mince 5% Fat Frozen 750g [750.0g]
+SEED     chicken_thigh          mands     £4.80 M&S Roast Chicken Thighs 445g [445.0g] | £3.00 M&S Oakham Gold Chicken Thighs 600g [600.0g]

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import * as P from '../planner.js';
 import { kcalTargetFor, retargetFor, kcalPerPortion, scaleRecipes, portionFactor, proteinTargetFor, freshCells, freeSlots, roomFor, gridCounts, costPerPortion, aggregateNeeds, netPantry, packsFor, basketAt, compareShops, cheapestSplit, autoLayout, gridStats, tubPlan, proteinPerPortion, runSheet, unitPrice, budgetVerdict, swapRecipe, keepsInPlace, daysBetween, useByState, useByDay, useByLabel, mealColour, mealColours, dayProteinState, MEAL_COLOURS, mealSplit, sizeFor, sizeAll, SIZE_LIMITS } from '../planner.js';
 
 const ingredients = [
@@ -389,4 +390,18 @@ test('a side (side: true) is left out of the sizing and never resized, so adding
     assert.equal(a.ingredients.find((x) => x.id === 'chicken_breast').qty, b.ingredients.find((x) => x.id === 'chicken_breast').qty);
     for (const s of sides) assert.equal(a.ingredients.find((x) => x.id === s.id).qty, s.qty);
   }
+});
+
+test('packLeftovers, useUpIdeas and overlapScore', () => {
+  const line = (id, need, n, size, unit = 'g') => ({ id, name: id, need, unit, n, pack: { size } });
+  const left = P.packLeftovers([line('chicken', 600, 1, 1000), line('rice', 950, 1, 1000), line('egg', 4, 2, 6, 'each')]);
+  assert.deepEqual(left.map((l) => [l.id, l.bought, l.leftover, Math.round(l.share * 100)]), [['chicken', 1000, 400, 40], ['rice', 1000, 50, 5], ['egg', 12, 8, 67]]);
+  assert.deepEqual([P.about(400, 'g'), P.about(1240, 'g'), P.about(37, 'g'), P.about(2.4, 'each'), P.about(168, 'ml')], ['400g', '1.2kg', '35g', '2', '150ml']);
+  const rec = (id, ingredients, slots = ['dinner']) => ({ id, slots, ingredients: Object.entries(ingredients).map(([i, qty]) => ({ id: i, qty })) });
+  const R = [rec('curry', { chicken: 300 }), rec('wrap', { chicken: 100 }), rec('omelette', { egg: 3 }), rec('snack', { egg: 1 }, ['snack']), rec('risotto', { rice: 100 })];
+  const ids = (o) => P.useUpIdeas(left, R, o).map((x) => [x.leftover.id, x.recipe.id]);
+  assert.deepEqual(ids(), [['egg', 'omelette'], ['chicken', 'curry']], 'one each, the best user of it, and rice has too little over');
+  assert.deepEqual(ids({ planned: new Set(['curry']) }), [['egg', 'omelette'], ['chicken', 'wrap']]);
+  assert.deepEqual(ids({ ok: (r) => r.id !== 'omelette', max: 1 }), [['chicken', 'curry']]);
+  assert.equal(P.overlapScore(rec('x', { chicken: 1, egg: 1 }), { chicken: 5 }), 0.5); assert.equal(P.overlapScore(rec('x', {}), {}), 0);
 });
