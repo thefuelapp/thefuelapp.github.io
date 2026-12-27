@@ -9,7 +9,11 @@ const BUNDLED = ['aldi', 'asda', 'tesco', 'sainsburys'];
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const near = (a, b) => Math.abs(a - b) <= 0.02 * Math.max(a, b);
 
-/** Lay `rows` ({ id, shop, pack, size, price, checked }) over `ingredients`. Returns { items, changed }: new objects where something
+/** A price may move 25% from the bundled one by itself. Further than that it needs `approved`: the price the owner said yes to for this pack.
+ *  Later automatic prices are then held to 25% of that one, so one approval is not a free pass for whatever is read next. */
+const allowed = (price, bundled, approved) => [bundled, approved].some((from) => from > 0 && Math.abs(price - from) <= MAX_JUMP * from + 1e-9);
+
+/** Lay `rows` ({ id, shop, pack, size, price, checked, approved }) over `ingredients`. Returns { items, changed }: new objects where something
  *  changed and the same ones where nothing did. Packs are never removed, Lidl is never touched, and only Waitrose and M&S can gain a pack. */
 export function applyLivePrices(ingredients, rows) {
   const byItem = new Map(); let changed = 0;
@@ -17,7 +21,7 @@ export function applyLivePrices(ingredients, rows) {
     const size = +r?.size, price = +r?.price;
     if (!r || typeof r.id !== 'string' || typeof r.pack !== 'string' || !r.pack || !ISO.test(r.checked) || !(price > 0 && price < 200) || !(size > 0) || !(BUNDLED.includes(r.shop) || NEW_SHOPS.includes(r.shop))) continue;
     if (!byItem.has(r.id)) byItem.set(r.id, []);
-    byItem.get(r.id).push({ shop: r.shop, name: r.pack.slice(0, 120), size, price, checked: r.checked });
+    byItem.get(r.id).push({ shop: r.shop, name: r.pack.slice(0, 120), size, price, checked: r.checked, approved: +r.approved > 0 ? +r.approved : 0 });
   }
   const items = ingredients.map((it) => {
     const mine = byItem.get(it.id); if (!mine) return it;
@@ -26,9 +30,9 @@ export function applyLivePrices(ingredients, rows) {
       let i = packs.findIndex((p) => p.shop === r.shop && p.name === r.name);
       if (i >= 0 && !near(packs[i].size, r.size)) continue;                 // the same name in a new size is not the same pack
       if (i < 0) { const same = packs.flatMap((p, k) => (p.shop === r.shop && near(p.size, r.size) ? [k] : [])); if (same.length === 1 && !mine.some((o) => o !== r && o.shop === r.shop && o.name === packs[same[0]].name)) i = same[0]; } // renamed: only when there is one pack it can be
-      if (i < 0) { if (NEW_SHOPS.includes(r.shop)) { packs.push(r); done.add(packs.length - 1); touched = true; changed++; } continue; }
+      if (i < 0) { if (NEW_SHOPS.includes(r.shop)) { const { approved, ...pack } = r; packs.push(pack); done.add(packs.length - 1); touched = true; changed++; } continue; }
       const p = packs[i];
-      if (done.has(i) || !(r.checked > (p.checked || '')) || Math.abs(r.price - p.price) > MAX_JUMP * p.price + 1e-9) continue;
+      if (done.has(i) || !(r.checked > (p.checked || '')) || !allowed(r.price, p.price, r.approved)) continue;
       packs[i] = { ...p, price: r.price, checked: r.checked }; done.add(i); touched = true; changed++;
     }
     return touched ? { ...it, packs } : it;

@@ -17,6 +17,14 @@ test('older, same-day, over-25% and nonsense rows are ignored', () => {
   for (const bad of [null, undefined, {}, 'x', [null, 3, 'x']]) assert.equal(applyLivePrices(base(), bad).changed, 0);
   assert.equal(applyLivePrices(base(), [row({ price: 1.25 })]).changed, 1, 'exactly 25% is allowed');
 });
+test('a change of more than 25% needs the owner’s yes, and that yes covers later small moves only', () => {
+  const at = (o) => priceOf(applyLivePrices(base(), [row(o)]).items, 'aldi', 'Penne 500g').price;
+  assert.equal(at({ price: 1.6, approved: 1.6 }), 1.6, 'approved, up 60%'); assert.equal(at({ price: 0.5, approved: 0.5 }), 0.5, 'approved, down 50%');
+  assert.equal(at({ price: 1.7, approved: 1.6 }), 1.7, 'a later automatic price near the approved one'); assert.equal(at({ price: 2.4, approved: 1.6 }), 1, 'too far from both'); assert.equal(at({ price: 1.1, approved: 1.6 }), 1.1, 'back near the bundled price');
+  for (const approved of [undefined, null, 0, -1, 'yes', NaN]) assert.equal(at({ price: 1.6, approved }), 1, `not approved: ${approved}`);
+  assert.equal(at({ price: 1.6, approved: 1.6, checked: '2026-09-01' }), 1, 'older than the bundle'); assert.equal(at({ price: 1.6, approved: 1.6, size: 400 }), 1, 'another pack size');
+  assert.deepEqual(priceOf(applyLivePrices(base(), [row({ price: 1.6, approved: 1.6 })]).items, 'aldi', 'Penne 500g'), pack('aldi', 'Penne 500g', 500, 1.6, '2026-12-22'), 'nothing extra on the pack');
+});
 test('a renamed pack is found by shop and size when only one pack fits', () => {
   assert.equal(priceOf(applyLivePrices(base(), [row({ pack: 'Cucina Penne 500g' })]).items, 'aldi', 'Penne 500g').price, 1.1);
   const two = base(); two[0].packs.push(pack('aldi', 'Wholewheat Penne 500g', 500, 1)); assert.equal(applyLivePrices(two, [row({ pack: 'Cucina Penne 500g' })]).changed, 0, 'two packs of that size: no guess');

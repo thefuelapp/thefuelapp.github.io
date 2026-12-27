@@ -89,6 +89,11 @@ their free week either. In this order, because the webhook that is live today gi
 To refund a subscriber, refund the payment **and** cancel the subscription: the cancellation is what closes their access. A refund does not take back a creator's
 commission by itself for a subscription; check `app/owner.html` before paying creators.
 
+## The January Challenge link
+
+`https://thefuelapp.github.io/?challenge=january` opens the sign-up in the app. `&r=` (where they came from) and `&c=` (a creator's code) are carried over, as on any
+other link. It says "Not open yet" until `supabase/community.sql` has been run, so run that before posting the link. People can sign up before 1 January.
+
 ## Switching on live prices
 
 Nothing here is live until these are done, and the app is fine without them. In order:
@@ -99,8 +104,11 @@ Nothing here is live until these are done, and the app is fine without them. In 
    others, but Aldi, Sainsbury's, Tesco and Waitrose refuse scripts, and Ocado (M&S) stops after about ten pages. Those keep the routine in `tools/prices/`.
 3. Turn on the schedule: the commented block at the bottom of `prices.sql`.
 
-Small, certain price changes go live by themselves. The rest wait in the owner page. For the four main shops the app also ignores a price more than
-25% from the bundled one, so a big change needs `ingredients.json` updating as well.
+Small, certain price changes go live by themselves. The rest wait in the owner page. For the four main shops the app ignores a price more than
+25% from the bundled one **unless you approved it** there. An approval is remembered (`approved_price`), so later weekly prices within 25% of it go live too.
+A new pack size still needs `ingredients.json` changing.
+
+If you ran an earlier `prices.sql`, run it again: it adds the column. Anything approved before that has to be approved once more.
 
 **Waitrose and M&S** are built in but hidden until each has approved prices for 80% of the ingredients that are not staples. Candidates and
 what is left to collect are in `tools/prices/dumps/seed_report.txt`; `tools/prices/seed_new_shops.py` says how to approve them.

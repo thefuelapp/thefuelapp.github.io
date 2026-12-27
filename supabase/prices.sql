@@ -10,10 +10,12 @@ create table if not exists public.ingredient_prices (
   source text not null default 'auto' check (source in ('auto','manual','seed','report')),
   status text not null default 'live' check (status in ('live','pending','rejected')),
   prev_price numeric(6,2),
+  approved_price numeric(6,2),         -- the price the owner said yes to. The weekly job never writes it, so it outlives later small changes
   updated_at timestamptz not null default now(),
   -- status is part of the key so that a doubtful new price waits beside the live one instead of replacing it
   primary key (ingredient_id, shop, pack_name, status)
 );
+alter table public.ingredient_prices add column if not exists approved_price numeric(6,2);
 create index if not exists ingredient_prices_updated_idx on public.ingredient_prices (updated_at);
 
 create table if not exists public.price_refresh_runs (
@@ -52,12 +54,13 @@ revoke all on public.ingredient_prices, public.price_refresh_runs, public.price_
 grant select, insert, update, delete on public.ingredient_prices, public.price_refresh_runs to service_role;
 grant usage on sequence public.price_refresh_runs_id_seq to service_role;
 
--- Public read of live overrides only. Small payload: only rows newer than the bundled snapshot matter.
+-- Public read of live overrides only. `approved` is what lets the app take a change of more than 25%: see allowed() in app/prices-live.js.
+-- Small payload: only rows newer than the bundled snapshot matter.
 create or replace function public.fuel_prices() returns json language sql stable security definer set search_path = public as $$
   select json_build_object(
     'ok', true,
     'as_of', (select max(updated_at) from ingredient_prices where status = 'live'),
-    'rows', coalesce((select json_agg(json_build_object('id', ingredient_id, 'shop', shop, 'pack', pack_name, 'size', size, 'price', price, 'checked', checked_at))
+    'rows', coalesce((select json_agg(json_build_object('id', ingredient_id, 'shop', shop, 'pack', pack_name, 'size', size, 'price', price, 'checked', checked_at, 'approved', approved_price))
                       from ingredient_prices where status = 'live'), '[]'::json)
   );
 $$;
@@ -113,7 +116,7 @@ begin
     -- the decision replaces the row it was compared with (or an older refusal)
     delete from ingredient_prices where ingredient_id = p_ingredient and shop = p_shop and pack_name = p_pack
       and status = case when p_accept then 'live' else 'rejected' end;
-    update ingredient_prices set status = case when p_accept then 'live' else 'rejected' end, updated_at = now()
+    update ingredient_prices set status = case when p_accept then 'live' else 'rejected' end, approved_price = case when p_accept then price end, updated_at = now()
      where ingredient_id = p_ingredient and shop = p_shop and pack_name = p_pack and status = 'pending';
   elsif p_kind = 'report' then
     update price_reports set status = case when p_accept then 'accepted' else 'dismissed' end where id = p_id::bigint;

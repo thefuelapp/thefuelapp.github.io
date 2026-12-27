@@ -36,7 +36,7 @@ await q(`insert into ingredient_prices (ingredient_id, shop, pack_name, size, pr
 await as('anon');
 const live = await j(`select fuel_prices() as j`);
 expect('anon reads live prices only', live.ok && live.rows.length === 1 && live.rows[0].price === 0.45, live);
-expect('a row has the shape the app reads', JSON.stringify(Object.keys(live.rows[0]).sort()) === '["checked","id","pack","price","shop","size"]' && live.rows[0].checked === '2026-12-22', live.rows[0]);
+expect('a row has the shape the app reads', JSON.stringify(Object.keys(live.rows[0]).sort()) === '["approved","checked","id","pack","price","shop","size"]' && live.rows[0].checked === '2026-12-22', live.rows[0]);
 for (const t of ['ingredient_prices', 'price_reports', 'price_refresh_runs']) expect('anon cannot read ' + t, await refused(`select * from ${t}`));
 expect('anon cannot write prices', await refused(`insert into ingredient_prices (ingredient_id, shop, pack_name, size, price, checked_at) values ('x','aldi','x',1,1,now())`));
 expect('anon can report', (await report()).ok === true);
@@ -68,6 +68,14 @@ expect('deciding twice says so', (await decide(true, 'penne', 'aldi', 'Penne 500
 expect('dismiss a report', (await j(`select owner_price_decide('report', $1, false) as j`, [String(queue.reports[0].id)])).ok === true);
 const after = (await j(`select fuel_prices() as j`)).rows;
 expect('one live row, at the approved price', after.length === 1 && after[0].price === 0.89, after);
+expect('and marked as approved', after[0]?.approved === 0.89, after);
+await db.exec(`reset role`);
+await db.exec(`insert into ingredient_prices (ingredient_id, shop, pack_name, size, price, checked_at, source, status, prev_price) values ('penne', 'aldi', 'Penne 500g', 500, 0.92, '2027-01-05', 'auto', 'live', 0.89), ('rice', 'aldi', 'Rice 2kg', 2000, 3, '2027-01-05', 'auto', 'live', 2.9)
+  on conflict (ingredient_id, shop, pack_name, status) do update set size = excluded.size, price = excluded.price, checked_at = excluded.checked_at, source = excluded.source, prev_price = excluded.prev_price`);
+await as('authenticated', CAM, 'cam@example.com');
+const next = (await j(`select fuel_prices() as j`)).rows, by = (id) => next.find((r) => r.id === id);
+expect('the weekly job keeps the approval beside its new price', by('penne')?.price === 0.92 && by('penne')?.approved === 0.89, next);
+expect('a price nobody looked at is not marked approved', by('rice')?.price === 3 && by('rice')?.approved === null, next);
 expect('the dismissed report has gone', (await j(`select owner_price_queue() as j`)).reports.length === 40);
 
 console.log(`${ok} passed, ${bad} failed`); if (bad) process.exit(1);

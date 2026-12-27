@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { CHALLENGE, GUIDELINES, REASONS, phase, challengeStats, points, lastShop, ago, notInstalled, postHtml, rowHtml } from '../community.js';
+import { CHALLENGE, GUIDELINES, REASONS, phase, challengeStats, points, lastShop, ago, notInstalled, postHtml, rowHtml, wantsChallenge, lockIn } from '../community.js';
 const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), sql = read('../../supabase/community.sql'), app = read('../app.js');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const h = { esc, ic: () => '', now: Date.parse('2027-01-13T12:00:00Z'), recipe: (id) => (id === 'chilli' ? { id } : null), photo: () => '<pic>' };
@@ -7,6 +7,29 @@ const post = (o) => ({ id: 7, kind: 'streak', name: 'Sam', body: null, streak_we
 const EVIL = '<img src=x onerror=alert(1)>';
 
 test('the challenge runs 1 to 31 January, the table stays 7 days, then nothing', () => { assert.deepEqual(['2026-12-31', '2027-01-01', '2027-01-31', '2027-02-01', '2027-02-07', '2027-02-08'].map((d) => phase(d)), ['before', 'on', 'on', 'final', 'final', 'over']); });
+test('only ?challenge=january opens the sign-up, and the website passes it on with the creator and code', () => {
+  for (const q of ['?challenge=january', '?r=tiktok&challenge=January']) assert.ok(wantsChallenge(q)); for (const q of ['', '?challenge=', '?challenge=february', '?plan=january']) assert.ok(!wantsChallenge(q));
+  const js = read('../../index.html').match(/<script>(\/\* a shared week[\s\S]*?)<\/script>/)[1], go = (search) => { let to = null; new Function('location', js)({ search, replace: (u) => { to = u; } }); return to; };
+  assert.equal(go('?challenge=january'), '/app/?challenge=january'); assert.equal(go('?r=tiktok&c=SAM&challenge=january&x=1'), '/app/?challenge=january&r=tiktok&c=SAM'); assert.equal(go('?plan=Ab3dEf7h&r=x'), '/app/?plan=Ab3dEf7h&r=x'); for (const q of ['', '?r=tiktok', '?challenge=other']) assert.equal(go(q), null); });
+/** Lock-In with a pretend server: what is on Home, and every call made */
+async function lock({ today = '2026-12-29', user = { id: 'u1' }, joined = false, guidelines = 1, me } = {}) {
+  const calls = [], cls = new Set(); let sheet = null; globalThis.document = { body: { classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) } }, querySelector: () => null }; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const board = () => ({ ok: true, today, total: 12, rows: [], me: joined ? { rank: 3, name: 'Sam', points: 25, checkins: 2, streak: 1, budget: 0, me: true } : null });
+  const server = { community_me: () => (me === undefined ? { ok: true, today, joined, profile: user && { name: 'Sam', guidelines } } : me), community_feed: () => ({ ok: true, posts: [] }), challenge_leaderboard: board, challenge_update: () => ({ ok: true }), challenge_join: () => { joined = true; return { ok: true }; }, community_join: (a) => ({ ok: true, name: a.p_display_name }) };
+  const x = { S: { tab: 'home', settings: {}, checkins: {} }, esc, ic: () => '', cloud: { user, status: 'ready', client: { rpc: async (fn, a) => { calls.push(fn); const data = server[fn](a); return data === null ? { data, error: { code: 'PGRST202' } } : { data }; } } }, openSheet: (t) => { sheet = t; }, closeSheet: () => { sheet = null; }, sheetOpen: () => sheet !== null, accountSheet: () => { sheet = 'ACCOUNT'; }, toast() {}, haptic() {}, render() {}, save() {}, leave() {}, locked: () => false, streak: () => 0, today: () => today, recipe: () => null, photo: () => '' };
+  const L = lockIn(x); await L.refresh(); return { L, calls, sheet: () => sheet, over: () => cls.has('joining') }; }
+const CTA = 'Sign up for our new January Challenge', settle = () => new Promise((r) => setTimeout(r, 5));
+test('Home invites before and during January, shows the place once signed up, and goes quiet after', async () => {
+  let k = await lock(); assert.ok(k.L.homeCard().includes(CTA)); assert.match(k.L.homeCard(), /starts in 3 days/); k = await lock({ user: null }); assert.ok(k.L.homeCard().includes(CTA), 'signed out too');
+  k = await lock({ joined: true }); assert.match(k.L.homeCard(), /Signed up/); assert.ok(!k.L.homeCard().includes(CTA)); k = await lock({ joined: true, today: '2027-01-13' }); assert.match(k.L.homeCard(), /25 points, place 3 of 12/);
+  assert.equal((await lock({ today: '2027-02-02' })).L.homeCard(), ''); assert.equal((await lock({ me: null })).L.homeCard(), '', 'not switched on'); });
+test('nobody joins the challenge without agreeing to the guidelines first', async () => {
+  const k = await lock({ guidelines: 0 }); k.L.action('lk-signup', { dataset: {} }); assert.ok(k.sheet().includes(CTA)); assert.match(k.sheet(), /community-guidelines\.html/); assert.ok(k.over());
+  k.L.action('lk-join', { dataset: {} }); await settle(); assert.match(k.sheet(), /zero tolerance/); assert.ok(!k.calls.includes('challenge_join'));
+  k.L.submit({ id: 'lk-rules', querySelector: () => ({}) }, new Map([['name', 'Sam']])); await settle(); assert.deepEqual(k.calls.filter((c) => /join/.test(c)), ['community_join', 'challenge_join']); assert.match(k.sheet(), /You’re signed up/); });
+test('signed out, the sign-up asks for an account; before the database is ready it says so', async () => {
+  let k = await lock({ user: null }); k.L.action('lk-join', { dataset: {} }); await settle(); assert.equal(k.sheet(), 'ACCOUNT'); assert.ok(!k.calls.includes('challenge_join'));
+  k = await lock({ me: null }); k.L.action('lk-signup', { dataset: {} }); assert.match(k.sheet(), /Not open yet/); });
 test('the app and the database agree on the challenge', () => { assert.ok(sql.includes(`'${CHALLENGE.id}' then date '${CHALLENGE.starts}'`)); assert.ok(sql.includes(`'${CHALLENGE.id}' then date '${CHALLENGE.ends}'`)); assert.ok(sql.includes('checkin_weeks * 10 + e.streak_weeks * 5 + e.budget_weeks * 5')); for (const w of CHALLENGE.weeks) assert.equal(new Date(w).getUTCDay(), 1); });
 test('points count only January check-ins, and only weeks at or under budget', () => {
   const s = challengeStats({ checkins: { '2026-12-21': {}, '2026-12-28': {}, '2027-01-04': {}, '2027-01-11': {}, '2027-02-01': {} }, spendLog: { '2026-12-28': { total: 40, weekly: 40, budget: 40 }, '2027-01-04': { total: 41, weekly: 41, budget: 40 }, '2027-01-11': { total: 60, weekly: 30, budget: 40 }, '2027-01-18': { total: 1, budget: 40 } } }, 4);

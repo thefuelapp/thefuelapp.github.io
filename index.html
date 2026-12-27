@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<script>/* a shared week (/?plan=…) opens in the app */(function(){var q=new URLSearchParams(location.search),o=new URLSearchParams();if(!q.get('plan'))return;['plan','r','c'].forEach(function(k){if(q.get(k))o.set(k,q.get(k))});location.replace('/app/?'+o)})();</script>
+<script>/* a shared week (/?plan=…) and the January Challenge (/?challenge=january) open in the app */(function(){var q=new URLSearchParams(location.search),o=new URLSearchParams();if(!q.get('plan')&&(q.get('challenge')||'').toLowerCase()!=='january')return;['plan','challenge','r','c'].forEach(function(k){if(q.get(k))o.set(k,q.get(k))});location.replace('/app/?'+o)})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FU£L · High-protein meal prep for students</title>
 <meta name="description" content="FU£L, the meal-prep app for students. Plan high-protein meals, shop at the cheapest supermarket, cook it all on Sunday. First week free, no card.">

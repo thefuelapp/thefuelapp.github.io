@@ -8,6 +8,8 @@ const PAGE = 20, MAX = 200, gbp = (n) => `£${(+n || 0).toFixed(2)}`, plural = (
 
 /** before | on | final (the table stays up for 7 days) | over */
 export function phase(today, c = CHALLENGE) { return today < c.starts ? 'before' : today <= c.ends ? 'on' : days(c.ends, today) <= 7 ? 'final' : 'over'; }
+/** /?challenge=january opens the sign-up over whatever the app was showing */
+export const wantsChallenge = (search) => (new URLSearchParams(search).get('challenge') || '').trim().toLowerCase() === 'january';
 /** this person's January, from their own check-ins: what the leaderboard is told, and nothing else */
 export function challengeStats(state, streak = 0, c = CHALLENGE) {
   const done = c.weeks.filter((k) => state.checkins?.[k]), kept = done.filter((k) => { const s = state.spendLog?.[k], paid = s && (s.weekly ?? s.total); return paid > 0 && s.budget > 0 && paid <= s.budget + 0.004; });
@@ -40,7 +42,7 @@ export function postHtml(p, h) {
 export function rowHtml(r, h) { const s = { checkins: +r.checkins || 0, streak: +r.streak || 0, budget: +r.budget || 0 };
   return `<li class="${r.me ? 'me' : ''}"><span class="lkrank">${Number(r.rank) || ''}</span><span class="grow"><b>${h.esc(r.name)}${r.me ? ' <em>You</em>' : ''}</b><small>${plural(s.checkins, 'check-in')} · ${s.budget} on budget</small></span><strong>${Number(r.points) || 0}</strong>${r.me ? '<span class="lkmore"></span>' : `<button class="lkmore" data-action="lk-person" data-user="${h.esc(r.user)}" data-name="${h.esc(r.name)}" aria-label="Report or block ${h.esc(r.name)}"><i></i><i></i><i></i></button>`}</li>`; }
 
-// x = what app.js lends: S, W, save, render, esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe(id), photo(r), numbers(w), streak(), locked(), lockAttr, plans (share-plan.js's screens), leave()
+// x = what app.js lends: S, W, save, render, esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe(id), photo(r), numbers(w), streak(), locked(), sheetOpen(), today(), goLockIn(), plans (share-plan.js's screens), leave()
 export function lockIn(x) {
   const { S, esc, ic } = x, here = () => S.tab === 'lockin';
   let on = null, me = null, today = '', who; // on: null = not known yet, false = not installed
@@ -48,18 +50,25 @@ export function lockIn(x) {
   const helpers = (o = {}) => ({ esc, ic, now: Date.now(), recipe: x.recipe, photo: x.photo, ...o });
   async function call(fn, args) { const { data, error, status } = await x.cloud.client.rpc(fn, args); if (error) throw Object.assign(new Error('Check your signal and try again.'), { code: error.code, status, detail: error.message }); return data; }
   const draw = () => { if (here()) x.render(); };
+  const now = () => today || x.today(), left = () => days(now(), CHALLENGE.starts); // the server's date once it has answered
+  // Signing up can go through an account form, and an email link can reload the page: a note on this phone brings the person back to where they were.
+  const INTENT = 'fuel:challenge';
+  const intend = (v) => { try { if (v) localStorage.setItem(INTENT, String(Date.now())); else localStorage.removeItem(INTENT); } catch {} };
+  const intended = () => { try { const t = +localStorage.getItem(INTENT); return t > 0 && Date.now() - t < 86400000; } catch { return false; } };
 
   // ----- loading -----
   /** asked when the app opens, and again whenever somebody signs in or out */
   async function refresh() {
-    if (!x.cloud.client) { if (here() && ['off', 'error'].includes(x.cloud.status)) { state = 'failed'; draw(); } return; }
+    if (!x.cloud.client) { if (['off', 'error'].includes(x.cloud.status)) { if (here()) { state = 'failed'; draw(); } pitchAgain('offline'); } return; }
     const uid = x.cloud.user?.id || ''; if (asking === uid || (on !== null && uid === who)) return; asking = uid; if (uid !== who) { feed = []; board = null; more = false; sent = ''; state = 'idle'; } who = uid;
     try { const r = await call('community_me'); if ((x.cloud.user?.id || '') !== uid) return; on = !!r?.ok; me = r?.profile || null; today = r?.today || ''; if (me) me.joined = !!r.joined; }
-    catch (e) { if (notInstalled(e)) on = false; else { on = null; who = undefined; if (here()) { state = 'failed'; draw(); } return; } }
+    catch (e) { if (notInstalled(e)) on = false; else { on = null; who = undefined; if (here()) { state = 'failed'; draw(); } pitchAgain('offline'); return; } }
     finally { if (asking === uid) asking = null; }
+    pitchAgain();
     if (on === false) { if (here()) x.leave(); return; }
-    if (uid && (phase(today) === 'on' || here())) await load(); else if (['home', 'more', 'settings', 'lockin'].includes(S.tab)) x.render();
+    if (uid && (phase(today) !== 'over' || here())) await load(); else if (['home', 'more', 'settings', 'lockin'].includes(S.tab)) x.render();
     if (waiting && uid) { const f = waiting; waiting = null; if (here()) f(); }
+    if (uid && intended()) { intend(false); if (!joined() && ['before', 'on'].includes(phase(now()))) enter(join); }
   }
   const joined = () => !!me?.joined;
   async function loadBoard() { board = await call('challenge_leaderboard', { p_challenge: CHALLENGE.id, p_limit: 50 }); if (board?.today) today = board.today; if (me) me.joined = !!board?.me; }
@@ -77,14 +86,16 @@ export function lockIn(x) {
   }
 
   // ----- the screen -----
+  const CTA = 'Sign up for our new January Challenge', BADGE = `<span class="lkin">${ic('check', 13)}Signed up</span>`;
   const pips = (n, of) => `<div class="lkpips" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
   function challengeHtml() {
     const ph = phase(today); if (ph === 'over') return `<section class="lkch onp"><span class="lbl">Challenge</span><h2>Next challenge coming soon</h2><p>January’s is finished. Your streak carries on.</p></section>`;
     const day = Math.max(0, Math.min(31, days(CHALLENGE.starts, today) + 1)), mine = board?.me, rows = board?.rows || [], shown = all ? rows : rows.slice(0, 10), total = Number(board?.total) || 0, out = mine && !shown.some((r) => r.me) ? rowHtml(mine, helpers()) : '';
-    const top = `<div class="lktop"><span class="lbl">January Challenge</span><span>${ph === 'before' ? 'Starts 1 January' : ph === 'final' ? 'Final table' : `Day ${day} of 31`}</span></div>`;
-    const card = mine ? `<div class="lkmine"><b>${Number(mine.points) || 0}</b><span>points<br>${ph === 'before' || !+mine.points ? 'so far' : `place ${Number(mine.rank)} of ${total}`}</span></div>${pips(day, 31)}
+    const top = `<div class="lktop"><span class="lbl">January Challenge</span>${mine ? BADGE : ''}<span>${ph === 'before' ? (mine ? '' : 'Starts 1 January') : ph === 'final' ? 'Final table' : `Day ${day} of 31`}</span></div>`;
+    const card = mine && ph === 'before' ? `<h2>You’re signed up</h2><p>${left() === 1 ? 'It starts tomorrow' : `It starts in ${left()} days`}${total > 1 ? `, with ${total - 1} other${total === 2 ? '' : 's'} so far` : ''}. Plan this week, then check in on Sunday for your first points.</p>`
+      : mine ? `<div class="lkmine"><b>${Number(mine.points) || 0}</b><span>points<br>${ph === 'before' || !+mine.points ? 'so far' : `place ${Number(mine.rank)} of ${total}`}</span></div>${pips(day, 31)}
         <div class="lksum"><span><b>${+mine.checkins || 0}</b>check-ins<small>10 each</small></span><span><b>${+mine.streak || 0}</b>weeks in a row<small>5 each</small></span><span><b>${+mine.budget || 0}</b>on budget<small>5 each</small></span></div>`
-      : `<h2>${ph === 'final' ? 'That was January' : 'Lock in for January'}</h2>${pips(day, 31)}<p>${ph === 'final' ? 'The table stays up for a week.' : '10 points for each Sunday check-in, 5 for each week in a row, 5 for each week on budget. The table shows your name and those numbers, nothing else.'}</p>${ph === 'final' ? '' : '<button class="btn block" data-action="lk-join">Join the challenge</button>'}`;
+      : `<h2>${ph === 'final' ? 'That was January' : 'Lock in for January'}</h2>${pips(day, 31)}<p>${ph === 'final' ? 'The table stays up for a week.' : '10 points for each Sunday check-in, 5 for each week in a row, 5 for each week on budget. The table shows your name and those numbers, nothing else.'}</p>${ph === 'final' ? '' : `<button class="btn block" data-action="lk-signup">${CTA}</button>`}`;
     const lock = mine && ph !== 'final' && x.locked() ? `<button class="gl-foot lkfoot lklock" data-action="paywall" data-why="ahead">Points come from the Sunday check-in, which is part of Premium.</button>` : '';
     return `<section class="lkch onp">${top}${card}</section>${lock}${rows.length ? `<ol class="gl lkboard">${shown.map((r) => rowHtml(r, helpers())).join('')}${out}</ol>${rows.length > 10 ? `<button class="btn ghost block" data-action="lk-all">${all ? 'Show the top 10' : `Show the top ${rows.length}`}</button>` : ''}<p class="gl-foot lkfoot">As logged in FU£L by each person. We do not check the numbers.${mine && ph !== 'final' ? ' <button class="lkleave" data-action="lk-leave">Leave the challenge</button>' : ''}</p>` : ''}`;
   }
@@ -99,21 +110,54 @@ export function lockIn(x) {
       ${feed.length ? feed.map((p) => postHtml(p, h)).join('') + (more ? '<button class="btn ghost block" data-action="lk-older">Show more</button>' : '<p class="gl-foot lkfoot">That is everything.</p>') : `<div class="card lkempty">${ic('flame', 34)}<h3>Nobody has posted yet</h3><p>Go first. Share this week’s plan and someone can copy it in one tap.</p><button class="btn block" data-action="lk-new">Share this week’s plan</button></div>`}${foot()}`;
   }
   const foot = () => '<p class="gl-foot lkfoot"><a href="community-guidelines.html">Community guidelines</a>. To report or block someone, tap the three dots next to their name.</p>';
-  /** the January card on Home */
+  /** the January card on Home: the invitation, then this person's place */
   function homeCard() {
-    if (on !== true || phase(today) !== 'on') return ''; const m = board?.me, day = days(CHALLENGE.starts, today) + 1;
-    return `<button class="lkhome onp" data-action="go-tab" data-to="lockin"><span class="grow"><span class="lbl">January Challenge · day ${day} of 31</span><b>${m ? `${plural(Number(m.points) || 0, 'point')}${+m.points ? `, place ${Number(m.rank)} of ${Number(board.total)}` : ' so far'}` : 'Lock in for January'}</b>${pips(day, 31)}</span>${ic('right', 18)}</button>`;
+    const ph = phase(today); if (on !== true || ph === 'over') return ''; const m = board?.me, day = days(CHALLENGE.starts, today) + 1, when = ph === 'before' ? (left() === 1 ? 'starts tomorrow' : `starts in ${left()} days`) : ph === 'on' ? `day ${day} of 31` : 'final table';
+    if (joined() || m) { const pts = Number(m?.points) || 0;
+      return `<button class="lkhome onp" data-action="go-tab" data-to="lockin"><span class="grow"><span class="lkhtop"><span class="lbl">January Challenge</span>${BADGE}</span><b>${ph === 'before' ? `${when[0].toUpperCase()}${when.slice(1)}. See who’s in` : `${plural(pts, 'point')}${pts ? `, place ${Number(m.rank)} of ${Number(board.total)}` : ' so far'}`}</b>${ph === 'before' ? '' : pips(Math.min(31, day), 31)}</span>${ic('right', 18)}</button>`; }
+    if (ph === 'final' || (x.cloud.user && state !== 'ready')) return ''; // signed in, and not known yet whether they have joined
+    return `<section class="lkhome lkinvite onp"><span class="lbl">January Challenge · ${when}</span><p>31 days of planning, cooking and sticking to a budget, on one table. Free to join.</p><button class="btn block" data-action="lk-signup">${CTA}</button></section>`;
+  }
+
+  // ----- signing up: from Home, from Lock-In, or from the address /?challenge=january -----
+  let pitching = false; // the invitation is the sheet on screen
+  const lift = () => document.body.classList.add('joining'); // over the set-up screens and the door, which sit above ordinary sheets
+  function signup(why = '') {
+    const ph = phase(now()); pitching = true; lift();
+    const top = (r) => `<div class="lktop"><span class="lbl">January Challenge</span><span>${r}</span></div>`, shut = (t) => `<button class="btn ghost block" data-action="close-sheet">${t}</button>`;
+    const note = (h, p) => x.openSheet(`<section class="lkch onp lkpitch">${top('1 to 31 January')}<h2>${h}</h2><p>${p}</p></section>${shut('Close')}`);
+    if (on === false) return note('Not open yet', 'Sign-up for the January Challenge is not open yet. Try this link again soon.');
+    if (ph === 'final' || ph === 'over') return note('That was January', 'This challenge has finished. The next one will show up here.');
+    if (joined()) return done();
+    x.openSheet(`<section class="lkch onp lkpitch">${top(ph === 'before' ? (left() === 1 ? 'Starts tomorrow' : `Starts in ${left()} days`) : `Day ${days(CHALLENGE.starts, now()) + 1} of 31`)}<h2>Lock in for January</h2><p>Plan your meals, cook them, check in on Sundays. Everyone who signs up is on one table until 31 January.</p>
+      <ul class="lkpts"><li><b>10</b><span>points for a check‑in</span></li><li><b>5</b><span>for each week in a row</span></li><li><b>5</b><span>for each week on budget</span></li></ul></section>
+      ${why ? `<p class="signin-msg bad" role="alert">${esc(why)}</p>` : ''}<button class="btn block" data-action="lk-join">${CTA}</button><p class="small muted lkagree">Free to join. The table shows the name you choose and your points. You need an account, and you agree to the <a href="community-guidelines.html" target="_blank" rel="noopener">community guidelines</a> first.${x.locked() ? ' Points come from the Sunday check-in, which is part of Premium.' : ''}</p>${shut('Not now')}`);
+  }
+  /** the server has answered while the invitation is open */
+  function pitchAgain(why) { if (!pitching || !x.sheetOpen()) return; if (why) { const b = document.querySelector('#sheet-inner [data-action=lk-join]'); if (b?.disabled) signup('No connection. Check your signal and try again.'); return; }
+    const b = document.querySelector('#sheet-inner [data-action=lk-join]'), go = b?.disabled; if (on === false || joined()) signup(); else if (go) enter(join); }
+  async function startJoin(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'One moment…'; }
+    if (on === true) { enter(join); return; }
+    if (on === false) { signup(); return; }
+    if (['off', 'error'].includes(x.cloud.status)) signup('No connection. Check your signal and try again.'); else refresh(); // pitchAgain() carries on when it answers
+  }
+  /** signed up: what happens next, and where they are */
+  function done() {
+    const m = board?.me, ph = phase(now()), total = Number(board?.total) || 0, pts = Number(m?.points) || 0; lift(); pitching = true;
+    x.openSheet(`<section class="lkch onp lkpitch"><div class="lktop"><span class="lbl">January Challenge</span>${BADGE}</div><h2>You’re signed up</h2><p>${ph === 'before' ? (left() === 1 ? 'It starts tomorrow.' : `It starts on 1 January, in ${left()} days.`) : pts ? `${plural(pts, 'point')}, place ${Number(m.rank)} of ${total}.` : `Day ${days(CHALLENGE.starts, now()) + 1} of 31.`} ${pts ? '' : 'Plan your week, then check in on Sunday for your first points.'}</p></section><button class="btn block" data-action="lk-table">See the table</button><button class="btn ghost block" data-action="close-sheet">Done</button>`);
   }
 
   // ----- the door: signed in, agreed to the guidelines, not banned -----
   function enter(f) {
-    if (!x.cloud.user) { waiting = () => enter(f); x.accountSheet('signup', 'Lock-In is for people with an account, so everyone in it can be held to the same rules.'); return; }
-    if (me?.banned) { x.toast('Your account cannot post in Lock-In.', 3500); return; }
+    if (!x.cloud.user) { if (f === join) { waiting = null; intend(true); x.accountSheet('signup', 'Make an account so your points are kept. Then pick the name people see.'); return; } waiting = () => enter(f); x.accountSheet('signup', 'Lock-In is for people with an account, so everyone in it can be held to the same rules.'); return; }
+    if (me?.banned) { x.closeSheet(); x.toast('Your account cannot post in Lock-In.', 3500); return; }
     if ((me?.guidelines || 0) >= GUIDELINES) { f(); return; } next = f; rules();
   }
   function rules() {
+    if (next === join) lift();
     x.openSheet(`<h3>Before you join in</h3><ul class="lkrules"><li><b>Be decent.</b> No abuse, hate, sexual content or bullying. There is zero tolerance: posts are removed and accounts are banned.</li><li><b>Keep it to food, budgets and training.</b> No adverts, links or contact details.</li><li><b>No pressure about bodies.</b> No comments on anyone’s weight, and no crash diets.</li><li><b>See something wrong?</b> Report or block it from the three dots on any post.</li></ul>
-      <form id="lk-rules"><label class="field">The name people see<input name="name" maxlength="24" autocomplete="nickname" enterkeyhint="done" placeholder="First name or nickname" value="${esc(me?.name || S.settings.shareName || '')}"></label><p class="signin-msg bad" role="alert" hidden></p><button class="btn block" type="submit">I agree to the guidelines</button></form><p class="small muted lkagree">Read the full <a href="community-guidelines.html" target="_blank" rel="noopener">community guidelines</a>. We keep a note of the version you agreed to and when.</p>`);
+      <form id="lk-rules"><label class="field">The name people see<input name="name" maxlength="24" autocomplete="nickname" enterkeyhint="done" placeholder="First name or nickname" value="${esc(me?.name || S.settings.shareName || '')}"></label><p class="signin-msg bad" role="alert" hidden></p><button class="btn block" type="submit">${next === join ? 'Agree and sign up' : 'I agree to the guidelines'}</button></form><p class="small muted lkagree">Read the full <a href="community-guidelines.html" target="_blank" rel="noopener">community guidelines</a>. We keep a note of the version you agreed to and when.</p>`);
   }
   const say = (form, text) => { const m = form.querySelector('.signin-msg'); m.textContent = text; m.hidden = false; x.haptic('warn'); };
 
@@ -160,10 +204,12 @@ export function lockIn(x) {
   }
   async function remove(id) { if (!(await x.ask('Delete this post? It goes for everyone.', 'Delete', true))) return; try { await call('community_delete_post', { p_post_id: id }); feed = feed.filter((p) => p.id !== id); draw(); x.toast('Post deleted'); } catch (e) { x.toast(e.message, 3500); } }
   async function like(p) { const was = [p.liked, p.likes]; p.liked = !p.liked; p.likes = Math.max(0, (+p.likes || 0) + (p.liked ? 1 : -1)); draw(); try { const r = await call('community_like', { p_post_id: p.id, p_on: p.liked }); if (!r?.ok) throw new Error(r?.error); p.likes = r.likes; } catch (e) { [p.liked, p.likes] = was; x.toast(e.message, 3000); } draw(); }
-  async function join() { try { const r = await call('challenge_join', { p_challenge: CHALLENGE.id }); if (!r?.ok) throw new Error(r?.error || 'That did not work.'); me.joined = true; sent = ''; x.closeSheet(); x.haptic('save'); x.toast('You are in. Good luck.'); await load(); } catch (e) { x.toast(e.message, 3500); } }
-  async function leave() { if (!(await x.ask('Leave the January Challenge? Your name comes off the table. You can join again.', 'Leave'))) return; try { await call('challenge_leave', { p_challenge: CHALLENGE.id }); me.joined = false; sent = ''; await load(); } catch (e) { x.toast(e.message, 3500); } }
+  async function join() { try { const r = await call('challenge_join', { p_challenge: CHALLENGE.id }); if (!r?.ok) throw new Error(r?.error || 'That did not work.'); me = { ...(me || {}), joined: true }; sent = ''; intend(false); x.haptic('save'); done(); await load(); if (pitching && x.sheetOpen()) done(); } catch (e) { if (pitching) signup(e.message); else x.toast(e.message, 3500); } }
+  async function leave() { if (!(await x.ask('Leave the January Challenge? Your name comes off the table. You can join again.', 'Leave'))) return; try { await call('challenge_leave', { p_challenge: CHALLENGE.id }); me.joined = false; board = board && { ...board, me: null }; sent = ''; await load(); } catch (e) { x.toast(e.message, 3500); } }
 
-  return { refresh, page, homeCard, on: () => on === true, signedIn: () => !!x.cloud.user,
+  return { refresh, page, homeCard,
+    fromAddress() { if (!wantsChallenge(location.search)) return; try { const u = new URL(location.href); u.searchParams.delete('challenge'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch {} signup(); },
+    closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, signedIn: () => !!x.cloud.user,
     opened() { if (on === true && x.cloud.user) load(); else refresh(); },
     async checkedIn() { if (on === true && (await sync())) { try { await loadBoard(); } catch {} if (S.tab === 'home' || here()) x.render(); } },
     submit(form, fd) {
@@ -175,7 +221,7 @@ export function lockIn(x) {
       const p = el.dataset.id ? feed.find((q) => String(q.id) === el.dataset.id) : null;
       if (a === 'lk-signin') { waiting = () => {}; x.accountSheet('signup', 'Lock-In is for people with an account, so everyone in it can be held to the same rules.'); }
       else if (a === 'lk-retry') { state = 'idle'; draw(); if (on === true) load(); else refresh(); }
-      else if (a === 'lk-join') enter(join); else if (a === 'lk-leave') leave(); else if (a === 'lk-all') { all = !all; draw(); }
+      else if (a === 'lk-signup') signup(); else if (a === 'lk-join') startJoin(el); else if (a === 'lk-table') { x.closeSheet(); x.goLockIn(); } else if (a === 'lk-leave') leave(); else if (a === 'lk-all') { all = !all; draw(); }
       else if (a === 'lk-new') enter(() => { const K = kinds(); compose(K.plan.ok ? 'plan' : K.streak.ok ? 'streak' : K.budget.ok ? 'budget' : 'plan'); });
       else if (a === 'lk-kind') compose(el.dataset.kind); else if (a === 'lk-older') older(el);
       else if (a === 'lk-like' && p) like(p); else if (a === 'lk-open' && p?.plan) x.plans.openPlan(p.plan.id);

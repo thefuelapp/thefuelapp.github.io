@@ -467,7 +467,7 @@ async function boot() {
   const couldReport = reportsOn(); fetchPrices().then((rows) => { if (rows?.length || reportsOn() !== couldReport) { layPrices(cachedRows()); if (document.getElementById('sheet').hidden && !document.activeElement?.matches('input, textarea')) render(); } }).catch(() => {}); // after the first draw, and never in the way of it
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
-  PLANS.fromAddress(); // ?plan=… opens over everything, set-up and the door included
+  PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
     const gated = gateScreen();
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
@@ -1259,7 +1259,7 @@ function shareWeeks() {
 }
 const PLANS = planScreens({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, showText, showUndo, ask, askChoice, accountSheet, track, haptic, nativeShare, matesCode, recipe: (id) => recById(id), recipes: () => RAW(), short: shortName, photo: (r) => photoImg(r), numbers: weekNumbers, card: shareCard, weeks: shareWeeks, put: putSharedWeek, warn: shareWarn, sharePicture: () => shareWeek(),
   blocked: (plan) => { if (!isLocked() || !plan.grid.some((d) => P.SLOTS.some((s) => { const id = P.isTub(d[s]) ? P.tubRecipe(d[s]) : d[s]; return P.isRecipeCell(id) && !inLibrary(id); }))) return false; paywall('library'); return true; } }); // the free iPhone version plans from its own recipes
-const LOCK = lockIn({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe: (id) => recById(id), photo: (r) => photoImg(r), numbers: weekNumbers, streak: () => streakNow().weeks, locked: isLocked, plans: PLANS, leave: () => screenBack() });
+const LOCK = lockIn({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe: (id) => recById(id), photo: (r) => photoImg(r), numbers: weekNumbers, streak: () => streakNow().weeks, locked: isLocked, today: () => todayISO(), sheetOpen: () => !document.getElementById('sheet').hidden, goLockIn: () => { if (S.tab !== 'lockin') { S.prevTab = SUB_SCREENS.includes(S.tab) ? S.prevTab : S.tab; S.tab = 'lockin'; save(); render({ top: true }); LOCK.opened(); } }, plans: PLANS, leave: () => screenBack() });
 async function shareWeek() {
   const card = await shareCard(W(), await PLANS.address(W())); if (!card) { toast('Plan some meals first'); return; }
   const { blob, url, text } = card; const file = new File([blob], 'my-fuel-week.png', { type: 'image/png' });
@@ -2191,8 +2191,8 @@ document.getElementById('planview').addEventListener('click', onAction);
 document.getElementById('gate').addEventListener('submit', onSubmit);
 let sheetAfter = null; // run once when the sheet closes, however it closes (a settings sheet redraws the page behind it)
 function openSheet(html, after) { const s = document.getElementById('sheet'), inner = document.getElementById('sheet-inner'); inner.innerHTML = html; inner.style.transform = ''; inner.style.transition = ''; inner.scrollTop = 0; s.hidden = false; sheetAfter = after || null; if (!after) setSheet = null; }
-function closeSheet() { const s = document.getElementById('sheet'); const was = !s.hidden; s.hidden = true; const f = sheetAfter; sheetAfter = null; setSheet = null; if (was && f) f(); }
-function dismissSheet() { closeSheet(); if (S.pendingBuy) { S.pendingBuy = false; save(); } }
+function closeSheet() { const s = document.getElementById('sheet'); const was = !s.hidden; s.hidden = true; LOCK.closed(); const f = sheetAfter; sheetAfter = null; setSheet = null; if (was && f) f(); }
+function dismissSheet() { closeSheet(); LOCK.dismissed(); if (S.pendingBuy) { S.pendingBuy = false; save(); } }
 document.getElementById('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') dismissSheet(); else onAction(e); });
 
 // ---------- v101: five things a phone app does (swipe back, sheets you can flick away, the right keyboard, a tap you can feel, tap the top to go up) ----------
@@ -2551,7 +2551,7 @@ function onAction(e) {
   else if (a === 'lib-remove') { S.library = S.library.filter((x) => x !== id); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; delete wk.snacks?.[id]; relayout(wk); } save(); closeSheet(); render(); toast('Removed from your recipes'); }
   else if (a === 'clear-pantry') { ask(`Untick everything for ${weekLabel(S.activeWeek).toLowerCase()}? Everything your meals need goes back on the shop list.`, 'Untick all').then((ok) => { if (ok) { const had = Object.keys(w.pantry); w.pantry = {}; w.useUp = {}; had.forEach(dropUseBy); useByOpen.clear(); save(); render(); toast('Pantry cleared'); } }); }
   else if (a === 'clear-week') { ask(`Clear every meal from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.ticks = {}; relayout(); planAdd = null; render({ top: true }); } }); }
-  else if (a === 'close-sheet') { closeSheet(); if (S.pendingBuy) { S.pendingBuy = false; save(); } }
+  else if (a === 'close-sheet') dismissSheet();
   else if (a === 'cell' && picked) { dropPicked(el); }
   else if (a === 'cell' && isPast(+el.dataset.day)) { pastCell(w, +el.dataset.day, el.dataset.slot); }
   else if (a === 'cell') {
