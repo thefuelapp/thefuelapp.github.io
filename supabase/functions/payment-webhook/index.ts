@@ -1,4 +1,7 @@
-// Supabase Edge Function: Stripe webhook. On checkout.session.completed, grant lifetime access to the buyer, then (since 3 Oct 2026)
+// Supabase Edge Function: Stripe webhook. The version with subscriptions (27 Dec 2026) is NOT DEPLOYED YET: the one that is live gives lifetime access
+// for any paid checkout, so deploy this BEFORE a subscription Payment Link exists (README, "Website subscriptions"). What each event means is in lib.mjs.
+// Events to send it: checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid, customer.subscription.deleted, charge.refunded.
+// On a one-off checkout it grants lifetime access to the buyer; on a subscription, Premium to the end of the paid period. Then (since 3 Oct 2026)
 // record the sale for the creator whose code they came with (supabase/growth.sql: record_purchase). On charge.refunded, cancel that
 // creator's commission if it hasn't been paid out (void_purchase). The unlock never waits on, or fails because of, the commission step.
 // Deploy:  npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk
@@ -7,6 +10,7 @@
 // The app sends the buyer to the Payment Link with ?client_reference_id=<supabase user id>&prefilled_email=<email>,
 // so the session carries the user id. If it's missing, we fall back to matching the email.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { decide, later, mayWrite, subSource } from './lib.mjs';
 
 async function verifyStripe(req: Request, body: string): Promise<boolean> {
   const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET') || '';
@@ -45,10 +49,24 @@ Deno.serve(async (req) => {
     console.log(JSON.stringify({ refund: true, voided: data, accessRemoved: removed, error: error?.message || null }));
     return new Response('ok');
   }
-  if (evt.type !== 'checkout.session.completed') return new Response('ignored');
-  const s = evt.data?.object || {};
-  if (s.payment_status && s.payment_status !== 'paid') return new Response('not paid');
+  const act = decide(evt);
+  if (act.do === 'ignore') return new Response(`ignored: ${act.why}`);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  if (act.do === 'end') {
+    const { data: gone, error } = await admin.from('entitlements').delete().eq('source', subSource(act.sub)).select('user_id');
+    if (error) return new Response(error.message, { status: 500 });
+    console.log(JSON.stringify({ sub: act.sub, ended: true, accessRemoved: gone?.length || 0 })); return new Response('ok');
+  }
+  if (act.do === 'extend') {
+    const { data: row, error } = await admin.from('entitlements').select('user_id, expires_at, source').eq('source', subSource(act.sub)).maybeSingle();
+    if (error) return new Response(error.message, { status: 500 });
+    // The first invoice can arrive before the checkout that says whose it is. Ask Stripe to send it again; the checkout gives a short pass meanwhile.
+    if (!row) { console.log(JSON.stringify({ sub: act.sub, problem: 'invoice paid, no account yet' })); return new Response('no account for this subscription yet', { status: act.first ? 503 : 202 }); }
+    const { error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', subSource(act.sub));
+    if (e2) return new Response(e2.message, { status: 500 });
+    return new Response('ok');
+  }
+  const s = act.session;
   // Who paid: the account id the app put on the link, but only if it is a real account. Anything else falls back to the email on the receipt.
   let userId: string | null = typeof s.client_reference_id === 'string' && UUID.test(s.client_reference_id) ? s.client_reference_id : null;
   if (userId) { const { data, error } = await admin.auth.admin.getUserById(userId); if (error || !data?.user) userId = null; }
@@ -61,9 +79,18 @@ Deno.serve(async (req) => {
     }
   }
   if (!userId) { console.log(JSON.stringify({ sale: s.id, problem: 'paid, but no account matches' })); return new Response('no matching user', { status: 202 }); }
+  if (act.do === 'start') {
+    const { data: row, error: e0 } = await admin.from('entitlements').select('plan, expires_at, source').eq('user_id', userId).maybeSingle();
+    if (e0) return new Response(e0.message, { status: 500 });
+    if (!mayWrite(row, act.sub)) { console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'this account already has access another way: check whether to refund' })); return new Response('already has access'); }
+    const mine = row?.source === subSource(act.sub);
+    const { error: e1 } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: mine ? later(row!.expires_at, act.until) : act.until, source: subSource(act.sub), updated_at: new Date().toISOString() });
+    if (e1) return new Response(e1.message, { status: 500 });
+  } else {
   const intentId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id || '';
   const { error } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'lifetime', expires_at: null, source: `stripe:${s.id}|${intentId}`, updated_at: new Date().toISOString() });
   if (error) return new Response(error.message, { status: 500 });
+  }
   // Creator commission + the "paid" step. Best effort: a problem here is logged, never turned into a failed unlock.
   try {
     const intent = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id || null;

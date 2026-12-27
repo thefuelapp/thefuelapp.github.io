@@ -42,7 +42,6 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; } th { text-ali
 </div>
 <script type="module">
 import { CONFIG } from './config.js';
-const PRICE = parseFloat((CONFIG.PRICE_LABEL || '£4.99').replace(/[^\d.]/g, '')) || 4.99;
 const $ = (id) => document.getElementById(id); const main = $('main');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
@@ -63,8 +62,8 @@ function demoData() {
   const mk = (h, email, plan, source, w, sh, home, device) => ({ email, created_at: new Date(Date.now() - h * 3600e3).toISOString(), last_sign_in_at: new Date(Date.now() - h * 1800e3).toISOString(), last_active: new Date(Date.now() - h * 900e3).toISOString(), plan, source, weeks_planned: w, shops_done: sh, on_home_screen: home, device });
   return { generated_at: new Date().toISOString(), users: { total: 148, last_24h: 9, last_7d: 41, last_30d: 148, prev_7d: 28 }, access: { with_access: 71, paid: 58, paid_7d: 19, paid_prev_7d: 12, by_code: 11, other: 2, signed_up_no_access: 77 },
     activity: { active_24h: 23, active_7d: 64, active_30d: 97, planned_a_week: 63, planned_2_plus: 31, finished_a_shop: 38, on_home_screen: 44, iphone: 52, android: 14 }, goals: { build: 39, lean: 18, lose: 9, eatwell: 5 }, by_day,
-    recent: [mk(2, 'sam@example.ac.uk', 'lifetime', 'stripe:cs_x', 1, 0, true, 'ios'), mk(5, 'jess@example.ac.uk', null, null, 0, 0, false, null), mk(9, 'tom@example.com', 'year', 'code:MATES2026', 2, 1, true, 'android'), mk(30, 'ali@example.ac.uk', 'lifetime', 'stripe:cs_y', 3, 2, true, 'ios')],
-    codes: [{ code: 'FOUNDER-CAM', plan: 'founder', uses: 1, max_uses: 1 }, { code: 'MATES2026', plan: 'year', uses: 10, max_uses: 25 }] };
+    recent: [mk(2, 'sam@example.ac.uk', 'lifetime', 'stripe:cs_x', 1, 0, true, 'ios'), mk(5, 'jess@example.ac.uk', null, null, 0, 0, false, null), mk(9, 'tom@example.com', 'year', 'code:EXAMPLE-MATES', 2, 1, true, 'android'), mk(30, 'ali@example.ac.uk', 'lifetime', 'stripe:cs_y', 3, 2, true, 'ios')],
+    codes: [{ code: 'EXAMPLE-FOUNDER', plan: 'founder', uses: 1, max_uses: 1 }, { code: 'EXAMPLE-MATES', plan: 'year', uses: 10, max_uses: 25 }] };
 }
 async function load() {
   if (DEMO) { $('stamp').textContent = ''; return draw(demoData(), true); }
@@ -86,7 +85,7 @@ function draw(d, demo) {
     ${stat('navy', u.total, 'accounts', `${u.last_24h} in the last 24 hours`)}
     ${stat('sun', u.last_7d, 'new this week', `${trend(u.last_7d, u.prev_7d)} vs the week before (${u.prev_7d})`)}
     ${stat('', a.paid, 'paid', `${a.paid_7d} this week ${trend(a.paid_7d, a.paid_prev_7d)}`)}
-    ${stat('lime', '£' + (a.paid * PRICE).toFixed(2), 'taken so far', `${a.paid} × £${PRICE.toFixed(2)}, before Stripe's fees`)}
+    ${stat('lime', a.with_access, 'have full access', 'Paid, a code, 3 mates or by hand. For money, see Stripe and App Store Connect')}
     ${stat('grape', v.active_7d, 'active this week', `${v.active_24h} today · ${v.active_30d} this month`)}
     ${stat('', pct(a.paid, u.total), 'sign-up → paid', `${a.signed_up_no_access} signed up and haven't paid or used a code`)}
   </div>
@@ -113,7 +112,7 @@ const gbp = (p) => '£' + (p / 100).toFixed(2);
 function demoGrowth() {
   return { days: 30, steps: { visit: 412, open: 233, setup: 171, planned: 96, account: 31, paid: 14, home: 58, shared: 22 }, planned_ever: 96,
     by_source: [{ source: 'tt', visits: 210, opened: 120, setup: 88, planned: 51, accounts: 15, paid: 6, home: 30, shared: 9 }, { source: 'ig', visits: 120, opened: 66, setup: 50, planned: 27, accounts: 9, paid: 5, home: 17, shared: 8 }, { source: 'rugby', visits: 22, opened: 21, setup: 20, planned: 14, accounts: 6, paid: 3, home: 9, shared: 5 }, { source: 'direct', visits: 60, opened: 26, setup: 13, planned: 4, accounts: 1, paid: 0, home: 2, shared: 0 }],
-    creators: [{ code: 'JESS', name: 'Jess (sample)', handle: '@sample', email: 'sample@example.com', active: true, commission_pence: 100, promo_code: 'FREE-JESS', visits: 140, planned: 33, accounts: 9, sales: 6, on_hold_pence: 200, payable_pence: 300, paid_pence: 100, secret: 'demo' }],
+    creators: [{ code: 'JESS', name: 'Jess (sample)', handle: '@sample', email: 'sample@example.com', active: true, commission_pence: 100, promo_code: 'EXAMPLE-FREE', visits: 140, planned: 33, accounts: 9, sales: 6, on_hold_pence: 200, payable_pence: 300, paid_pence: 100, secret: 'demo' }],
     mates: { codes: 40, with_a_mate: 12, unlocked: 3, claimed: 2 } };
 }
 // ---------- Lock-In: reports to act on within 24 hours (supabase/community.sql) ----------
@@ -185,8 +184,8 @@ async function loadGrowth(demo) {
     ${(g.creators || []).map((c) => `<tr><td><b>${esc(c.name || '')}</b><br><span class="note">${esc(c.handle || '')} ${c.email ? '· ' + esc(c.email) : ''}${c.active ? '' : ' · <b>paused</b>'}</span></td><td><span class="pill code">${esc(c.code)}</span><br><span class="note">${gbp(c.commission_pence)} a sale</span></td><td>${c.visits}</td><td>${c.planned}</td><td><b>${c.sales}</b></td><td>${gbp(c.on_hold_pence)}</td><td><b>${gbp(c.payable_pence)}</b></td><td>${gbp(c.paid_pence)}</td>
       <td style="white-space:nowrap"><button class="ghost" data-copy="https://thefuelapp.github.io/?c=${esc(c.code)}">Copy link</button> <button class="ghost" data-copy="https://thefuelapp.github.io/app/partner.html#${esc(c.code)}.${esc(c.secret)}">Copy their dashboard</button> ${c.payable_pence ? `<button data-paid="${esc(c.code)}" data-amt="${c.payable_pence}">I've paid ${gbp(c.payable_pence)}</button>` : ''} <button class="ghost" data-toggle="${esc(c.code)}" data-active="${c.active ? 1 : 0}" data-comm="${c.commission_pence}">${c.active ? 'Pause' : 'Resume'}</button></td></tr>`).join('') || '<tr><td colspan="9" class="note">No creators yet. Add one below.</td></tr>'}</tbody></table>
     <p class="note" style="margin:10px 0 0">A sale is held 14 days (refunds), then it's "to pay". Pay them by bank transfer, then press "I've paid". Their dashboard link shows them the same numbers, never who bought.</p></div>
-  <div class="card"><b>Add a creator</b><p class="note" style="margin:4px 0 10px">They get a link (thefuelapp.github.io/?c=CODE), a free lifetime code (FREE-CODE) and their own dashboard.</p>
-    <form id="addc" style="max-width:none;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><input name="name" placeholder="Name" required><input name="handle" placeholder="@handle"><input name="email" type="email" placeholder="Email (for paying them)"><input name="code" placeholder="CODE, e.g. JESS" required pattern="[A-Za-z0-9]{3,20}" style="text-transform:uppercase"><label class="note" style="display:flex;align-items:center;gap:8px;white-space:nowrap">£ a sale<input name="pounds" type="number" step="0.01" min="0" max="4.99" value="1.00" title="Commission per sale, £ (£1 = 20% of £4.99; 50p = 10%)" style="width:100%"></label><button type="submit">Add creator</button></form><div id="addmsg"></div></div>`;
+  <div class="card"><b>Add a creator</b><p class="note" style="margin:4px 0 10px">They get a link (thefuelapp.github.io/?c=CODE), a free lifetime code and their own dashboard.</p>
+    <form id="addc" style="max-width:none;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><input name="name" placeholder="Name" required><input name="handle" placeholder="@handle"><input name="email" type="email" placeholder="Email (for paying them)"><input name="code" placeholder="CODE, e.g. JESS" required pattern="[A-Za-z0-9]{3,20}" style="text-transform:uppercase"><label class="note" style="display:flex;align-items:center;gap:8px;white-space:nowrap">£ a sale<input name="pounds" type="number" step="0.01" min="0" max="4.99" value="1.00" title="Commission per sale, £ (once per person, on their first payment)" style="width:100%"></label><button type="submit">Add creator</button></form><div id="addmsg"></div></div>`;
   box.querySelectorAll('[data-gd]').forEach((b) => { b.onclick = () => { GDAYS = +b.dataset.gd; loadGrowth(demo); }; });
   box.querySelectorAll('[data-copy]').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); } catch { b.insertAdjacentHTML('afterend', `<div class="note" style="word-break:break-all">${esc(b.dataset.copy)}</div>`); } }; });
   if (demo) return;

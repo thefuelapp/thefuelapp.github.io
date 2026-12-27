@@ -43,7 +43,7 @@ may ever be committed: see "Secrets" below.
 | `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. |
 | `supabase/community.sql` | Lock-In: the feed, the January Challenge, reports, blocks, the word filter and the owner's queue. Run after `shared-plans.sql` (it needs it, and `hardening.sql`). **Not run yet** (27 Dec 2026): until it is, the app shows no sign of Lock-In. To block another word: `insert into blocked_terms (term) values ('word');` |
 | `supabase/functions/price-refresh/` | The weekly price refresh. **Not deployed.** How to switch it on is below. |
-| `supabase/functions/payment-webhook/` | The deployed Stripe webhook: a paid checkout becomes a row in `entitlements`; a full refund removes it. |
+| `supabase/functions/payment-webhook/` | The Stripe webhook: a paid checkout becomes a row in `entitlements`. The copy here handles subscriptions (`lib.mjs` decides what each event means); **the one that is live does not**, see below. |
 | `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase. Not deployed. |
 | `supabase/tests/` | Tests for the SQL on a real Postgres in Node (PGlite). How to run them is below. |
 | `supabase/config.toml` | Supabase CLI config (local defaults; secrets are `env(...)` references, not values). |
@@ -70,8 +70,24 @@ node supabase/tests/hardening.test.mjs   # expect: 28 passed, 0 failed
 node supabase/tests/prices.test.mjs      # expect: 30 passed, 0 failed
 node supabase/tests/shared-plans.test.mjs # expect: 30 passed, 0 failed
 node supabase/tests/community.test.mjs   # expect: 182 passed, 0 failed
+node supabase/tests/payment-webhook.test.mjs # expect: 24 passed, 0 failed (needs no PGlite)
 node supabase/tests/price-refresh.test.mjs  # expect: 48 passed, 0 failed (needs no PGlite)
 ```
+
+## Website subscriptions
+
+The website shows £4.99 a month and £19.99 a year, but `CHECKOUT` in `app/config.js` is empty, so nobody can pay yet. While it is empty nobody is locked out after
+their free week either. In this order, because the webhook that is live today gives **lifetime** access for any paid checkout:
+
+1. Deploy the new webhook: `npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk`.
+2. Stripe → Developers → Webhooks → the existing endpoint: also send `checkout.session.async_payment_succeeded`, `invoice.paid` and `customer.subscription.deleted`.
+3. Stripe → Product catalogue: "FU£L Premium" with two recurring prices, £19.99 a year and £4.99 a month. No trial: the free week, which needs no card, comes first.
+4. A Payment Link for each, returning to `https://thefuelapp.github.io/app/`. Test both in Stripe's test mode first.
+5. Turn on Stripe's customer portal, so people can cancel by themselves. Put its login link in `BILLING_PORTAL_URL` and the two links in `CHECKOUT`.
+6. Switch off the old £4.99 one-off Payment Link. People who used it keep their access.
+
+To refund a subscriber, refund the payment **and** cancel the subscription: the cancellation is what closes their access. A refund does not take back a creator's
+commission by itself for a subscription; check `app/owner.html` before paying creators.
 
 ## Switching on live prices
 
@@ -100,7 +116,7 @@ what is left to collect are in `tools/prices/dumps/seed_report.txt`; `tools/pric
 | Real promo codes | Only in the live `promo_codes` table. `schema.sql` here seeds examples (`EXAMPLE-…`), not the real ones. |
 
 What **is** in the repo on purpose, because it ships to every browser anyway: the Supabase project URL and its publishable (anon)
-key in `app/config.js` and the setup scripts, and the Stripe Payment Link. A RevenueCat **public** Apple key (`appl_…`) may go in
+key in `app/config.js` and the setup scripts, and the Stripe Payment Links once they exist. A RevenueCat **public** Apple key (`appl_…`) may go in
 `app/config.js`; a secret key (`sk_…`) never.
 
 ## What stayed in the archive, not here

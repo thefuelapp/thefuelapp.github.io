@@ -2,25 +2,30 @@
 // Apple does not allow the iPhone app to sell through Stripe (App Review 3.1.1), so in the app the Stripe link is never shown and
 // this file is the only way to pay. The website and the home-screen web app never load a purchase from here: iapWanted() is false.
 //
-// What is on sale (v104): two auto-renewable subscriptions in one subscription group, yearly and monthly, both paid from day one.
-// Both open the RevenueCat entitlement "premium". No account is needed to buy: RevenueCat keeps the purchase under an anonymous id
-// and moves it to the FU£L account when the person signs in (logIn).
+// What is on sale: two auto-renewable subscriptions in one subscription group, yearly and monthly. Both open the RevenueCat entitlement
+// "premium". No account is needed to buy: RevenueCat keeps the purchase under an anonymous id and moves it to the FU£L account when the
+// person signs in (logIn).
 //
-// NO FREE TRIAL (Cameron, 28 Nov 2026): the free version is how people try FU£L; a week of everything free would make it pointless.
-// So no introductory offer is set up in App Store Connect. The trial handling below (introDays, trialFor, the once-per-phone Keychain
-// flag) is kept, dormant, in case one is ever added: the app would then show it, and only once per phone. IOS-APP-STORE.md explains.
+// THE FREE TRIAL (27 Dec 2026): 7 days, yearly only, once per phone. It is Apple's introductory offer on the yearly product, which Apple limits
+// to once per Apple ID. On top of that this phone keeps a note in the Keychain (trialUsed) that survives deleting the app, so a new email, account
+// or Apple ID on the same phone is not offered another. Monthly never shows a trial, whatever the store says.
 //
-// With no RevenueCat key and CONFIG.IAP.MOCK_PURCHASES on (test builds only), the same screens run against a pretend shop that
-// charges nothing. STILL TO DO before this can take money: IOS-APP-STORE.md, "In-app purchase".
+// THE PRETEND SHOP: with no RevenueCat key, a simulator debug build (or localhost with ?mock_iap=1) runs the same screens against a shop that
+// charges nothing. A release build cannot reach it: see mockAllowed(). STILL TO DO before this can take money: IOS-APP-STORE.md.
 import { CONFIG } from './config.js';
-import { isIOSApp, plugin, deviceFlag, setDeviceFlag } from './native.js';
+import { isIOSApp, isNative, plugin, deviceFlag, setDeviceFlag } from './native.js';
 import { cloud } from './cloud.js';
 
 const IAP = () => CONFIG.IAP || {};
 const ENT = () => IAP().ENTITLEMENT_ID || 'premium';
-export const PRODUCTS = () => ({ yearly: 'fuel_yearly', monthly: 'fuel_monthly', ...(IAP().PRODUCTS || {}) });
-export const iapWanted = () => isIOSApp();                                                                  // the iPhone app: never show Stripe
-export const iapMock = () => iapWanted() && !IAP().REVENUECAT_IOS_KEY && IAP().MOCK_PURCHASES === true;     // a test build: pretend shop
+export const PRODUCTS = () => ({ yearly: 'com.thefuelapp.fuel.yearly', monthly: 'com.thefuelapp.fuel.monthly', ...(IAP().PRODUCTS || {}) });
+// localhost?mock_iap=1: the iPhone app's screens in a desktop browser, for development. The app itself is served from capacitor://, so it can never match.
+const localMock = () => { try { return !isNative() && location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('mock_iap') === '1'; } catch { return false; } };
+// FUEL_SIM_DEBUG is put on the page by MainViewController.swift inside `#if DEBUG && targetEnvironment(simulator)`: that code is not compiled into a
+// release (TestFlight, App Store) build at all, nor into a debug build on a real phone.
+const mockAllowed = () => localMock() || (isIOSApp() && (globalThis.FUEL_SIM_DEBUG === true || IAP().MOCK_PURCHASES === true));
+export const iapWanted = () => isIOSApp() || localMock();                                 // the iPhone app: never show Stripe
+export const iapMock = () => !IAP().REVENUECAT_IOS_KEY && mockAllowed();                  // the pretend shop
 export const iapReady = () => iapWanted() && (iapMock() || (!!IAP().REVENUECAT_IOS_KEY && !!plugin('Purchases')));
 export const codesHidden = () => iapWanted() && IAP().HIDE_CODES !== false;
 export const matesHidden = () => iapWanted() && IAP().HIDE_MATES !== false;
@@ -52,13 +57,13 @@ export function money(amount, product) {
   const m = String(product?.priceString || '').match(/^([^\d]*)[\d.,]+(.*)$/);
   return `${m ? m[1] : ''}${amount.toFixed(2)}${m ? m[2] : ''}`;
 }
-// What the paywall says about each plan. The billed price ("£19.99" a year) is the headline; the per-month figure (rounded up to the
-// penny, so it never undersells the cost) and the saving against twelve monthly payments sit under it (App Review 3.1.2).
+// What the paywall says about each plan. The per-month figure is rounded up to the penny, so it never undersells the cost; the saving is
+// against twelve monthly payments. The billed total ("£19.99" a year) is always shown with them, at least as large (App Review 3.1.2).
 export function planFacts(plans) {
   const y = plans?.yearly?.product, m = plans?.monthly?.product, out = {};
   if (y) out.yearly = { id: y.identifier, price: y.priceString, per: 'year', perMonth: money(Math.ceil((y.price / 12) * 100) / 100, y), trialDays: introDays(y) };
-  if (m) out.monthly = { id: m.identifier, price: m.priceString, per: 'month', trialDays: introDays(m) };
-  if (y && m && m.price > 0) { const save = Math.floor((1 - y.price / (m.price * 12)) * 100); if (save > 0) out.yearly.save = save; }
+  if (m) out.monthly = { id: m.identifier, price: m.priceString, per: 'month', trialDays: 0 };
+  if (y && m && m.price > 0) { const save = Math.round((1 - y.price / (m.price * 12)) * 100); if (save > 0) out.yearly.save = save; }
   return out;
 }
 // Offer the free trial? Only if the plan has one, Apple has not said this Apple ID already used it (unknown counts as yes: Apple's own
@@ -126,13 +131,13 @@ export async function iapRestore() {
   catch (e) { return { ok: false, error: e?.message || 'Could not restore.' }; }
 }
 
-// ---- the pretend shop (test builds: no key, MOCK_PURCHASES on). Shaped like RevenueCat's answers so the code above runs unchanged. ----
+// ---- the pretend shop (no key, and mockAllowed()). Shaped like RevenueCat's answers so the code above runs unchanged. ----
 // It plays Apple's part too: the trial once per "Apple ID" (appleTrialUsed). The phone's own flag is the real one, in the Keychain.
 const MOCK_KEY = 'fuel:mock-store';
 const DAY = 86400000;
 const MOCK = {
-  yearly: () => ({ identifier: PRODUCTS().yearly, title: 'FU£L Premium, yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', subscriptionPeriod: 'P1Y', introPrice: null }), // no free trial (28 Nov)
-  monthly: () => ({ identifier: PRODUCTS().monthly, title: 'FU£L Premium, monthly', price: 2.99, priceString: '£2.99', currencyCode: 'GBP', subscriptionPeriod: 'P1M', introPrice: null }),
+  yearly: () => ({ identifier: PRODUCTS().yearly, title: 'FU£L Premium, yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', subscriptionPeriod: 'P1Y', introPrice: { price: 0, cycles: 1, periodUnit: 'DAY', periodNumberOfUnits: 7 } }),
+  monthly: () => ({ identifier: PRODUCTS().monthly, title: 'FU£L Premium, monthly', price: 4.99, priceString: '£4.99', currencyCode: 'GBP', subscriptionPeriod: 'P1M', introPrice: null }),
 };
 function mockState() { try { return JSON.parse(localStorage.getItem(MOCK_KEY) || '{}') || {}; } catch { return {}; } }
 function mockSave(m) { try { localStorage.setItem(MOCK_KEY, JSON.stringify(m)); } catch {} }
@@ -142,7 +147,7 @@ function mockInfo(now = Date.now()) {
   return { entitlements: { active: on ? { [ENT()]: { isActive: true, productIdentifier: s.product, periodType: s.trial ? 'TRIAL' : 'NORMAL', expirationDate: s.until, willRenew: s.renews } } : {} }, managementURL: null };
 }
 function mockBuy(product) {
-  const m = mockState(); const days = m.appleTrialUsed ? 0 : introDays(product); const len = product.subscriptionPeriod === 'P1Y' ? 365 : 30;
+  const m = mockState(); const days = m.appleTrialUsed || st.phoneUsed ? 0 : introDays(product); const len = product.subscriptionPeriod === 'P1Y' ? 365 : 30;
   m.sub = { product: product.identifier, trial: days > 0, until: new Date(Date.now() + (days || len) * DAY).toISOString(), renews: true };
   if (days) m.appleTrialUsed = true; mockSave(m);
   const sub = apply(mockInfo()); return { ok: !!sub, sub, mock: true };

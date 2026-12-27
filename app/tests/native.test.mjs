@@ -86,15 +86,15 @@ test('in-app purchase: Premium, and whether it is the free trial, from RevenueCa
   assert.equal(I.entitled(null), false); assert.equal(I.entitled({ entitlements: { active: {} } }), false);
   assert.equal(I.entitled({ entitlements: { active: { lifetime: { isActive: true } } } }), false, 'the old lifetime entitlement is not Premium');
   const info = (e) => ({ entitlements: { active: { premium: e } } });
-  assert.deepEqual(I.activeSub(info({ isActive: true, productIdentifier: 'fuel_yearly', periodType: 'TRIAL', expirationDate: '2026-12-05T10:00:00Z', willRenew: true })),
-    { product: 'fuel_yearly', trial: true, until: '2026-12-05T10:00:00Z', renews: true });
-  assert.equal(I.activeSub(info({ isActive: true, productIdentifier: 'fuel_monthly', periodType: 'NORMAL', willRenew: false })).renews, false);
+  assert.deepEqual(I.activeSub(info({ isActive: true, productIdentifier: 'com.thefuelapp.fuel.yearly', periodType: 'TRIAL', expirationDate: '2026-12-05T10:00:00Z', willRenew: true })),
+    { product: 'com.thefuelapp.fuel.yearly', trial: true, until: '2026-12-05T10:00:00Z', renews: true });
+  assert.equal(I.activeSub(info({ isActive: true, productIdentifier: 'com.thefuelapp.fuel.monthly', periodType: 'NORMAL', willRenew: false })).renews, false);
   assert.equal(I.activeSub(info({ isActive: false })), null);
   assert.equal(I.entitled({ entitlements: { active: { pro: {} } } }, 'pro'), true);
 });
 test('in-app purchase: the yearly and monthly plans are found in the offerings, by product id or by package type', () => {
-  const y = { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'fuel_yearly' } };
-  const m = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'fuel_monthly' } };
+  const y = { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'com.thefuelapp.fuel.yearly' } };
+  const m = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'com.thefuelapp.fuel.monthly' } };
   const odd = { identifier: 'custom', packageType: 'CUSTOM', product: { identifier: 'something.else' } };
   assert.deepEqual(I.pickPlans({ current: { availablePackages: [odd, m, y] }, all: {} }), { yearly: y, monthly: m });
   assert.deepEqual(I.pickPlans({ current: null, all: { main: { availablePackages: [y] } } }), { yearly: y, monthly: null });
@@ -102,12 +102,13 @@ test('in-app purchase: the yearly and monthly plans are found in the offerings, 
   assert.equal(I.pickPlans({ current: { availablePackages: [y2] } }).yearly, y2);
   assert.deepEqual(I.pickPlans(null), { yearly: null, monthly: null });
 });
-test('paywall numbers: £19.99 a year is £1.67 a month and saves 44% on twelve months at £2.99; a 1-week offer is 7 days free', () => {
-  const yearly = { identifier: 'fuel_yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', introPrice: { price: 0, cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 } };
-  const monthly = { identifier: 'fuel_monthly', price: 2.99, priceString: '£2.99', currencyCode: 'GBP', introPrice: null };
+test('paywall numbers: £19.99 a year is £1.67 a month and saves 67% on twelve months at £4.99; a 1-week offer is 7 days free', () => {
+  const yearly = { identifier: 'com.thefuelapp.fuel.yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', introPrice: { price: 0, cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 } };
+  const monthly = { identifier: 'com.thefuelapp.fuel.monthly', price: 4.99, priceString: '£4.99', currencyCode: 'GBP', introPrice: null };
   const f = I.planFacts({ yearly: { product: yearly }, monthly: { product: monthly } });
-  assert.deepEqual(f.yearly, { id: 'fuel_yearly', price: '£19.99', per: 'year', perMonth: '£1.67', trialDays: 7, save: 44 });
-  assert.deepEqual(f.monthly, { id: 'fuel_monthly', price: '£2.99', per: 'month', trialDays: 0 });
+  assert.deepEqual(f.yearly, { id: 'com.thefuelapp.fuel.yearly', price: '£19.99', per: 'year', perMonth: '£1.67', trialDays: 7, save: 67 });
+  assert.deepEqual(f.monthly, { id: 'com.thefuelapp.fuel.monthly', price: '£4.99', per: 'month', trialDays: 0 });
+  assert.equal(I.planFacts({ monthly: { product: { ...monthly, introPrice: yearly.introPrice } } }).monthly.trialDays, 0, 'monthly never offers a trial');
   assert.equal(I.introDays({ introPrice: { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 7 } }), 7);
   assert.equal(I.introDays({ introPrice: { price: 0.99, periodUnit: 'MONTH', periodNumberOfUnits: 1 } }), 0, 'a cheap first month is not a free trial');
   assert.equal(I.money(1.5, { priceString: '1,99 €' }), '1.50 €');
@@ -136,34 +137,57 @@ test('the phone\'s own flag: the Keychain plugin when the app has it, localStora
 test('in the iPhone app Stripe, codes and the mates unlock are out, and with no key and no test shop buying is off', async () => {
   fakeApp(); assert.equal(I.iapWanted(), true); assert.equal(I.codesHidden(), true); assert.equal(I.matesHidden(), true);
   assert.equal(CONFIG.IAP.REVENUECAT_IOS_KEY, '', 'no RevenueCat key may be committed');
-  const was = CONFIG.IAP.MOCK_PURCHASES; CONFIG.IAP.MOCK_PURCHASES = false;
-  try { assert.equal(I.iapReady(), false); assert.equal(await I.iapSync(), false); const r = await I.iapBuy('yearly'); assert.equal(r.ok, false); assert.ok(r.error); }
-  finally { CONFIG.IAP.MOCK_PURCHASES = was; }
+  try { assert.equal(I.iapMock(), false, 'an app without the simulator mark is a release build: no pretend shop'); assert.equal(I.iapReady(), false); assert.equal(await I.iapSync(), false); const r = await I.iapBuy('yearly'); assert.equal(r.ok, false); assert.ok(r.error); }
+  finally { delete globalThis.Capacitor; }
 });
-test('test shop: no free trial on either plan; yearly is paid from day one, renews, and can be stopped', async () => {
-  const was = CONFIG.IAP.MOCK_PURCHASES; CONFIG.IAP.MOCK_PURCHASES = true;
+test('the pretend shop: off in the committed config, on for a simulator debug build, never beside a real key', () => {
+  assert.strictEqual(CONFIG.IAP.MOCK_PURCHASES, false);
+  fakeApp(); assert.equal(I.iapMock(), false);
+  globalThis.FUEL_SIM_DEBUG = true;
+  try { assert.equal(I.iapMock(), true); CONFIG.IAP.REVENUECAT_IOS_KEY = 'appl_test_only'; assert.equal(I.iapMock(), false); } finally { CONFIG.IAP.REVENUECAT_IOS_KEY = ''; delete globalThis.FUEL_SIM_DEBUG; }
+});
+test('?mock_iap=1 works on localhost only, and not inside the app (capacitor://localhost)', () => {
+  const at = (href) => { globalThis.location = new URL(href); };
   try {
-    fakeApp(); await I.mockAction('reset'); assert.equal(I.iapMock(), true); assert.equal(await I.iapSync(), true);
-    assert.equal(I.iapPlans().yearly.price, '£19.99'); assert.equal(I.iapPlans().yearly.perMonth, '£1.67'); assert.equal(I.iapPlans().yearly.save, 44);
-    assert.equal(I.iapPlans().monthly.price, '£2.99');
-    assert.equal(I.iapTrialDays('yearly'), 0, 'no trial (Cameron, 28 Nov)'); assert.equal(I.iapTrialDays('monthly'), 0); assert.equal(I.storePremium(), null);
-    const r = await I.iapBuy('yearly'); assert.equal(r.ok, true); assert.equal(r.sub.trial, false);
-    assert.ok(Date.parse(r.sub.until) - Date.now() > 360 * 864e5, 'a paid year, not a week');
-    assert.equal(store.has('fuel:device:trialUsed'), false, 'no trial, so the phone is not marked');
-    await I.mockAction('cancel'); assert.equal(I.storePremium().renews, false); await I.mockAction('end'); assert.equal(I.storePremium(), null);
-    await I.iapBuy('monthly'); assert.ok(I.storePremium()); await I.mockAction('end'); assert.ok(I.storePremium(), 'a renewing plan rolls on');
-  } finally { CONFIG.IAP.MOCK_PURCHASES = was; await I.mockAction('reset'); }
+    at('http://localhost:8765/?mock_iap=1'); assert.equal(I.iapMock(), true); assert.equal(I.iapWanted(), true);
+    for (const u of ['http://localhost:8765/', 'http://localhost:8765/?mock_iap=0', 'https://thefuelapp.github.io/app/?mock_iap=1', 'https://localhost/?mock_iap=1', 'http://localhost.evil.test/?mock_iap=1']) { at(u); assert.equal(I.iapMock(), false, u); assert.equal(I.iapWanted(), false, u); }
+    fakeApp(); at('capacitor://localhost/?mock_iap=1'); assert.equal(I.iapMock(), false); at('http://localhost/?mock_iap=1'); assert.equal(I.iapMock(), false, 'the app never takes it from the address');
+  } finally { delete globalThis.location; }
 });
-test('in-app purchase, with a key: no account needed to buy, sign-in moves to RevenueCat; if a trial were ever set up, Apple decides it and it marks the phone', async () => {
-  const y = { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'fuel_yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', introPrice: { price: 0, cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 } } };
-  const m = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'fuel_monthly', price: 2.99, priceString: '£2.99', currencyCode: 'GBP' } };
-  const trial = { entitlements: { active: { premium: { isActive: true, productIdentifier: 'fuel_yearly', periodType: 'TRIAL', expirationDate: new Date(Date.now() + 7 * 864e5).toISOString(), willRenew: true } } }, managementURL: 'https://apps.apple.com/account/subscriptions' };
+test('test shop: 7 days free on yearly once per phone, none on monthly; a new Apple ID on the same phone pays from day one', async () => {
+  globalThis.FUEL_SIM_DEBUG = true;
+  try {
+    fakeApp(); await I.mockAction('reset'); await I.mockAction('phone'); assert.equal(await I.iapSync(), true);
+    const p = I.iapPlans(); assert.equal(p.yearly.price, '£19.99'); assert.equal(p.yearly.perMonth, '£1.67'); assert.equal(p.yearly.save, 67); assert.equal(p.monthly.price, '£4.99');
+    assert.equal(I.iapTrialDays('yearly'), 7); assert.equal(I.iapTrialDays('monthly'), 0); assert.equal(I.storePremium(), null);
+    let r = await I.iapBuy('yearly'); assert.equal(r.sub.trial, true); const left = Date.parse(r.sub.until) - Date.now(); assert.ok(left > 6.9 * 864e5 && left < 7.1 * 864e5);
+    assert.equal(store.get('fuel:device:trialUsed'), '1', 'the phone is marked');
+    await I.mockAction('end'); assert.equal(I.storePremium().trial, false, 'the trial rolls on to a paid year');
+    await I.mockAction('reset'); assert.equal(I.storePremium(), null); assert.equal(I.iapTrialDays('yearly'), 0, 'a fresh Apple ID on this phone is not offered another');
+    r = await I.iapBuy('yearly'); assert.equal(r.sub.trial, false); assert.ok(Date.parse(r.sub.until) - Date.now() > 360 * 864e5);
+    await I.mockAction('cancel'); assert.equal(I.storePremium().renews, false); await I.mockAction('end'); assert.equal(I.storePremium(), null);
+    r = await I.iapBuy('monthly'); assert.equal(r.sub.trial, false); await I.mockAction('end'); assert.ok(I.storePremium(), 'a renewing plan rolls on');
+  } finally { await I.mockAction('reset'); await I.mockAction('phone'); delete globalThis.FUEL_SIM_DEBUG; }
+});
+test('people who paid before keep access: lifetime and founder for good, year and term to their date', async () => {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString(); let row;
+  C.cloud.user = { id: 'u1' }; const was = C.cloud.client; C.cloud.client = { from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: row, error: null }) }) };
+  try {
+    for (const plan of ['lifetime', 'founder', 'mates']) { row = { plan, expires_at: null, source: 'stripe:cs_1|pi_1' }; await C.refreshAccess(); assert.equal(C.hasAccess(), true, plan); }
+    for (const plan of ['year', 'term', 'premium']) { row = { plan, expires_at: day(30) }; await C.refreshAccess(); assert.equal(C.hasAccess(), true, plan); row = { plan, expires_at: day(-1) }; await C.refreshAccess(); assert.equal(C.hasAccess(), false, `${plan}, run out`); }
+    row = null; await C.refreshAccess(); assert.equal(C.hasAccess(), false);
+  } finally { C.cloud.client = was; }
+});
+test('in-app purchase, with a key: no account needed to buy, sign-in moves to RevenueCat; Apple decides the trial and starting one marks the phone', async () => {
+  const y = { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'com.thefuelapp.fuel.yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', introPrice: { price: 0, cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 } } };
+  const m = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'com.thefuelapp.fuel.monthly', price: 4.99, priceString: '£4.99', currencyCode: 'GBP' } };
+  const trial = { entitlements: { active: { premium: { isActive: true, productIdentifier: 'com.thefuelapp.fuel.yearly', periodType: 'TRIAL', expirationDate: new Date(Date.now() + 7 * 864e5).toISOString(), willRenew: true } } }, managementURL: 'https://apps.apple.com/account/subscriptions' };
   const none = { entitlements: { active: {} } };
   const log = []; let eligible = 2;
   fakeApp({ plugins: { Purchases: {
     configure: async (a) => { log.push(['configure', a]); }, logIn: async (a) => { log.push(['logIn', a]); return { customerInfo: none }; }, logOut: async () => { log.push(['logOut']); return { customerInfo: none }; },
     getOfferings: async () => ({ current: { availablePackages: [y, m] }, all: {} }), getCustomerInfo: async () => ({ customerInfo: none }),
-    checkTrialOrIntroductoryPriceEligibility: async ({ productIdentifiers }) => Object.fromEntries(productIdentifiers.map((id) => [id, { status: id === 'fuel_yearly' ? eligible : 3 }])),
+    checkTrialOrIntroductoryPriceEligibility: async ({ productIdentifiers }) => Object.fromEntries(productIdentifiers.map((id) => [id, { status: id === 'com.thefuelapp.fuel.yearly' ? eligible : 3 }])),
     purchasePackage: async (a) => { log.push(['purchase', a.aPackage.identifier]); return { customerInfo: trial }; }, restorePurchases: async () => ({ customerInfo: trial }),
   } } });
   CONFIG.IAP.REVENUECAT_IOS_KEY = 'appl_test_only';

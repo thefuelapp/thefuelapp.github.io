@@ -1498,33 +1498,38 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 /* ---------- v104: the paywall (the iPhone app). Above Cook mode and the door; sheets (the test-purchase confirm, sign-in) open above it. ---------- */
 #paywall { position: fixed; inset: 0; z-index: 46; background: var(--bg); color: var(--text); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #paywall[hidden] { display: none; }
-.pwwrap { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 26px); animation: introIn .4s cubic-bezier(.2,.8,.2,1) both; }
-.pwtop { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
-.pweyebrow { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .01em; padding: 7px 12px; border: 1.5px solid var(--edge2); border-radius: 10px; }
+.pwwrap { max-width: 520px; margin: 0 auto; padding: 0 20px calc(env(safe-area-inset-bottom) + 22px); } .pwwrap.in { animation: introIn .4s cubic-bezier(.2,.8,.2,1) both; }
+.pwhero { position: relative; margin: 0 -20px 16px; padding: calc(env(safe-area-inset-top) + 14px) 20px 0; }
+.pwshots { position: absolute; inset: 0 0 auto; height: 196px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
+.pwshots img { width: 100%; height: 100%; object-fit: cover; }
+.pwtop { position: relative; display: flex; align-items: center; justify-content: space-between; margin-bottom: 92px; }
+.pweyebrow { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .01em; padding: 8px 12px; background: var(--bg); border-radius: 10px; }
 .pweyebrow b { color: var(--mark); }
-.pwclose { background: var(--fill); border: 0; color: var(--text); font: 600 14px/1 Manrope, -apple-system, sans-serif; padding: 11px 15px; border-radius: 999px; }
-#paywall h1 { font-size: 36px; margin: 0 0 8px; }
-.pwsub { font-size: 16px; color: var(--muted); margin: 0 0 18px; line-height: 1.4; }
-.pwperks { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 12px; }
-.pwperks li { display: flex; gap: 12px; align-items: center; }
-.pwperks .pwic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--fill); color: var(--mark); }
-.pwperks b { display: block; font-size: 15.5px; font-weight: 700; }
-.pwperks small { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
+.pwclose { background: var(--bg); border: 0; color: var(--text); font: 600 14px/1 Manrope, -apple-system, sans-serif; min-height: 44px; padding: 0 16px; border-radius: 999px; }
+#paywall h1 { position: relative; font-size: 34px; line-height: 1; letter-spacing: -.045em; margin: 0 0 7px; text-wrap: balance; }
+.pwsub { position: relative; font-size: 15.5px; color: var(--muted); margin: 0; line-height: 1.4; }
+.pwperks { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 9px; }
+.pwperks li { display: flex; gap: 11px; align-items: center; }
+.pwperks .pwic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--fill); color: var(--mark); }
+.pwperks b { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.pwperks small { display: block; font-size: 13px; color: var(--muted); line-height: 1.3; }
+/* The amount billed is the largest price on the card (App Review 3.1.2). */
 .pwplans { display: grid; gap: 10px; margin-bottom: 14px; }
-.pwplan { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--panel); color: var(--text); border: 2px solid var(--edge); border-radius: 16px; padding: 16px 15px; font: inherit; transition: border-color .15s, transform .12s; }
+.pwplan { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; text-align: left; background: var(--panel); color: var(--text); border: 2px solid var(--edge); border-radius: 14px; padding: 14px 15px; font: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
 .pwplan:active { transform: scale(.985); }
-.pwplan.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pwplan.on { border-color: var(--accent); }
 .pw-radio { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--edge2); }
 .pwplan.on .pw-radio { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 6px); }
-.pw-l { flex: 1; min-width: 0; } .pw-l b { display: block; font-size: 16.5px; font-weight: 700; } .pw-l small { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+.pw-l { flex: 1; min-width: 0; } .pw-l b { display: block; font-size: 17px; font-weight: 700; } .pw-l small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .pwplan.on .pw-l small { color: var(--text); }
-.pw-r { text-align: right; } .pw-r b { display: block; font-family: var(--display); font-weight: 800; font-size: 24px; letter-spacing: -.02em; line-height: 1; } .pw-r small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
-.pw-badge { position: absolute; top: -11px; right: 14px; font-style: normal; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; background: var(--accent); color: var(--onac); padding: 4px 9px; border-radius: 999px; }
-.pwcta { display: block; width: 100%; border: 0; border-radius: 16px; padding: 17px; background: var(--accent); color: var(--onac); font: 800 17px/1.1 Manrope, -apple-system, sans-serif; box-shadow: 0 12px 28px -12px var(--accent); }
-.pwcta:disabled { opacity: .5; }
+.pw-r { text-align: right; font-variant-numeric: tabular-nums; } .pw-r b { display: block; font-size: 17px; font-weight: 700; line-height: 1.15; } .pw-r i { font-style: normal; font-weight: 600; font-size: 13px; color: var(--muted); }
+.pw-r strong { display: block; font-size: 13px; font-weight: 600; margin-top: 3px; color: var(--muted); } .pwplan[data-plan=yearly] .pw-r strong { font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+.pw-badge { position: absolute; top: -12px; left: 48px; font-style: normal; font-size: 13px; line-height: 1; font-weight: 800; letter-spacing: -.01em; background: var(--accent); color: var(--onac); padding: 5px 9px; border-radius: 7px; }
+.pwcta { display: block; width: 100%; border: 0; border-radius: 14px; padding: 18px; background: var(--accent); color: var(--onac); font: 800 17px/1.1 Manrope, -apple-system, sans-serif; letter-spacing: -.015em; text-align: center; text-decoration: none; cursor: pointer; }
+.pwcta:disabled { opacity: .5; } #gate a.go { text-align: center; text-decoration: none; }
 .pwline { text-align: center; font-size: 14px; font-weight: 600; margin: 10px 0 6px; }
-.pwfine { text-align: center; font-size: 11.5px; line-height: 1.45; color: var(--muted); margin: 0 4px 8px; }
-.pwmock { text-align: center; font-size: 12px; font-weight: 700; color: var(--onac); background: var(--accent); border-radius: 10px; padding: 7px 10px; margin: 6px 0 8px; opacity: .85; }
+.pwfine { text-align: center; font-size: 12px; line-height: 1.45; color: var(--muted); margin: 8px 4px; } #gate p.pwfine { font-size: 12px; margin: 10px 4px; }
+.pwmock { text-align: center; font-size: 12px; color: var(--muted); margin: 6px 0; }
 .pwlinks { display: flex; justify-content: center; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0 0; color: var(--muted); }
 .pwlinks button, .pwlinks a { background: none; border: 0; padding: 8px 2px; font: 600 13px Manrope, -apple-system, sans-serif; color: var(--text); text-decoration: none; }
 .brandbar .trialpill.pill-pro::before { display: none; }

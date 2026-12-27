@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import { isNative, WEB_APP_URL } from './native.js';
 
-export const cloud = { enabled: !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY), client: null, user: null, plan: null, planExpires: null, status: 'off', lastSync: null, error: null, recovery: false };
+export const cloud = { enabled: !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY), client: null, user: null, plan: null, planExpires: null, planSource: '', status: 'off', lastSync: null, error: null, recovery: false };
 
 // The last plan the server confirmed for this phone. A paid plan must still open with no signal (in a shop) or when the server cannot be
 // reached, so the answer is kept here and only cleared when the server says there is no plan, or on sign-out.
@@ -70,10 +70,10 @@ export async function deleteAccount() {
 
 async function loadEntitlement() {
   const uid = cloud.user.id;
-  const { data, error } = await cloud.client.from('entitlements').select('plan, expires_at').eq('user_id', uid).maybeSingle();
+  const { data, error } = await cloud.client.from('entitlements').select('plan, expires_at, source').eq('user_id', uid).maybeSingle();
   if (error) { const c = cachedPlan(uid); cloud.plan = c ? c.plan : null; cloud.planExpires = c ? c.expires || null : null; return; } // no signal, or the server is down: keep what this phone last knew
   cloud.plan = data && (!data.expires_at || new Date(data.expires_at) > new Date()) ? data.plan : null;
-  cloud.planExpires = data?.expires_at || null;
+  cloud.planExpires = data?.expires_at || null; cloud.planSource = data?.source || ''; // 'stripe:…', 'iap:…', 'code:…': where to send someone who wants to cancel
   cachePlan(cloud.plan ? { uid, plan: cloud.plan, expires: cloud.planExpires } : null);
 }
 

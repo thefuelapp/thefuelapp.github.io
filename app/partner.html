@@ -52,7 +52,7 @@ async function load() {
   const days = d.by_day || []; const top = Math.max(1, ...days.map((x) => x.visits));
   main.innerHTML = `
   <h1>Hi${d.name ? ' ' + esc(d.name.split(' ')[0]) : ''}.</h1>
-  <p class="muted">${d.active ? '' : '<b>Your code is paused.</b> '}Every number here is live. You earn <b>${gbp(d.commission_pence)}</b> for every person who buys FU£L (£4.99) after coming through your link.</p>
+  <p class="muted">${d.active ? '' : '<b>Your code is paused.</b> '}Every number here is live. You earn <b>${gbp(d.commission_pence)}</b> for every person who subscribes to FU£L on the website after coming through your link: once each, on their first payment.</p>
   <h2>Your link</h2><div class="card"><div class="linkbox"><code id="lnk">${esc(link)}</code><button id="copy">Copy</button></div>
     <p class="small muted" style="margin:10px 0 0">Or tell people your code: <b>${esc(d.code)}</b>. Put the link in your bio or stories. It works on iPhone and Android, and the first week in FU£L is free, so it's an easy yes.</p></div>
   <h2>So far</h2><div class="grid">

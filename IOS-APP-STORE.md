@@ -1,8 +1,8 @@
 # Fuel for the App Store: where things stand
 
-Branch `ios-app-store`, first written 27 November 2026 (phase 1), updated 28 November 2026 (v104: subscriptions, free version,
-paywall; no free trial). It now compiles and runs in the iPhone 17 simulator; it has not been on a real phone yet. Nothing
-on the live site changes until this branch is merged, and v104 changes nothing on the website except the Terms and Privacy text.
+First written 27 November 2026 on `ios-app-store`; now on `feat/new-year-launch`, updated 27 December 2026. It compiles and runs in the iPhone
+simulator; it has not been on a real phone yet. Nothing on the live site changes until this branch is merged. Merging it does change the website: it moves
+from £4.99 once to subscriptions.
 
 ## Read this first: this repo is now the source of truth
 
@@ -21,34 +21,44 @@ that this repo was only a deploy target: a private working copy held the source 
 **The deploy flow now: merging to `main` = the live GitHub Pages deploy.** Work on a branch, bump the versions if the app changed,
 `npm run check`, open a pull request, merge. There is no build step and no script. Details in `README.md`.
 
-## v104 (28 November 2026): FU£L Premium, the free version and the paywall (the iPhone app only)
+## FU£L Premium: subscriptions, the free version and the paywall (prices and trial changed 27 December 2026)
 
-Decided with Cameron on 28 November 2026 (brief from Grok Bot): subscriptions replace the £4.99 lifetime unlock **in the iPhone
-app**, to fund paid marketing. **The website is unchanged**: still the free week, then £4.99 once through Stripe. Everything below is
-behind `tiered()` in `app.js` (cloud on and `iapWanted()`, i.e. the Capacitor iPhone app), so merging this branch does not touch
-what web users see apart from the Terms and Privacy pages.
+| Plan | Product ID (App Store Connect and RevenueCat) | Price (UK) | Free trial |
+| --- | --- | --- | --- |
+| Yearly (preselected, "Save 67%") | `com.thefuelapp.fuel.yearly` | £19.99 a year, shown as £1.67/month | 7 days, once per phone |
+| Monthly | `com.thefuelapp.fuel.monthly` | £4.99 a month | None |
 
-### Prices and the paywall
+This replaces the earlier £2.99 a month, the "no free trial" decision and the ids `fuel_yearly` / `fuel_monthly`. £19.99 against twelve payments of
+£4.99 (£59.88) is 66.6% less, shown as 67%. The app works both figures out from the prices the App Store returns, so they follow a price change.
 
-| Plan | Product id | Price (UK) |
-| --- | --- | --- |
-| Yearly (preselected, "Best value · save 44%") | `fuel_yearly` | £19.99 a year, shown as £1.67 a month underneath |
-| Monthly | `fuel_monthly` | £2.99 a month |
+- **App Review 3.1.2:** the yearly card shows "£1.67/month" with "billed £19.99/year" under it, larger. Guideline 3.1.2 wants the amount billed to be the
+  clearest price, so do not shrink it. The trial line under the button gives the length, the price after it and how to cancel. Restore, Terms and Privacy are there.
+- **Where it appears:** once, the first time someone leaves Plan with a week planned, with a clear "Not now"; when a locked feature is tapped; from the
+  "Premium" pill and from Settings.
+- **No account is needed to buy** (App Review 5.1.1). RevenueCat keeps the purchase under an anonymous id and moves it to the FU£L account at sign-in.
+- **Stripe never shows in the iPhone app** (3.1.1). Codes (`IAP.HIDE_CODES`) and "bring 3 mates" (`IAP.HIDE_MATES`) are hidden there too.
+- **People who already have access keep it.** `lifetime`, `founder` and `mates` never expire; `year` and `term` run to their date. Any of them opens
+  Premium in the app after sign-in, and no subscription event can overwrite them.
 
-- **No free trial** (Cameron, 28 Nov 2026): a week of everything free would make the free version pointless, so the free version
-  is how people try FU£L, and both plans are paid from day one. Do not set up an introductory offer in App Store Connect.
-- **App Review 3.1.2:** the billed amount ("£19.99 a year") is the biggest price on the card. The per-month figure and the saving sit
-  under it, smaller. A paywall where "£1.67/month" is the headline number is a common rejection, so the brief's Shredder
-  framing is kept but in second place. The screen also states the length, the renewal, how to cancel, Restore purchases, and links
-  to Terms and Privacy (`terms.html` now has an iPhone subscription section and points to Apple's standard EULA).
-- **Where the paywall appears:** once, the first time someone leaves Plan with a week planned (or keeps a "Plan my week for me"
-  week), with a clear "Not now"; and whenever a locked feature is tapped (with a headline about that feature). Also from the
-  "Premium" pill in the top bar and Settings → FU£L Premium.
-- **No account is needed to buy** (App Review 5.1.1 rejects "register before you can buy" for things that are not account-based).
-  RevenueCat keeps the purchase under an anonymous id and moves it to the FU£L account at sign-in.
-- The "bring 3 mates, free for life" unlock is hidden in the app (`IAP.HIDE_MATES`): an App Review 3.1.1 risk, and free-for-life
-  undercuts a subscription. Unlock codes stay hidden (`IAP.HIDE_CODES`). A website purchase, a code or a mates unlock still opens
-  Premium in the app after sign-in (the `entitlements` row).
+### The free trial: how "once per phone" works, and its limit
+
+1. Apple's introductory offer on the yearly product: Apple allows it once per Apple ID in a subscription group.
+2. The app notes a started trial in the phone's Keychain (`FuelDevicePlugin.swift`). It survives deleting the app. After that the paywall offers yearly
+   with no trial, whatever email, account or Apple ID is used.
+
+**The limit:** Apple, not the app, applies the offer. Somebody who changes the Apple ID on the phone sees no trial in FU£L, but Apple's own payment sheet
+may still give that new Apple ID one. Erasing the phone clears the note too. Closing the first gap needs Apple's server-signed eligibility (iOS 18 and later).
+
+### The pretend shop cannot ship
+
+`IAP.MOCK_PURCHASES` in `app/config.js` is `false` and stays `false`. For testing, the pretend shop turns itself on in two places only:
+
+- **A debug build in the simulator.** `MainViewController.swift` marks the page inside `#if DEBUG && targetEnvironment(simulator)`, which is not compiled into
+  a release build. `npm run build:sim` is enough.
+- **A browser on localhost:** `npm run serve`, then `http://localhost:8765/?mock_iap=1` shows the iPhone app's paywall and locks.
+
+`npm run check` fails and `npm run sync:ios` stops if the setting is anything but `false`. With no RevenueCat key, a release build says buying is not switched on.
+Settings → Test build only can stop a pretend plan renewing, skip to the end of its period, and forget purchases (the phone's trial note stays, as it would).
 
 ### Free version vs Premium (agreed with Cameron, 28 Nov)
 
@@ -66,32 +76,6 @@ Things deliberately kept free: anything to do with allergies or diet (avoid list
 (never hold someone's data to ransom). For free users the shops are listed in a fixed order, so the order does not give away the
 cheapest. "Plan my week for me" plans from the free recipes only.
 
-### No free trial (decided 28 Nov 2026)
-
-The brief asked for a 7-day trial, once per phone. It was built (Apple introductory offer plus a Keychain flag), then Cameron dropped
-the trial the same day: with a week of everything free, nobody would need the free version, and it would just delay paying.
-
-- **In App Store Connect: no introductory offer on either product.** That is what actually decides it: Apple applies an intro offer
-  by itself if one exists, and the app cannot stop it.
-- **What stays in the code, dormant:** `iap.js` still reads any intro offer from the product, asks Apple whether this Apple ID could
-  have it, and marks the phone in the Keychain when one starts (`ios/App/App/FuelDevicePlugin.swift`, kept on this device only,
-  survives deleting the app; checked in the simulator on 28 Nov: uninstall, reinstall, the flag read back). With no offer set up,
-  none of it shows. If a trial is ever wanted (some affiliate networks pay per trial start), add the offer in App Store Connect,
-  update the terms and privacy pages, and it works once per phone. DeviceCheck would be the stronger guard then (survives erasing
-  the phone, needs a key, a server function and a real phone to test).
-- **The old free week is retired in the app** (it was saved on the phone, so a reinstall gave a fresh one). On the website it is
-  unchanged.
-- **Unsigned simulator builds cannot use the Keychain** (error -34018) and fall back to local storage. `npm run build:sim` builds
-  ad-hoc signed so it works there.
-
-### Test builds: the pretend shop
-
-With no RevenueCat key and `CONFIG.IAP.MOCK_PURCHASES: true` (as committed), the paywall sells against a pretend shop: a confirm
-sheet stands in for Apple's, and nothing is charged. **Settings → Test build only** has: stop it renewing, skip to the end of the
-period, and forget test purchases (back to the free version). `npm run check` warns while
-`MOCK_PURCHASES` is on: **set it to `false` before any TestFlight or App Store build.** (With a key filled in, the pretend shop is
-off anyway.)
-
 ### Colours (decided 28 Nov 2026)
 
 Cameron compared the dark navy look (Midnight) with its light twin (Daylight navy) in the simulator and kept **dark navy with the
@@ -104,13 +88,14 @@ App Store Connect (needs the Apple Developer Program):
 
 1. **Business → Agreements:** accept the Paid Apps agreement and fill in bank and tax details. Subscriptions cannot be sold until
    this is done.
-2. **Your app → Monetization → Subscriptions:** create a subscription group, e.g. "FU£L Premium".
-3. In it, two **auto-renewable subscriptions**, both on the same level (same service, different lengths):
-   - `fuel_yearly`: 1 year, £19.99 (let Apple fill in the other countries, or choose UK only).
-   - `fuel_monthly`: 1 month, £2.99.
-   - For each: a display name and description, and a review screenshot of the paywall.
-   - Product ids are permanent and can never be reused. If you pick different ids, change `IAP.PRODUCTS` in `app/config.js`.
-4. **No introductory offer** on either product (no free trial, decided 28 Nov).
+2. **Your app → Monetization → Subscriptions:** create ONE subscription group, "FU£L Premium".
+3. In it, two **auto-renewable subscriptions** on the same level:
+   - `com.thefuelapp.fuel.yearly`: 1 year, £19.99.
+   - `com.thefuelapp.fuel.monthly`: 1 month, £4.99.
+   - For each: a display name, a description and a review screenshot of the paywall.
+   - Product IDs are permanent and can never be reused. If you pick others, change `IAP.PRODUCTS` in `app/config.js`.
+4. **Introductory offer on the yearly product only:** Subscription Prices → + → Create Introductory Offer → all countries you sell in → no end date →
+   **Free** → **1 week**. Do not add one to monthly.
 5. **Users and Access → Integrations → In-App Purchase:** generate an In-App Purchase key (.p8) for RevenueCat.
 6. **App Privacy:** add "Purchases" (purchase history), used for App Functionality, linked to the user when signed in.
 7. Optional, later: **Offer Codes** for creators (they replace the website's 14-day creator codes inside the app).
@@ -118,21 +103,22 @@ App Store Connect (needs the Apple Developer Program):
 RevenueCat:
 
 1. A project with an App Store app, bundle id `com.thefuelapp.fuel`, plus the In-App Purchase key from step 5.
-2. Products: import `fuel_yearly` and `fuel_monthly`.
+2. Products: import `com.thefuelapp.fuel.yearly` and `com.thefuelapp.fuel.monthly`.
 3. An **entitlement called `premium`**, with both products attached.
-4. An **offering `default`**, set as current, with two packages: Annual → `fuel_yearly`, Monthly → `fuel_monthly`.
-5. API keys: copy the **public** Apple key (starts `appl_`) into `app/config.js` → `IAP.REVENUECAT_IOS_KEY`, and set
-   `MOCK_PURCHASES: false`. Never put a secret key (`sk_…`) in this repo.
+4. An **offering `default`**, set as current, with two packages: Annual (`$rc_annual`) → `com.thefuelapp.fuel.yearly`,
+   Monthly (`$rc_monthly`) → `com.thefuelapp.fuel.monthly`.
+5. API keys: copy the **public** Apple key (starts `appl_`) into `app/config.js` → `IAP.REVENUECAT_IOS_KEY`. Never put a secret key (`sk_…`) in this repo.
 6. Webhook: deploy `supabase/functions/revenuecat-webhook` (commands in its header), then in RevenueCat → Integrations → Webhooks
    use `https://htdmdthyrehhvzflajuk.supabase.co/functions/v1/revenuecat-webhook` and the `REVENUECAT_WEBHOOK_AUTH` value.
-7. Test with a sandbox Apple ID on a real phone. In the sandbox a year lasts about an hour, so you can watch it renew.
+7. Test with a sandbox Apple ID on a real phone. Check all of these: the trial starts and shows its end date; cancelling in it charges nothing;
+   deleting and reinstalling the app offers no second trial; monthly has none; Restore works. Sandbox periods are minutes long, so you can watch a renewal.
 
 ### Paid acquisition: getting ready for Monetise (nothing built yet)
 
 Monetise would send users at a fixed cost per acquisition, so installs and first payments must be countable per partner later. What
 is in place and what is needed:
 
-- **In place:** RevenueCat sees every subscription start (`INITIAL_PURCHASE`, paid from day one since there is no trial) and
+- **In place:** RevenueCat sees every subscription start (`INITIAL_PURCHASE`, whose `period_type` says `TRIAL` for a trial start) and
   every renewal, and its webhook already reaches our Supabase function. The website already records where a visitor
   came from (`growth.js captureAttribution`, `?r=` and `?c=`), and the app counts its own steps anonymously (`track`).
 - **The gap:** iOS does not pass a link's parameters through an App Store install, so the app cannot know on its own that someone
@@ -148,7 +134,7 @@ is in place and what is needed:
   the offer code) and set it on RevenueCat before any purchase (`Purchases.setAttributes({ $mediaSource, $campaign, … })`). Then
   either RevenueCat's own integration, or `revenuecat-webhook` on `INITIAL_PURCHASE`, sends the partner's postback (click id + event).
   Update the privacy page and the App Privacy answers at the same time.
-- **Ask Monetise:** do they pay per install or per first payment (with no trial there are no trial starts to pay on); which attribution they accept (measurement
+- **Ask Monetise:** do they pay per install or per first payment or per trial start (yearly has a 7-day trial; monthly is paid at once); which attribution they accept (measurement
   partner, SKAdNetwork, offer codes); their postback URL format and click-id parameter; their fraud and refund rules.
 
 ### Where an "Extra deals" tab could go later (not built)
@@ -168,8 +154,8 @@ tracking.
 | `app/app.js`, `cloud.js`, `config.js`, `ios-fit.js`, `sw.js` | Wiring for the above (v103). On the web the only visible changes are the Help and contact link and a clearer message if account deletion is not installed. |
 | `app/support.html` | Help and contact page (Instagram, and a labelled placeholder where an email will go). |
 | `app/privacy.html`, `app/terms.html`, `index.html` | Contact wording fixed, account deletion described, Apple/RevenueCat named, footer link to Help. |
-| `app/tests/native.test.mjs` | Tests for the native layer and the purchase logic (19 since v104). |
-| `ios/App/App/FuelDevicePlugin.swift`, `MainViewController.swift` | v104: the Keychain note for a once-per-phone trial (dormant: no trial since 28 Nov), and the view controller that registers it (`SceneDelegate.swift` uses it). |
+| `app/tests/native.test.mjs` | Tests for the native layer and the purchase logic. |
+| `ios/App/App/FuelDevicePlugin.swift`, `MainViewController.swift` | v104: the Keychain note for the once-per-phone trial, and the view controller that registers it (`SceneDelegate.swift` uses it). |
 | `package.json`, `capacitor.config.json`, `scripts/build-ios-web.mjs` | Capacitor 8 set-up. Bundle id `com.thefuelapp.fuel`. |
 | `ios/` | The Xcode project Capacitor generated (Swift Package Manager, so **no CocoaPods needed**), with the Fuel icon and launch screen. |
 | `supabase/functions/revenuecat-webhook/index.ts` | Draft server function: an in-app purchase becomes a row in `entitlements`. Not deployed. |
@@ -206,14 +192,9 @@ npm run build:sim      # or: sync and build for the iPhone 17 simulator from the
 In Xcode: pick the App target → Signing & Capabilities → choose your team. The first build downloads the Swift packages
 (Capacitor, RevenueCat). Then run on a simulator or a phone. Run `npm run sync:ios` again after any change to `app/`.
 
-### Not done here, because there is no Xcode on this machine
+### Not checked yet
 
-- `xcodebuild` was never run, so **the project has never been compiled**. `npx cap add ios` and `npx cap sync ios` did run and succeeded.
-- Swift package resolution (it happens on first open in Xcode).
-- Any run on a simulator or a phone. The native layer was exercised only in desktop Chromium with a pretend `window.Capacitor`.
-- **Layout on a real iPhone.** `styles.css` has several fixes written for the home-screen web app (`is-ios-app`, `ios-under`,
-  `ios-short`). The app gets `is-native is-standalone` instead. Check the status bar area, the tab bar and the bottom sheets on a
-  phone with a notch and one without.
+- **A real iPhone.** The status bar area, the tab bar and the bottom sheets on a phone with a notch and one without.
 - Signing, an archive, TestFlight, App Store Connect.
 
 ## What is stubbed, and what each stub needs
@@ -221,9 +202,8 @@ In Xcode: pick the App target → Signing & Capabilities → choose your team. T
 ### In-app purchase (guideline 3.1.1)
 
 In the iPhone app the Stripe link is never shown. The paywall shows Apple's prices and calls `iapBuy('yearly' | 'monthly')`;
-"Restore purchases" is on the paywall and in Settings. With no RevenueCat key the app either runs the pretend shop (test builds,
-`MOCK_PURCHASES: true`) or says "Buying is not switched on in this build yet" (`MOCK_PURCHASES: false`), so a keyless build cannot
-take money. The set-up steps are in the v104 section above ("What Cameron needs to set up").
+"Restore purchases" is on the paywall and in Settings. With no RevenueCat key the app either runs the pretend shop (simulator debug builds)
+or says "Buying is not switched on in this build yet", so a keyless build cannot take money. The set-up steps are in the Premium section above ("What Cameron needs to set up").
 
 How a subscription reaches the app and `entitlements`: RevenueCat answers the app directly (`iap.js storePremium`, cached on the phone
 so Premium opens with no signal, with three days' grace for a renewing plan). For other devices and the website, RevenueCat's webhook
@@ -350,7 +330,7 @@ prices are about two months old and should be refreshed before launch.
 cd app && node --test tests/*.mjs      # or: npm test, from the repo root
 ```
 
-85 tests, 85 pass (28 Nov 2026, v104: the purchase tests now cover the two plans, the paywall numbers, the (dormant) trial rules, the
+`npm test` (27 Dec 2026): the purchase tests cover the two plans, the paywall numbers, the once-per-phone trial, the pretend-shop guard, the
 Keychain flag and the pretend shop). `npm run check` runs them with the syntax and
 file checks. The database tests in `supabase/tests/` run separately (see `README.md`): 41 and 28 pass.
 
@@ -360,16 +340,16 @@ Apple's price, no Stripe link, no code box, Restore purchases, the reminders swi
 
 ## Still to do, by a person
 
-v104 (subscriptions), in order:
+Subscriptions, in order:
 
-1. Join the Apple Developer Program, then App Store Connect: Paid Apps agreement, bank and tax, the subscription group, `fuel_yearly`
-   (£19.99) and `fuel_monthly` (£2.99), no introductory offer, the In-App Purchase key. Details in the v104 section.
-2. RevenueCat: the app, the `premium` entitlement, the `default` offering, the public key into `config.js`, `MOCK_PURCHASES: false`.
+1. Join the Apple Developer Program, then App Store Connect: Paid Apps agreement, bank and tax, the subscription group, `com.thefuelapp.fuel.yearly`
+   (£19.99, with the 1-week free introductory offer) and `com.thefuelapp.fuel.monthly` (£4.99, no offer), the In-App Purchase key.
+2. RevenueCat: the app, the `premium` entitlement, the `default` offering, the public key into `config.js`.
 3. Deploy the RevenueCat webhook and test with a sandbox Apple ID on a real phone: subscribe, cancel, renew, restore,
    refund.
 4. ~~Pick the colours.~~ Done 28 Nov: dark navy (Midnight) stays the default. Locks confirmed 28 Nov, including next week staying open to free users Friday to Sunday.
 5. Ask Monetise the questions in "Paid acquisition"; then pick an attribution route.
-6. Decide whether the website should move to the same free version and subscription (it still has the free week and £4.99 once).
+6. The website sells the same two plans through Stripe: README, "Website subscriptions". It keeps its own free week (no card) instead of a trial on yearly.
 
 From phase 1:
 

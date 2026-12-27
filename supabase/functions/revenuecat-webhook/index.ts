@@ -1,7 +1,7 @@
 // DRAFT, NOT DEPLOYED, NOT TESTED AGAINST A REAL REVENUECAT EVENT (written 27 Nov 2026, changed for subscriptions 28 Nov 2026,
 // before any RevenueCat account existed).
-// Supabase Edge Function: RevenueCat webhook. When someone subscribes to FU£L Premium in the iPhone app (yearly or monthly; there is no
-// free trial since 28 Nov 2026, but one would be handled the same way), RevenueCat calls this and it writes a row in `entitlements`
+// Supabase Edge Function: RevenueCat webhook. When someone subscribes to FU£L Premium in the iPhone app (yearly, which starts
+// with a 7-day free trial, or monthly), RevenueCat calls this and it writes a row in `entitlements`
 // (plan 'premium', expires_at = the end of the paid-for period), so the same account opens Premium on the website and on another phone. Each renewal moves expires_at on; an expiry or
 // a refund removes the row. It never touches access that came from Stripe, a code or the mates unlock (their rows have other sources).
 //
@@ -43,10 +43,11 @@ Deno.serve(async (req) => {
   for (const id of ids) { const { data, error } = await admin.auth.admin.getUserById(id); if (!error && data?.user) { userId = id; break; } }
   if (!userId) { console.log(JSON.stringify({ event: evt.id, type: evt.type, problem: 'no account matches' })); return new Response('no matching user', { status: 202 }); }
   const txn = String(evt.original_transaction_id || evt.transaction_id || evt.id || '');
-  const { data: have } = await admin.from('entitlements').select('plan, source').eq('user_id', userId).maybeSingle();
+  const { data: have } = await admin.from('entitlements').select('plan, source, expires_at').eq('user_id', userId).maybeSingle();
 
   if (GRANT.has(evt.type)) {
-    if (have && !String(have.source || '').startsWith('iap:')) return new Response('already unlocked another way'); // keep the Stripe / code / mates row as it is
+    const lapsed = !!have?.expires_at && new Date(have.expires_at) <= new Date(); // an old pass that has run out does not stand in the way
+    if (have && !lapsed && !String(have.source || '').startsWith('iap:')) return new Response('already unlocked another way'); // keep the Stripe / code / mates row as it is
     const until = Number(evt.expiration_at_ms) > 0 ? new Date(Number(evt.expiration_at_ms)).toISOString() : null; // the end of this period (or the trial)
     const { error } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: until, source: `iap:${txn}`, updated_at: new Date().toISOString() });
     if (error) return new Response(error.message, { status: 500 }); // RevenueCat retries on a 5xx
