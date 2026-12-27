@@ -36,7 +36,7 @@ may ever be committed: see "Secrets" below.
 | Path | What it is |
 | --- | --- |
 | `index.html` | The website (landing page). Hand-edited; was `app/site/index.html` in the old copy. |
-| `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `data/` the recipes, ingredients and dated price table, `tests/` the logic tests. |
+| `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `memory.js` what it remembers about a person (kitchen, allergens, streak, savings), `data/` the recipes, ingredients, dated price table and `allergens.json` (a hand-written list of obvious allergens: an ingredient not in it is unknown, never safe), `tests/` the logic tests. |
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 27 Nov 2026 with the public key: `growth.sql` is on the live project; `growth-2.sql` and `hardening.sql` are **not** (their functions answer 404). |
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
@@ -57,7 +57,7 @@ may ever be committed: see "Secrets" below.
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 106 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 113 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:

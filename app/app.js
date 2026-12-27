@@ -7,12 +7,14 @@ import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from 
 import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, PRODUCTS } from './iap.js';
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
+import * as M from './memory.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v106';
+const APP_VERSION = 'v107';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v107', '27 Dec 2026', 'FU£L remembers more. Tell it what is in your kitchen and which allergens you avoid (Settings, Food) and it only suggests meals that fit. A new week opens with what is left from the last one. A weigh-in 1 kg or more away offers new targets. Home counts your weeks in a row and an estimate of what you have saved.'],
   ['v106', '27 Dec 2026', 'Changing supermarket is one tap: every shop and its price sits at the top of Shop and Plan, and Home has Change shop. The list says when a pack leaves some over, and offers meals that use it up. Your Sunday check-in asks what is left and takes it off next week\'s list.'],
   ['v104', '28 Nov 2026', 'The iPhone app gets FU£L Premium: every supermarket compared, planning ahead, swaps, your own targets, every recipe and your progress. The website is unchanged.'],
   ['v103', '27 Nov 2026', 'Help and contact has its own page, under More and in Settings. Getting ready for the iPhone app: a proper share sheet, a tap you can feel, a cooking timer that still goes off when the phone is locked, and reminders to shop and cook.'],
@@ -79,6 +81,14 @@ function load() {
 // Text is always shown through esc(), so this is the second lock on the door, not the only one.
 function isShop(x) { return [...P.SHOPS, ...P.NEW_SHOPS].includes(x); } // a shop that is hidden just now is still a real choice: shopTotals falls back while it is
 function cleanRolled(o) { return Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([id, v]) => /^[a-z0-9_]{1,90}$/i.test(id) && ['half', 'most'].includes(v)).slice(0, 60)); }
+// v107 settings: the kitchen, the allergens and what a meal is compared with. No kit saved = everything; an empty list is a real answer (no kit at all).
+function cleanMemory(st) {
+  if ('kit' in st) { if (Array.isArray(st.kit)) st.kit = M.KIT.filter((k) => st.kit.includes(k)); else delete st.kit; }
+  if ('allergens' in st) st.allergens = Array.isArray(st.allergens) ? Object.keys(M.ALLERGENS).filter((k) => st.allergens.includes(k)) : [];
+  if ('savedVs' in st && !['meal-deal', 'takeaway'].includes(st.savedVs)) delete st.savedVs;
+  if ('savedClubcard' in st) st.savedClubcard = st.savedClubcard === true;
+  if ('takeawayPrice' in st && !(typeof st.takeawayPrice === 'number' && st.takeawayPrice >= 1 && st.takeawayPrice <= 100)) delete st.takeawayPrice;
+}
 function cleanState(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
   const out = {}; for (const k of Object.keys(o)) if (!['__proto__', 'constructor', 'prototype'].includes(k)) out[k] = o[k];
@@ -89,8 +99,10 @@ function cleanState(o) {
   if ('customIngredients' in out) out.customIngredients = arr(out.customIngredients, 500).filter((i) => i && typeof i === 'object' && idOk(i.id)).map((i) => ({ ...i, name: str(i.name, 120) || 'Ingredient', unit: word(i.unit, 'g'), category: word(i.category, 'other'), store: word(i.store, 'cupboard'), protein: +i.protein || 0, packs: arr(i.packs, 30) }));
   if ('inbox' in out) out.inbox = arr(out.inbox, 200).filter((x) => x && typeof x === 'object' && /^https?:\/\//i.test(String(x.url || ''))).map((x) => ({ url: str(x.url, 600), note: str(x.note, 400), added: str(x.added, 10) }));
   if ('weeks' in out) { const w = {}; if (out.weeks && typeof out.weeks === 'object' && !Array.isArray(out.weeks)) for (const k of Object.keys(out.weeks)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && out.weeks[k] && typeof out.weeks[k] === 'object') { w[k] = out.weeks[k]; if ('shop' in w[k] && !isShop(w[k].shop)) delete w[k].shop; if ('rolled' in w[k]) w[k].rolled = cleanRolled(w[k].rolled); } out.weeks = w; }
-  if ('settings' in out) { const st = out.settings && typeof out.settings === 'object' && !Array.isArray(out.settings) ? { ...out.settings } : {}; delete st.__proto__; st.avoid = arr(st.avoid, 40).filter((x) => typeof x === 'string' && x.length <= 30); if ('avoidText' in st) st.avoidText = arr(st.avoidText, 40).map((x) => str(x, 40).toLowerCase()).filter(Boolean); if ('preferredShop' in st && !isShop(st.preferredShop)) delete st.preferredShop; out.settings = { ...baseState().settings, ...st }; }
+  if ('settings' in out) { const st = out.settings && typeof out.settings === 'object' && !Array.isArray(out.settings) ? { ...out.settings } : {}; delete st.__proto__; st.avoid = arr(st.avoid, 40).filter((x) => typeof x === 'string' && x.length <= 30); if ('avoidText' in st) st.avoidText = arr(st.avoidText, 40).map((x) => str(x, 40).toLowerCase()).filter(Boolean); if ('preferredShop' in st && !isShop(st.preferredShop)) delete st.preferredShop; cleanMemory(st); out.settings = { ...baseState().settings, ...st }; }
   if ('look' in out && typeof out.look !== 'string') delete out.look;
+  if ('streak' in out) { const k = out.streak || {}, n = (v) => Math.min(5000, Math.max(0, Math.floor(+v) || 0)); out.streak = { weeks: n(k.weeks), best: n(k.best), lastWeek: /^\d{4}-\d{2}-\d{2}$/.test(k.lastWeek) ? k.lastWeek : null }; }
+  if ('weightAsk' in out && !(typeof out.weightAsk === 'number' && out.weightAsk >= 30 && out.weightAsk <= 200)) delete out.weightAsk;
   if ('tab' in out && !['home', 'plan', 'shop', 'cook', 'more', 'recipes', 'pantry', 'settings'].includes(out.tab)) out.tab = 'home';
   if ('library' in out) out.library = arr(out.library, 2000).filter(idOk);
   return out;
@@ -420,7 +432,8 @@ async function boot() {
   { const m = savedMateCode(); if (m && !S.mate) S.mate = { ...m }; else if (S.mate?.code && !m) try { localStorage.setItem('fuel:mate', JSON.stringify({ code: S.mate.code, secret: S.mate.secret })); } catch {} }
   track('open'); if (isStandalone() && !isNative()) track('home');
   try {
-    const [i, r] = await Promise.all([fetch('data/ingredients.json').then((x) => x.json()), fetch('data/recipes.json').then((x) => x.json())]);
+    const [i, r, al] = await Promise.all([fetch('data/ingredients.json').then((x) => x.json()), fetch('data/recipes.json').then((x) => x.json()), fetch('data/allergens.json').then((x) => x.json()).catch(() => null)]);
+    DATA.allergens = al?.items || null; // did not load: the app still opens, and the allergen sheet says meals are not being filtered
     DATA.bundled = i.items; DATA.recipes = r.items; DATA.priceNote = i.checkedNote; layPrices(cachedRows());
   } catch (e) {
     document.getElementById('view').innerHTML = `<div class="bad-box">Couldn't load the recipe data. ${esc(e.message)}</div>`;
@@ -611,14 +624,32 @@ function homeMenu(w) {
   if (!items.length) return '';
   return `<div class="hmenu-h"><h2>On the menu</h2><span>Tap one to cook it</span></div><div class="hmenu">${items.map(([id, n]) => { const r = recById(id); return `<button class="hmeal" data-action="cook-open" data-id="${id}" aria-label="${esc(r.name)}: open on Cook">${photoImg(r)}<span class="mt-scrim"></span><b class="mt-cnt">×${n}</b><span class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${r.cookMinutes ? `${r.cookMinutes} min` : 'No cooking'}</span></span></button>`; }).join('')}</div>`;
 }
+// v107: what adds up over the weeks. Worked out from the check-ins every time, never trusted from a stored number.
+const streakNow = () => M.streakFor(S, S.thisMon);
+const savedNow = () => M.savedTotal(S.spendLog, S.checkins, M.benchmarkOf(S.settings));
+const weeksTxt = (n) => `${n} week${n === 1 ? '' : 's'}`;
+const benchTxt = () => { const b = P.gbp(M.benchmarkOf(S.settings) || 0); return S.settings.savedVs === 'takeaway' ? `a ${b} takeaway` : `a ${b} meal deal`; };
+function memoryChips(only = '') {
+  if (isLocked()) return ''; const k = streakNow(), v = savedNow().saved, out = []; // both come from the check-in, which is Premium in the iPhone app
+  if (k.weeks) out.push(`<button class="hchip" data-action="set-sheet" data-sheet="streak">${ic('flame', 15)}<span><b>${weeksTxt(k.weeks)}</b>${k.weeks > 1 ? ' in a row' : ' done'}</span></button>`);
+  if (v >= 1 && only !== 'streak') out.push(`<button class="hchip" data-action="set-sheet" data-sheet="saved">${ic('pound', 15)}<span><b>£${Math.floor(v)}</b> saved, estimated</span></button>`);
+  return out.length ? `<div class="hchips">${out.join('')}</div>` : '';
+}
+// A new week opens with what the last one left: the check-in's answers, then the cupboard basics that carried over. Gone once the shop is started.
+function rollCard(w) {
+  const fresh = S.activeWeek === S.thisMon ? todayIdx() <= 2 : !!(S.checkins || {})[S.thisMon]; if (!fresh || w.done || Object.values(w.ticks || {}).some(Boolean)) return '';
+  const list = M.carriedOver(w, S.weeks[addDays(S.activeWeek, -7)], (id) => !!ingById(id)?.staple).filter((x) => ingById(x.id)); if (!list.length) return '';
+  const words = list.slice(0, 5).map((x) => (x.amount === true ? `${plainName(x.id)} (plenty)` : `about ${P.about(x.amount, ingById(x.id).unit)} of ${plainName(x.id)}`)), more = list.length - words.length;
+  return `<div class="card rollcard"><span class="grow"><span class="lbl">From last week</span><span class="rolltxt">${esc(words.join(', ').replace(/^./, (c) => c.toUpperCase()))}${more ? ` and ${more} more` : ''}.</span><small>Already off your list.</small></span><button class="btn ghost small" data-action="go-tab" data-to="pantry" data-week="${S.activeWeek}">Edit</button></div>`;
+}
 function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
-  const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${fmtDate(S.activeWeek)} – ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
+  const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${/^Week of/.test(lab) ? 'to' : `${fmtDate(S.activeWeek)} –`} ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
   const next = homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
-  if (!planned) return `${head}${next}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
+  if (!planned) return `${head}${memoryChips()}${next}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen; const budget = st0.budget, target = st0.proteinTarget;
   const food = c ? c.weekly : 0; const pm = mealCost(food, st.filled); const over = food > budget + 0.004;
   const live = w.days.map((on, i) => on && !isPast(i)); const lowDays = st.perDay.map((p, i) => ({ p, i })).filter(({ p, i }) => live[i] && p < target);
@@ -645,7 +676,7 @@ function renderHome() {
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
   }
   const progress = isLocked() ? `<button class="card lockcard" data-action="paywall" data-why="progress"><span class="grow"><span class="lbl">${ic('scale', 15)}Your progress</span><span class="small muted">Weight trend and spending, week by week.</span></span>${lockMark()}</button>` : `${spend}${weight}`;
-  return `${head}${next}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
+  return `${head}${memoryChips()}${next}${rollCard(w)}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
 }
 // ----- More: everything that isn't a step. Recipes, Pantry and Settings are the same pages as before, reached from here. -----
 // v101: one kind of row everywhere a list of settings or links is shown. A group is a rounded panel; a row shows a label, its value and an arrow.
@@ -655,7 +686,7 @@ const gsw = (label, key, on, sub = '') => `<label class="gr"><span class="gr-l">
 const gl = (head, rows, foot = '') => `${head ? `<h2>${head}</h2>` : ''}<div class="gl">${rows}</div>${foot ? `<p class="gl-foot">${foot}</p>` : ''}`;
 function renderMore() {
   const due = checkinWeeks(); const done = (S.checkins || {})[S.thisMon];
-  return `<h1>More</h1>
+  return `<h1>More</h1>${memoryChips('streak')}
   ${gl('', gr('Recipes', `${REC().filter((r) => inLibrary(r.id)).length} in your list`, 'data-action="go-tab" data-to="recipes"', { icon: 'book' }) + gr('Pantry', 'What you have', 'data-action="go-tab" data-to="pantry"', { icon: 'tub' }) + gr('Settings', '', 'data-action="go-tab" data-to="settings"', { icon: 'cog' }))}
   ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, isLocked() ? lockMark() : 'Due', `data-action="checkin-start" data-week="${k}"${lockAttr('ahead')}`, { icon: 'check', cls: 'due' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', isLocked() ? lockMark() : done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"${lockAttr('ahead')}`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
   ${gl('About', gr('What is new', APP_VERSION, 'data-action="set-sheet" data-sheet="whatsnew"') + grLink('Help and contact', 'support.html') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
@@ -671,7 +702,14 @@ const AVOID = {
 function avoidedIds() { return new Set((S.settings.avoid || []).flatMap((k) => AVOID[k]?.ids || [])); }
 // Free-text avoids ("mushrooms", "prawn") match ingredient names and recipe names, loosely singular/plural.
 function avoidTerms() { return (S.settings.avoidText || []).map((t) => t.toLowerCase().replace(/s$/, '')).filter(Boolean); }
+// What the recipe is known to contain of the allergens you picked (data/allergens.json). Not in that file = unknown, so an empty answer never means safe.
+function flagged(r) { const mine = S.settings.allergens || []; if (!mine.length || !DATA.allergens) return []; return M.allergensIn(r, DATA.allergens, resolveFor(null)).filter((a) => mine.includes(a)); }
+const needs = (r) => M.needsText(M.missingKit(r, M.kitOf(S.settings))); // "Needs an oven", or nothing
+const canCook = (r) => !M.missingKit(r, M.kitOf(S.settings)).length;
+const canSuggest = (r) => !isAvoided(r) && canCook(r);
+const allergenWords = (list) => list.map((a) => M.ALLERGENS[a].toLowerCase()).join(', ');
 function isAvoided(r) {
+  if (flagged(r).length) return true;
   const av = avoidedIds(); if (av.size > 0 && r.ingredients.some((x) => av.has(x.id))) return true;
   const terms = avoidTerms(); if (!terms.length) return false;
   const names = [r.name, ...r.ingredients.map((x) => ingById(x.id)?.name || x.id)].join(' | ').toLowerCase();
@@ -681,7 +719,7 @@ function avoidTextChips(action) { return `<div class="chip-row" style="margin-to
 function addAvoidText(inputId) { const inp = document.getElementById(inputId); const v = (inp?.value || '').trim().toLowerCase().slice(0, 40); if (!v) return false; S.settings.avoidText ||= []; if (S.settings.avoidText.length >= 40) return false; if (!S.settings.avoidText.includes(v)) S.settings.avoidText.push(v); save(); return true; }
 function removeAvoidText(term) { S.settings.avoidText = (S.settings.avoidText || []).filter((t) => t !== term); save(); }
 function suggestions(n = 6) { const list = REC(), ing = ING(), raw = (RAW_C.byId ||= Object.fromEntries(RAW().map((r) => [r.id, r]))); // ranked on the recipe as written: protein per £ is the same at any portion size, but the rounded resized numbers are not, and the first Quick pick used to swap the chips under your thumb
-  return list.filter((r) => inLibrary(r.id) && !r.slots.includes('snack') && !isAvoided(r) && r.cookMinutes > 0).map((r) => { const o = raw[r.id] || r, c = P.costPerPortion(o, ing).cost; return { r, score: c ? P.proteinPerPortion(o, ing) / c : 0 }; }).sort((a, b) => b.score - a.score).slice(0, n).map((x) => x.r); }
+  return list.filter((r) => inLibrary(r.id) && !r.slots.includes('snack') && canSuggest(r) && r.cookMinutes > 0).map((r) => { const o = raw[r.id] || r, c = P.costPerPortion(o, ing).cost; return { r, score: c ? P.proteinPerPortion(o, ing) / c : 0 }; }).sort((a, b) => b.score - a.score).slice(0, n).map((x) => x.r); }
 const META = new Map();
 // A meal's protein, calories and cost at its size for this person (REC()): the same numbers on the picker tiles, the Recipes list, the week grid, Shop and Cook.
 function metaFor(r) { let m = META.get(r.id); if (!m) { const ing = ING(); m = { pp: P.proteinPerPortion(r, ing), kcal: P.kcalPerPortion(r, ing), c: P.costPerPortion(r, ing) }; META.set(r.id, m); } return m; }
@@ -790,9 +828,10 @@ function mealTile(r, w, free, colours) {
   const keeps = r.cookMinutes === 0 ? 'no cooking' : r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days` : 'cook fresh';
   const l2 = [c.cost ? P.gbp(c.cost) : '', r.cookMinutes ? `${r.cookMinutes} min` : '', keeps].filter(Boolean).join(' · ');
   const [inc, dec, add] = snack ? ['sinc', 'sdec', 'snack-add'] : ['inc', 'dec', 'pick-add'];
-  const ctl = n ? `<div class="mt-step"><button data-action="${dec}" data-id="${r.id}" aria-label="One fewer">−</button><span aria-label="${n} in your week"><b>×${n}</b></span><button data-action="${inc}" data-id="${r.id}" ${full ? 'disabled' : ''} aria-label="One more">+</button></div>`
+  const need = n ? '' : needs(r);
+  const ctl = need ? `<span class="mt-need">${need}</span>` : n ? `<div class="mt-step"><button data-action="${dec}" data-id="${r.id}" aria-label="One fewer">−</button><span aria-label="${n} in your week"><b>×${n}</b></span><button data-action="${inc}" data-id="${r.id}" ${full ? 'disabled' : ''} aria-label="One more">+</button></div>`
     : `<button class="mt-add" ${full ? 'disabled' : `data-action="${add}" data-id="${r.id}"`} aria-label="${full ? 'Your week is full' : `Add ${esc(r.name)}`}"><i>${full ? 'Full' : '+'}</i></button>`;
-  return `<div class="mtile ${n ? 'on' : ''} ${full && !n ? 'full' : ''}" data-row="${r.id}">${photoImg(r)}<span class="mt-scrim"></span><div class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${pp}g protein · ${kcal.toLocaleString()} kcal</span><span>${l2}</span></div>${ctl}</div>`;
+  return `<div class="mtile ${n ? 'on' : ''} ${full && !n ? 'full' : ''} ${need ? 'nokit' : ''}" data-row="${r.id}">${photoImg(r)}<span class="mt-scrim"></span><div class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${pp}g protein · ${kcal.toLocaleString()} kcal</span><span>${l2}</span></div>${ctl}</div>`;
 }
 // The 'use up' and 'Quick picks' cards under the search box. Their own function so refreshPlan() can keep them fresh (Quick picks goes once anything is ticked).
 // The "use up" card: things marked Use up in Pantry, plus anything whose optional use-by date is within 3 days (worked out now, nothing stored).
@@ -803,7 +842,7 @@ function useUpCard(w, top = false) {
   const marked = Object.keys(w.useUp || {}).filter((u) => !dueSoon.includes(u)); const upIds = [...dueSoon, ...marked]; const res = resolveFor(w);
   if (!upIds.length && !due.length) return '';
   const usesUp = (r) => upIds.filter((u) => r.ingredients.some((x) => x.id === u || res(x.id) === u || (ingById(x.id)?.choices || []).includes(u))); // res(): "use up chicken thighs" works when thighs stand in for breast
-  const upList = upIds.length ? REC().filter((r) => !r.slots.includes('snack') && !isAvoided(r)).map((r) => ({ r, u: usesUp(r) })).filter((x) => x.u.length).sort((a, b) => (top ? !!w.portions[b.r.id] - !!w.portions[a.r.id] : 0) || b.u.length - a.u.length || (metaFor(b.r).pp / (metaFor(b.r).c.cost || 1)) - (metaFor(a.r).pp / (metaFor(a.r).c.cost || 1))).slice(0, top ? 5 : 8) : []; // above the grid: short, and meals already in the week first so you can see it is covered
+  const upList = upIds.length ? REC().filter((r) => !r.slots.includes('snack') && canSuggest(r)).map((r) => ({ r, u: usesUp(r) })).filter((x) => x.u.length).sort((a, b) => (top ? !!w.portions[b.r.id] - !!w.portions[a.r.id] : 0) || b.u.length - a.u.length || (metaFor(b.r).pp / (metaFor(b.r).c.cost || 1)) - (metaFor(a.r).pp / (metaFor(a.r).c.cost || 1))).slice(0, top ? 5 : 8) : []; // above the grid: short, and meals already in the week first so you can see it is covered
   return `<div class="card" id="useup-card"><h3>${due.length ? 'Use these first' : `Use up what you've got`}</h3>${due.length ? useByInner('plan') : ''}${marked.length ? `<p class="small muted">You marked ${marked.map((u) => esc((ingById(u)?.name || u).toLowerCase())).join(', ')} to use up (Pantry).</p>` : ''}${upIds.length ? `<p class="small muted">${!upList.length ? 'None of your recipes use those yet.' : upList.some((x) => w.portions[x.r.id]) ? 'The ticked meals are already in your week. Tap another to add it.' : 'Tap a meal to add it to the week.'}</p>` : ''}${upList.length ? `<div class="chip-row">${upList.map(({ r, u }) => `<button class="chip ${w.portions[r.id] ? 'on' : ''}" data-action="quick-pick" data-id="${r.id}">${w.portions[r.id] ? '✓' : '+'} ${esc(shortName(r))} <span class="muted">· ${u.map((x) => esc((ingById(x)?.name || x).toLowerCase().split(' ')[0])).join(', ')}</span></button>`).join('')}</div>` : ''}</div>`;
 }
 function planSug(w) { return !planAdd && dueOnPlan().length ? '' : useUpCard(w); } // Quick picks went (21 Sep: "go straight to the meals"); use-up suggestions stay
@@ -820,10 +859,12 @@ function renderPlan() {
     const hidden = recipes.filter((r) => isMine(r) && isAvoided(r)).length;
     let tab = S.planFilter;
     if (!['breakfast', 'mains', 'snack'].includes(tab)) tab = Object.entries(w.portions).some(([id, n]) => n > 0 && recById(id)?.slots[0] === 'breakfast') ? 'mains' : 'breakfast';
-    const count = (k) => pool.filter((r) => slotOf(r) === k && isMine(r)).length;
     const inWeek = (r) => ((slotOf(r) === 'snack' ? w.snacks[r.id] : w.portions[r.id]) || 0) > 0;
-    const mine = pool.filter((r) => slotOf(r) === tab && isMine(r)).sort((x, y) => inWeek(y) - inWeek(x));
-    const extraAll = pool.filter((r) => slotOf(r) === tab && !isMine(r));
+    const fits = (r) => canCook(r) || inWeek(r); // a meal already in the week stays, whatever the kitchen
+    const count = (k) => pool.filter((r) => slotOf(r) === k && isMine(r) && fits(r)).length;
+    const ours = pool.filter((r) => slotOf(r) === tab && isMine(r)), few = ours.filter(canCook).length < M.FEW, noKit = ours.filter((r) => !fits(r)); // too few to choose from: show the rest greyed, saying what they need
+    const mine = [...ours.filter(fits).sort((x, y) => inWeek(y) - inWeek(x)), ...(few ? noKit : [])];
+    const extraAll = pool.filter((r) => slotOf(r) === tab && !isMine(r) && fits(r));
     const tag = S.ideaTag || ''; const extra = extraAll.filter((r) => !tag || tagsOf(r).has(tag));
     const tiles = (list) => `<div class="mtiles">${list.map((r) => mealTile(r, w, free, colours)).join('')}</div>`;
     const tabs = `<div class="pickseg" id="pick-tabs" role="tablist">${[['breakfast', 'Breakfast'], ['mains', 'Lunch & dinner'], ['snack', 'Snacks']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-action="plan-filter" data-filter="${k}">${l}<small>${count(k)}</small></button>`).join('')}</div>`;
@@ -838,7 +879,7 @@ function renderPlan() {
     const start = !everPlanned()
       ? `<div class="card starthero" id="pick-head"><h3>Plan your week</h3><p class="small muted" style="margin:2px 0 12px">Your targets: <b>${st0.proteinTarget}g protein</b> a day · <b>${(st0.kcalTarget || 0).toLocaleString()} kcal</b> · <b>£${st0.budget}</b> a week</p><button class="btn block autoplanbtn" data-action="autoplan">Plan my week for me</button><p class="small muted" style="margin:8px 0 0">One tap fills your week to those targets and prices it at every supermarket we check. Swap any meal after.</p></div><h2 class="orpick">Or pick the meals yourself</h2>`
       : Object.values(w.portions).some((n) => n > 0) ? '' : `<div class="card pickhead" id="pick-head"><button class="btn block autoplanbtn" data-action="autoplan">Plan my week for me</button><p class="small muted" style="margin:8px 0 0">One tap fills the week to your targets and budget. Or add meals yourself below.</p></div>`;
-    pick = `${start}${tabs}${note}${mine.length ? tiles(mine) : '<p class="small muted">None in your list yet: see More ideas.</p>'}${hidden ? `<p class="small muted" style="margin-top:10px">${hidden} hidden because of what you don't eat (Settings).</p>` : ''}${moreHtml}`;
+    pick = `${start}${tabs}${note}${mine.length ? tiles(mine) : '<p class="small muted">None in your list yet: see More ideas.</p>'}${hidden ? `<p class="small muted" style="margin-top:10px">${hidden} hidden because of what you don't eat (Settings).</p>` : ''}${noKit.length ? `<p class="small muted" style="margin-top:10px">${few ? 'The grey ones need' : `${noKit.length} hidden: ${noKit.length === 1 ? 'it needs' : 'they need'}`} something your kitchen does not have (Settings, My kitchen).</p>` : ''}${moreHtml}`;
   }
   return `${titleRow('Plan', 1, !everPlanned() ? 'Plan your week first. Shop and Cook come next.' : planAdd ? 'Add meals to your week.' : '')}${weekSwitch()}<div id="plan-top">${planTop(w)}</div>
   <div id="plan-sug">${planSug(w)}</div>
@@ -1109,7 +1150,6 @@ async function sendPrice(f) {
 }
 // Leftovers: what the packs at the chosen shop leave over once the week is cooked. Cupboard basics are meant to last, so they do not count.
 const leftovers = (T) => P.packLeftovers(T.chosen.lines.filter((l) => !T.isStock(l.id))).filter((l) => l.share >= P.LEFTOVER_SHARE);
-const canSuggest = (r) => !isAvoided(r);
 // Meals that finish what this week's packs leave over. They go in this week, or in next week when this one is full.
 function useUpRest(w, T) {
   const left = leftovers(T), later = S.activeWeek === S.thisMon && !weekLocked(S.nextMon) ? S.nextMon : null;
@@ -1129,13 +1169,13 @@ function autoPlan(seed = 1, opts = {}) {
   toast('Planning your week…', 4000);
   setTimeout(() => {
     const raw = RAW(), learn = learnFromMeals(S.meals); // what the Sunday check-ins taught us: skipped-twice mains are left out, eaten-every-time ones get a nudge
-    const pool = raw.filter((r) => !r.slots.includes('snack') && !isAvoided(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast') && (premium() || inLibrary(r.id))); // the free version plans from its own recipes
+    const pool = raw.filter((r) => !r.slots.includes('snack') && canSuggest(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast') && (premium() || inLibrary(r.id))); // the free version plans from its own recipes
     const args = { P, ING: ING(), core: new Set(raw.filter((r) => r.core).map((r) => r.id)), liked: learn.liked, days: liveDays(w), cookDay: w.cookDay, kcal: S.settings.kcalTarget, protein: S.settings.proteinTarget, budget: S.settings.budget,
       pantry: w.pantry || {}, resolve: resolveFor(w), choiceOf: (id) => { const it = ingById(id); return it?.choices?.length ? chosenFor(w, it) : null; }, seed, differentFrom: before };
     let r = planWeek({ ...args, pool: before ? pool : pool.filter((x) => inLibrary(x.id)) }); // "Try another week" draws on every recipe they eat, so it really is another week
     if (!r || !r.ok) { const r2 = planWeek({ ...args, pool, seed: seed + 100 }); if (r2 && (!r || (r2.ok && !r.ok) || (!r.ok && r2.overBudget + r2.shortProtein < r.overBudget + r.shortProtein))) r = r2; } // widen to every recipe they eat
     hideHint();
-    if (!r) { toast('Couldn’t build a week from what you eat. Tick meals yourself below.', 3500); return; }
+    if (!r) { toast('Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', 3500); return; }
     for (const id of Object.keys(r.portions)) if (S.library && !S.library.includes(id)) S.library.push(id);
     w.portions = { ...r.portions }; w.overflow = []; relayout(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
     const changed = [...(opts.changed || [])]; const nm = (id) => shortName(recById(id)).toLowerCase();
@@ -1239,7 +1279,7 @@ function saveIdeas(w) {
   for (const m of dear) {
     const slots = new Set(); w.grid.forEach((d, i) => { if (i >= from) for (const sl of P.SLOTS) if (d[sl] === m.r.id) slots.add(sl); });
     // a fair swap: not in the week already, cheaper a portion on paper, protein within 80%, allowed in every slot the old meal sits in. The paper price only shortlists (cheapest 12); the till decides.
-    const cands = pool.filter((c) => c.r.id !== m.r.id && !isAvoided(c.r) && !counts[c.r.id] && c.cost > 0 && c.cost < m.pp && c.protein >= m.protein * 0.8 && [...slots].every((sl) => c.r.slots.includes(sl))).sort((a, b) => a.cost - b.cost).slice(0, 12);
+    const cands = pool.filter((c) => c.r.id !== m.r.id && canSuggest(c.r) && !counts[c.r.id] && c.cost > 0 && c.cost < m.pp && c.protein >= m.protein * 0.8 && [...slots].every((sl) => c.r.slots.includes(sl))).sort((a, b) => a.cost - b.cost).slice(0, 12);
     const ideas = [];
     for (const c of cands) {
       const idea = { kind: 'swap', key: `swap:${m.r.id}:${c.r.id}`, from: m.r.id, to: c.r.id, title: `Swap ${m.r.short || m.r.name} for ${c.r.short || c.r.name}`, sub: `${m.n} portion${m.n > 1 ? 's' : ''} · ${c.protein}g protein each instead of ${m.protein}g` };
@@ -1490,10 +1530,17 @@ function checkinStep(n) {
     body = `<h3>How were the portions?</h3><p class="small muted">This sizes next week.</p>
       <div class="card"><div class="chip-row">${[['less', 'Too much'], ['same', 'Just right'], ['more', 'Not enough']].map(([k, l]) => `<button class="chip ${CI.portions === k ? 'on' : ''}" data-action="checkin-portions" data-p="${k}">${l}</button>`).join('')}</div><p class="small muted" style="margin:6px 0 0">"Not enough" adds about 10% to every portion next week, and the shop list follows. "Too much" takes 10% off.</p></div>
       <div class="card"><span class="lbl">Weight today · optional</span><input class="big" id="ci-weight" type="number" inputmode="decimal" step="0.1" min="30" max="200" placeholder="kg" value="${CI.weight}" style="margin-top:8px;width:100%;font-size:22px;text-align:center"><p class="small muted" style="margin:6px 0 0">${rule} A rule of thumb, not medical advice, and never changed without your say-so.</p></div>
-      <div class="card"><span class="lbl">Next week will</span><ul class="clean small" style="margin:6px 0 0">${checkinPreview().map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      ${checkinSaved()}<div class="card"><span class="lbl">Next week will</span><ul class="clean small" style="margin:6px 0 0">${checkinPreview().map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <button class="btn block" data-action="checkin-plan">${nextPlanned ? 'Done' : 'Plan next week'}</button><button class="btn ghost block" data-action="checkin-back" style="margin-top:8px">Back</button>`;
   }
   openSheet(`${dots}${body}`);
+}
+// The check-in's last page: this week and the running total against the meal the person compares with, and the run of weeks this one makes.
+function checkinSaved() {
+  const b = M.benchmarkOf(S.settings), k = CI.week, one = { planned: CI.planned, eaten: CI.eaten, till: CI.till != null && CI.till >= 0 ? CI.till : null }, log = { ...(S.spendLog || {}), [k]: { total: CI.listPrice } };
+  const wk = M.savedTotal(log, { [k]: one }, b), all = M.savedTotal(log, { ...(S.checkins || {}), [k]: one }, b), run = M.streakFor({ ...S, checkins: { ...(S.checkins || {}), [k]: one } }, S.thisMon).weeks;
+  if (!wk.weeks) return '';
+  return `<div class="card"><span class="lbl">Saved, estimated</span><div class="row" style="margin-top:6px"><div class="grow"><b class="mid">${P.gbp(wk.saved)}</b><span class="sub muted">this week</span></div><div class="grow"><b class="mid">${P.gbp(all.saved)}</b><span class="sub muted">so far</span></div>${run ? `<div class="grow"><b class="mid">${run}</b><span class="sub muted">${run === 1 ? 'week done' : 'in a row'}</span></div>` : ''}</div><p class="small muted" style="margin:6px 0 0">${wk.meals} meal${wk.meals === 1 ? '' : 's'} against ${benchTxt()} each time.</p></div>`;
 }
 function checkinReadInputs() { const t = document.getElementById('ci-till'); if (t) CI.till = t.value === '' ? null : +t.value; const wgt = document.getElementById('ci-weight'); if (wgt) CI.weight = wgt.value; }
 function checkinFinish() {
@@ -1505,6 +1552,7 @@ function checkinFinish() {
   const kg = +CI.weight; if (kg >= 30 && kg <= 200) { S.weights = (S.weights || []).filter((x) => x.date !== today); S.weights.push({ date: today, kg: Math.round(kg * 10) / 10 }); S.weights.sort((a, b) => a.date.localeCompare(b.date)); S.weights = S.weights.slice(-60); }
   if (CI.portions !== 'same') setTargets(Math.round((S.settings.kcalTarget * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget);
   S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null };
+  { const { due, ...k } = M.streakFor(S, S.thisMon); S.streak = k; } // so the best run outlives old check-ins
   track('checkin'); save();
 }
 // First-time tip cards, one per tab. Dismissed with "Got it" (S.tips[key]); "Show the tips again" in Settings clears them.
@@ -1540,7 +1588,7 @@ function tagsOf(r) {
   return t;
 }
 function recipeRow(r, action) {
-  return `<div class="recipe-row" data-action="open-recipe" data-id="${r.id}"><div class="grow"><div class="name">${esc(r.name)}</div><div class="meta">${mealMeta(r)}${S.customRecipes.some((c) => c.id === r.id) ? ' <span class="badge">yours</span>' : ''}${r.tweaked ? ' <span class="badge">edited</span>' : ''}</div></div>${action || '<span class="muted">›</span>'}</div>`;
+  return `<div class="recipe-row" data-action="open-recipe" data-id="${r.id}"><div class="grow"><div class="name">${esc(r.name)}</div><div class="meta">${mealMeta(r)}${S.customRecipes.some((c) => c.id === r.id) ? ' <span class="badge">yours</span>' : ''}${r.tweaked ? ' <span class="badge">edited</span>' : ''}${needs(r) ? ` <span class="badge warn">${needs(r)}</span>` : ''}${flagged(r).length ? ` <span class="badge warn">has ${allergenWords(flagged(r))}</span>` : ''}</div></div>${action || '<span class="muted">›</span>'}</div>`;
 }
 function renderRecipes() {
   const q = (S.search || '').toLowerCase();
@@ -1553,11 +1601,12 @@ function renderRecipes() {
     <button class="btn block" data-action="inbox-copy" style="margin-top:10px">Copy the list for Claude</button>
     <p class="small muted">Paste it into a Claude chat. The recipes get priced, added here and pushed to your phone.</p></div>` : '';
   const tag = S.ideaTag || '';
-  const ideas = all.filter((r) => !inLibrary(r.id) && !isAvoided(r) && (!tag || tagsOf(r).has(tag)) && (!q || r.name.toLowerCase().includes(q)));
-  const ideasCount = all.filter((r) => !inLibrary(r.id) && !isAvoided(r)).length;
+  const other = all.filter((r) => !inLibrary(r.id) && !isAvoided(r)), few = other.filter(canCook).length < M.FEW;
+  const ideas = other.filter((r) => (few || canCook(r)) && (!tag || tagsOf(r).has(tag)) && (!q || r.name.toLowerCase().includes(q)));
+  ideas.sort((a, b) => canCook(b) - canCook(a)); const ideasCount = other.filter(canCook).length;
   const ideasHtml = S.ideasOpen && !isLocked() ? `<div class="card" id="ideas"><h3>Meal ideas <span class="muted small">${ideasCount} not in your list</span></h3>
     <div class="chip-row"><button class="chip ${!tag ? 'on' : ''}" data-action="idea-tag" data-tag="">All</button>${TAGS.map(([k, l]) => `<button class="chip ${tag === k ? 'on' : ''}" data-action="idea-tag" data-tag="${k}">${l}</button>`).join('')}</div>
-    ${ideas.length ? ideas.map((r) => recipeRow(r, `<button class="btn small" data-action="lib-add" data-id="${r.id}">+ Add</button>`)).join('') : '<p class="muted">Nothing left to add here. Try another filter, or type one in.</p>'}</div>` : '';
+    ${ideas.length ? ideas.map((r) => recipeRow(r, !canCook(r) ? ' ' : `<button class="btn small" data-action="lib-add" data-id="${r.id}">+ Add</button>`)).join('') : '<p class="muted">Nothing left to add here. Try another filter, or type one in.</p>'}</div>` : '';
   return `<div class="navbar"><button class="navback" data-action="screen-back">${ic('left', 18)}Back</button></div><h1>Recipes</h1>${stepLine(0, 'Every meal you can pick from.')}
   <button class="btn block ${S.ideasOpen ? 'ghost' : ''}" data-action="ideas-toggle" style="margin-bottom:10px"${lockAttr('library')}>${S.ideasOpen && !isLocked() ? 'Hide meal ideas' : `✨ Find more meal ideas (${ideasCount})`}${lockMark()}</button>
   ${ideasHtml}
@@ -1936,12 +1985,12 @@ function renderSettings() {
   const log = Object.values(S.spendLog || {}); const avg = log.length ? log.reduce((t, v) => t + v.total, 0) / log.length : 0;
   return `<div class="navbar"><button class="navback" data-action="settings-back">${ic('left', 18)}Back</button></div><h1>Settings</h1>
   ${gl('', account)}
-  ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change these and the targets and portions follow.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
+  ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change your weight or goal and FU£L offers targets to match.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
   ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')), 'Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.')}
   ${gl('Look', gr('Colours', `<i class="lchip mini" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></i>${L.name}`, open('look')))}
-  ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
+  ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Allergens', (st.allergens || []).length > 2 ? `${st.allergens.length} chosen` : (st.allergens || []).map((a) => M.ALLERGENS[a]).join(', ') || 'None', open('allergens')) + gr('My kitchen', !st.kit ? 'Everything' : st.kit.length > 2 ? `${st.kit.length} of ${M.KIT.length}` : st.kit.map((k) => M.KIT_NAMES[k]).join(', ') || 'No cooking', open('kit')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
   ${gl('Weigh-ins', gr('Add a weigh-in', isLocked() ? lockMark() : wt ? `${wt.latest} kg · ${fmtDate(wt.points[wt.points.length - 1].date)}` : 'None yet', 'data-action="weigh-add"' + lockAttr('progress')) + (isLocked() ? gr('Suggest target changes', lockMark(), 'data-action="paywall" data-why="progress"') : gsw('Suggest target changes', 'adjustTargets', st.adjustTargets !== false, 'Offers +200 or −200 kcal from your weigh-ins. Never automatic.')))}
-  ${gl('Money', gr('Spending by week', isLocked() ? lockMark() : avg ? `${P.gbp(avg)} average` : 'Nothing logged yet', open('money') + lockAttr('progress')))}
+  ${gl('Money', gr('Spending by week', isLocked() ? lockMark() : avg ? `${P.gbp(avg)} average` : 'Nothing logged yet', open('money') + lockAttr('progress')) + gr('Saved, estimated', isLocked() ? lockMark() : savedNow().saved >= 1 ? `£${Math.floor(savedNow().saved)}` : 'After a check-in', open('saved') + lockAttr('progress')))}
   ${gl('App', (isStandalone() ? '' : gr('Put FU£L on your home screen', '', open('install'))) + (isNative() ? gsw('Shop and cook reminders', 'remind', !!st.remind, 'The evening before your cook day, and that morning.') : '') + (cloud.enabled ? gsw('Count my visits, anonymously', 'countSteps', st.countSteps !== false, 'Which steps people get stuck on. A random number for this phone, never your name, email or plan.') : '') + gr('Show the intro again', '', 'data-action="intro"', { plain: true }) + gr('Show the tips again', '', 'data-action="tips-again"', { plain: true }) + gr('Copy a backup', '', 'data-action="export"', { plain: true }) + gr('Paste a backup', '', 'data-action="import"', { plain: true }))}
   ${gl('About', gr('What is new', APP_VERSION, open('whatsnew')) + grLink('Help and contact', 'support.html') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
   ${gl('', `<button class="gr danger" data-action="reset"><span class="gr-l">Reset everything</span></button>`)}
@@ -1954,9 +2003,9 @@ function settingsSheet(kind) {
   const st = S.settings; const done = `<button class="btn block" data-action="close-sheet" style="margin-top:16px">Done</button>`;
   const opts = (key, list, cur) => `<div class="gl">${list.map(([k, l]) => `<button class="gr opt ${cur === k ? 'on' : ''}" data-action="set-pick" data-key="${key}" data-val="${k}"><span class="gr-l">${l}</span>${cur === k ? ic('check', 18) : ''}</button>`).join('')}</div>`;
   const num = (key, title, note, unit, val, attrs) => `<h3>${title}</h3><p class="small muted" style="margin:0 0 12px">${note}</p><form id="set-num" data-key="${key}"><div class="numfield"><input class="big" name="v" type="number" ${attrs} value="${val}" enterkeyhint="done" autocomplete="off" required><span>${unit}</span></div><button class="btn block" type="submit" style="margin-top:14px">Save</button></form>`;
-  if (kind === 'weight') return num('weight', 'Bodyweight', 'Your calorie and protein targets follow your weight.', 'kg', st.weight, 'inputmode="decimal" step="0.1" min="30" max="200"');
+  if (kind === 'weight') return num('weight', 'Bodyweight', 'We offer new calorie and protein targets to match.', 'kg', st.weight, 'inputmode="decimal" step="0.1" min="30" max="200"');
   if (kind === 'budget') return num('budget', 'Weekly food budget', 'What you want to spend on food in a week.', '£ a week', st.budget, 'inputmode="numeric" step="1" min="10" max="300"');
-  if (kind === 'goal') return `<h3>Your goal</h3><p class="small muted" style="margin:0 0 12px">Targets and portions follow it.</p>${opts('goal', Object.entries(GOAL_NAMES), st.goal)}`;
+  if (kind === 'goal') return `<h3>Your goal</h3><p class="small muted" style="margin:0 0 12px">We offer new targets to match.</p>${opts('goal', Object.entries(GOAL_NAMES), st.goal)}`;
   if (kind === 'milk') return `<h3>Milk</h3><p class="small muted" style="margin:0 0 12px">Every recipe and shop line switches.</p>${opts('milk', MILKS, st.milk || 'milk')}`;
   if (kind === 'targets') return `<h3>Daily targets</h3><p class="small muted" style="margin:0 0 14px">Protein sizes the meat, fish and eggs; calories size the rice, pasta and bread. Never more than 1.5× a recipe.</p>
     <label class="field">Calories <b data-val="kcalTarget">${(st.kcalTarget || 0).toLocaleString()}</b> kcal a day<input class="range" type="range" min="1200" max="4500" step="50" data-setting="kcalTarget" value="${st.kcalTarget || 2500}"></label>
@@ -1966,6 +2015,13 @@ function settingsSheet(kind) {
   if (kind === 'look') return `<h3>Colours</h3><p class="small muted" style="margin:0 0 12px">Tap one. It changes straight away.</p><div class="looks">${Object.entries(LOOKS).map(([k, L]) => `<button class="look ${lookKey() === k ? 'on' : ''}" data-action="look" data-look="${k}" aria-pressed="${lookKey() === k}"${k !== lookKey() && k !== DEFAULT_LOOK ? lockAttr('looks') : ''}><span class="lchip" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></span><b>${L.name}</b>${lookKey() === k ? ic('check', 16) : k !== DEFAULT_LOOK ? lockMark() : ''}</button>`).join('')}</div>${done}`;
   if (kind === 'avoid') return `<h3>Things you do not eat</h3><p class="small muted" style="margin:0 0 12px">Hidden from every list.</p><div class="chip-row">${Object.entries(AVOID).map(([k, v]) => `<button class="chip ${st.avoid.includes(k) ? 'on' : ''}" data-action="avoid" data-id="${k}">${v.label}</button>`).join('')}</div>
     <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${done}`;
+  if (kind === 'kit') { const kit = M.kitOf(st); return `<h3>My kitchen</h3><p class="small muted" style="margin:0 0 12px">Untick what you do not have. Meals that need it are left out of plans and ideas.</p><div class="gl">${M.KIT.map((k) => `<button class="gr opt ${kit.includes(k) ? 'on' : ''}" data-action="kit" data-id="${k}" aria-pressed="${kit.includes(k)}"><span class="gr-l">${M.KIT_NAMES[k]}</span>${kit.includes(k) ? ic('check', 18) : ''}</button>`).join('')}</div><p class="gl-foot">${RAW().filter((r) => !isAvoided(r) && canCook(r)).length} meals and snacks fit this kitchen.</p>${done}`; }
+  if (kind === 'allergens') { const on = st.allergens || []; const hit = [...new Set([S.thisMon, S.nextMon].flatMap((k) => [...Object.entries(S.weeks[k]?.portions || {}), ...Object.entries(S.weeks[k]?.snacks || {})].filter(([, n]) => n > 0).map(([rid]) => rid)))].map(recById).filter((r) => r && flagged(r).length);
+    return `<h3>Allergens</h3><p class="labelnote"><b>Always check labels.</b> We only know the obvious ones, brands differ, and many ingredients have not been checked. A meal we show may still contain an allergen.</p><p class="small muted" style="margin:0 0 4px">Meals we know contain these are left out of plans and ideas.</p>${DATA.allergens ? '' : '<div class="bad-box">The allergen list did not load, so nothing is being left out. Open the app again with a signal.</div>'}<div class="chip-row">${Object.entries(M.ALLERGENS).map(([k, l]) => `<button class="chip ${on.includes(k) ? 'on' : ''}" aria-pressed="${on.includes(k)}" data-action="allergen" data-id="${k}">${l}</button>`).join('')}</div>${hit.length ? `<p class="small" style="margin:10px 0 0">Already in your plan: ${hit.map((r) => `<b>${esc(shortName(r))}</b> (${allergenWords(flagged(r))})`).join(', ')}. Swap ${hit.length > 1 ? 'them' : 'it'} on Plan.</p>` : ''}${done}`; }
+  if (kind === 'streak') { const k = streakNow(); return `<h3>${k.weeks ? `${weeksTxt(k.weeks)}${k.weeks > 1 ? ' in a row' : ' done'}` : 'Weeks in a row'}</h3><p class="small muted" style="margin:0 0 12px">A week counts when you plan ${M.STREAK_MEALS} or more meals and do its Sunday check-in. Miss one and the count starts again. Your best stays.</p><div class="hrows"><div><span>Your best</span><b>${weeksTxt(k.best)}</b></div></div>${k.due ? '<p class="small">Last week still needs its check-in to keep this going.</p>' : ''}${done}`; }
+  if (kind === 'saved') { const v = savedNow(), vs = st.savedVs === 'takeaway' ? 'takeaway' : st.savedClubcard ? 'clubcard' : 'normal';
+    const row = (k, l, val) => `<button class="gr opt ${vs === k ? 'on' : ''}" data-action="saved-vs" data-v="${k}" aria-pressed="${vs === k}"><span class="gr-l">${l}</span><span class="gr-v">${val}</span>${vs === k ? ic('check', 18) : ''}</button>`;
+    return `<h3>Saved, estimated</h3>${v.weeks ? `<p class="lit savedlit"><b>${P.gbp(v.saved)}</b> less than ${benchTxt()} each time.</p><p class="small muted" style="margin:0 0 12px">${v.meals} meals eaten over ${weeksTxt(v.weeks)}, on ${P.gbp(v.spent)} of food.</p>` : '<p class="small muted" style="margin:0 0 12px">Starts after your first Sunday check-in.</p>'}<span class="lbl">Compare each meal with</span><div class="gl" style="margin-top:8px">${row('normal', 'A meal deal', P.gbp(M.MEAL_DEAL.normal))}${row('clubcard', 'A meal deal with Clubcard', P.gbp(M.MEAL_DEAL.clubcard))}${row('takeaway', 'A takeaway', st.takeawayPrice ? P.gbp(st.takeawayPrice) : 'Your price')}</div>${st.takeawayPrice ? '<button class="btn ghost small" data-action="takeaway-price" style="margin-top:10px">Change the takeaway price</button>' : ''}<p class="gl-foot">An estimate: meals you ate × that price, less what the food cost (your till total, or the list price). A week that cost more counts as £0. Tesco meal deal prices as reported by Which?. The takeaway price is your own figure.</p>${done}`; }
   if (kind === 'money') return `<h3>Spending by week</h3>${moneyCard()}${done}`;
   if (kind === 'install') return `${installCard(true)}${done}`;
   if (kind === 'mates') return `${matesHtml(false)}${done}`;
@@ -2024,13 +2080,27 @@ function setTargets(kcal, prot) {
   const mp = document.getElementById('macro-preview'); if (mp) mp.innerHTML = macroPreview(kcal, prot);
   return weekSizes(w, kcal, prot) !== before;
 }
-// Goal or bodyweight changed: the targets move with them, worked out the same way as the set-up questions. Sliders that were set by hand are never overwritten without asking.
+// New targets are always offered, never just applied: one tap takes them, and the sheet says so when they would replace targets set by hand.
+function offerTargets(t, why) {
+  const st = S.settings;
+  return new Promise((resolve) => {
+    let yes = false; const inner = document.getElementById('sheet-inner');
+    openSheet(`<h3>New targets?</h3><p class="small muted" style="margin:0 0 12px">${esc(why)}${t.byHand ? ' <b>You changed your targets yourself, and this replaces them.</b>' : ''}</p>
+      <div class="pair"><div class="pc onp"><small>Calories a day</small><b>${t.kcal.toLocaleString()}</b><span>now ${(st.kcalTarget || 0).toLocaleString()}</span></div><div class="pc"><small>Protein a day</small><b>${t.prot}g</b><span>now ${st.proteinTarget}g</span></div></div>
+      <p class="small muted" style="margin:0 0 14px">Portions and the shop list follow. A rule of thumb, not medical advice.</p><button class="btn block" data-dlg="1">Use the new targets</button><button class="btn ghost block" data-dlg="0" style="margin-top:8px">Keep mine</button>`, () => { inner.onclick = null; resolve(yes); });
+    inner.onclick = (e) => { const b = e.target.closest('[data-dlg]'); if (!b) return; yes = b.dataset.dlg === '1'; closeSheet(); };
+  });
+}
+function takeTargets(t) { const resized = setTargets(t.kcal, t.prot); toast(`Targets now ${t.kcal.toLocaleString()} kcal and ${t.prot}g protein a day.${resized ? ' Portions resized to match.' : ''}`, 3500); }
+// Goal or bodyweight changed in Settings.
 async function retarget(oldWeight, oldGoal) {
   const st = S.settings, t = P.retargetFor(st, oldWeight, oldGoal); if (!t) return;
-  const name = oldGoal !== st.goal ? `"${GOAL_NAMES[st.goal] || 'your goal'}"` : 'your new weight', nums = `${t.kcal.toLocaleString()} kcal and ${t.prot}g protein a day`;
-  if (t.byHand && !(await ask(`You set your own targets. Change them to ${nums} to fit ${name}?`, 'Update targets'))) return;
-  const resized = setTargets(t.kcal, t.prot);
-  toast(`Targets now ${nums}.${resized ? ' Portions resized to match.' : ''}`, 3500);
+  if (await offerTargets(t, oldGoal !== st.goal ? `To fit your goal: ${(GOAL_NAMES[st.goal] || '').toLowerCase()}.` : `Your weight went from ${oldWeight} kg to ${st.weight} kg.`)) takeTargets(t);
+}
+// A weigh-in (Home, Settings or the Sunday check-in) 1 kg or more from the weight the targets are based on. A no is remembered, so the same kilo is not asked about twice.
+async function offerWeighIn(t) {
+  if (await offerTargets(t, `You weighed ${t.weight} kg. Your targets were worked out at ${S.settings.weight} kg.`)) { S.settings.weight = t.weight; delete S.weightAsk; takeTargets(t); } else S.weightAsk = t.weight;
+  save(); render();
 }
 function showText(title, txt) { openSheet(`<h3>${esc(title)}</h3><textarea class="field" style="width:100%;min-height:140px" readonly>${esc(txt)}</textarea><button class="btn block" data-action="close-sheet" style="margin-top:10px">Done</button>`); }
 function askNumber(title, placeholder, unit = '') {
@@ -2298,7 +2368,7 @@ function onAction(e) {
   else if (a === 'whatsnew-seen') { S.seenVersion = APP_VERSION; save(); render(); }
   else if (a === 'adjust-yes') { const d = +el.dataset.kcal; setTargets(S.settings.kcalTarget + d, S.settings.proteinTarget); S.adjSnooze = addDays(todayISO(), 21); save(); render(); toast(`${S.settings.kcalTarget.toLocaleString()} kcal a day. Portions and the shop list resized.`, 3500); }
   else if (a === 'adjust-later') { S.adjSnooze = addDays(todayISO(), 7); save(); render(); }
-  else if (a === 'weigh-add') { askNumber('Weight today', '85.4', 'kg').then((v) => { const kg = parseFloat(String(v ?? '').replace(',', '.')); if (v === null) return; if (!(kg >= 30 && kg <= 200)) { toast('Between 30 and 200 kg'); return; } const t = todayISO(); S.weights = (S.weights || []).filter((x) => x.date !== t); S.weights.push({ date: t, kg: Math.round(kg * 10) / 10 }); S.weights.sort((x, y) => x.date.localeCompare(y.date)); S.weights = S.weights.slice(-60); save(); haptic('save'); render(); toast(`${kg} kg logged`); }); }
+  else if (a === 'weigh-add') { askNumber('Weight today', '85.4', 'kg').then((v) => { const kg = parseFloat(String(v ?? '').replace(',', '.')); if (v === null) return; if (!(kg >= 30 && kg <= 200)) { toast('Between 30 and 200 kg'); return; } const t = todayISO(); S.weights = (S.weights || []).filter((x) => x.date !== t); S.weights.push({ date: t, kg: Math.round(kg * 10) / 10 }); S.weights.sort((x, y) => x.date.localeCompare(y.date)); S.weights = S.weights.slice(-60); save(); haptic('save'); render(); const o = M.weighInOffer(S.settings, kg, S.weightAsk); if (o) offerWeighIn(o); else toast(`${kg} kg logged`); }); }
   else if (a === 'checkin-start') { const k = el.dataset.week || checkinWeeks()[0] || S.thisMon; checkinStart(k); }
   else if (a === 'checkin-eaten' && CI) { const p = CI.planned[id] || 0; CI.eaten[id] = Math.max(0, Math.min(p, (CI.eaten[id] || 0) + +el.dataset.d)); checkinStep(1); }
   else if (a === 'checkin-out' && CI) { CI.out = +el.dataset.n; checkinStep(1); }
@@ -2310,10 +2380,15 @@ function onAction(e) {
   else if (a === 'checkin-back' && CI) { checkinReadInputs(); checkinStep(Math.max(1, CI.step - 1)); }
   else if (a === 'checkin-plan' && CI) {
     checkinReadInputs(); const kg = +CI.weight; if (CI.weight !== '' && !(kg >= 30 && kg <= 200)) { toast('Weight between 30 and 200 kg, or leave it blank'); return; }
-    const changed = checkinPreview(); const target = checkinTarget(); checkinFinish(); closeSheet(); CI = null;
-    const nextPlanned = Object.values(S.weeks[target]?.portions || {}).some((k) => k > 0);
-    if (nextPlanned) { S.tab = 'home'; S.activeWeek = target; save(); render({ top: true }); toast('Checked in. Next week is already planned.'); }
-    else { S.activeWeek = target; S.tab = 'plan'; planAdd = null; save(); render({ top: true }); autoPlan(1, { changed }); }
+    const changed = checkinPreview(), target = checkinTarget(), size = { more: 1.1, less: 0.9 }[CI.portions] || 1; const offer = CI.weight === '' ? null : M.weighInOffer(S.settings, kg, S.weightAsk);
+    checkinFinish(); closeSheet(); CI = null;
+    const plan = () => {
+      const nextPlanned = Object.values(S.weeks[target]?.portions || {}).some((k) => k > 0);
+      if (nextPlanned) { S.tab = 'home'; S.activeWeek = target; save(); render({ top: true }); toast('Checked in. Next week is already planned.'); }
+      else { S.activeWeek = target; S.tab = 'plan'; planAdd = null; save(); render({ top: true }); autoPlan(1, { changed }); }
+    };
+    if (offer) offer.kcal = Math.round((offer.kcal * size) / 50) * 50; // "too much / not enough" still counts
+    if (offer && (offer.kcal !== S.settings.kcalTarget || offer.prot !== S.settings.proteinTarget)) offerWeighIn(offer).then(plan); else plan(); // asked before the plan, so next week is sized to the answer
   }
   else if (a === 'save-switch') applySave(el.dataset.key);
   else if (a === 'save-all') applySave(null);
@@ -2332,6 +2407,13 @@ function onAction(e) {
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('List copied. Paste it anywhere.'), () => askText('Copy this list', txt));
   }
   else if (a === 'avoid') { const i = S.settings.avoid.indexOf(id); if (i >= 0) S.settings.avoid.splice(i, 1); else S.settings.avoid.push(id); save(); if (!refreshSet()) render(); }
+  else if (a === 'kit') { const kit = new Set(M.kitOf(S.settings)); if (!kit.delete(id)) kit.add(id); if (kit.size === M.KIT.length) delete S.settings.kit; else S.settings.kit = M.KIT.filter((k) => kit.has(k)); save(); if (!refreshSet()) render(); }
+  else if (a === 'allergen') { const on = new Set(S.settings.allergens || []); if (!on.delete(id)) on.add(id); S.settings.allergens = Object.keys(M.ALLERGENS).filter((k) => on.has(k)); save(); if (!refreshSet()) render(); }
+  else if (a === 'saved-vs' || a === 'takeaway-price') {
+    const v = el.dataset.v || 'takeaway', use = () => { S.settings.savedVs = v === 'takeaway' ? 'takeaway' : 'meal-deal'; if (v !== 'takeaway') S.settings.savedClubcard = v === 'clubcard'; save(); };
+    if (v !== 'takeaway' || (S.settings.takeawayPrice && a === 'saved-vs')) { use(); refreshSet(); return; }
+    askNumber('What does a takeaway cost you?', '0.00', '£ each').then((x) => { if (x !== null) { const n = parseFloat(String(x).replace('£', '').replace(',', '.')); if (n >= 1 && n <= 100) { S.settings.takeawayPrice = P.round2(n); use(); } else toast('Between £1 and £100'); } openSet('saved'); });
+  }
   else if (a === 'settings') { if (S.tab !== 'settings') S.prevTab = S.tab; S.tab = 'settings'; save(); render({ top: true, anim: 'push' }); }
   else if (a === 'settings-back') { screenBack(); }
   else if (a === 'screen-back') { screenBack(); } // v91: Recipes and Pantry go back to where they were opened from (More, or the Shop fold)
@@ -2441,7 +2523,7 @@ function onAction(e) {
     const day = +el.dataset.day, slot = el.dataset.slot;
     const cur = w.grid[day][slot];
     const planned = Object.keys(w.portions).map(recById).filter(Boolean);
-    const others = REC().filter((r) => !w.portions[r.id] && !isAvoided(r));
+    const others = REC().filter((r) => !w.portions[r.id] && canSuggest(r));
     const opt = (r) => `<option value="${r.id}" ${cur === r.id ? 'selected' : ''}>${esc(r.name)}</option>`;
     const tubs = Object.entries(S.tubs).filter(([, n]) => n > 0);
     const tubOpts = tubs.map(([id, n]) => `<option value="tub:${id}" ${cur === 'tub:' + id ? 'selected' : ''}>${esc(recById(id)?.name || id)} · freezer tub (${n} left)</option>`).join('');

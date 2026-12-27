@@ -1564,3 +1564,12 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .leftrow { padding: 10px 0 0; } .leftrow > b { display: block; font-size: 15px; font-weight: 700; } .leftrow > b small { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); } .leftrow .chip-row { margin-top: 6px; }
 .pcmain b, .pcshop + .pc b { margin-top: 10px; }
 .gl-foot + .gl { margin-top: 18px; }
+
+/* ---------- v107: what adds up over the weeks, what is left, the kitchen ---------- */
+.hchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.hchip { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px 0 11px; border: 0; border-radius: 12px; background: var(--fill); color: var(--text); font: 500 13.5px/1.2 var(--display); cursor: pointer; } .hchip b { font-weight: 800; } .hchip .ico { color: var(--mark); flex: none; } .hchip:active { opacity: .7; } .hchip:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.rollcard { display: flex; align-items: center; gap: 12px; } .rollcard .lbl, .rolltxt, .rollcard small { display: block; } .rolltxt { margin-top: 5px; font-size: 15px; line-height: 1.4; font-weight: 600; } .rollcard small { margin-top: 3px; font-size: 12.5px; color: var(--muted); } .rollcard .btn { flex: none; min-height: 44px; }
+.mtile.nokit .mph { filter: grayscale(1); opacity: .4; } .mt-need { position: absolute; top: 8px; right: 8px; max-width: calc(100% - 16px); padding: 7px 10px; border-radius: 8px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12.5px; line-height: 1.2; font-weight: 700; }
+.labelnote { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--fill2); font-size: 14px; line-height: 1.45; }
+.savedlit { margin: 0 0 6px; }
+.sheet-inner .pair .pc:not(.onp) { background: var(--fill2); } .sheet-inner .pair .pc b { margin-top: 10px; }
