@@ -1050,7 +1050,7 @@ const cmClock = (ms) => { const sec = Math.max(0, Math.round(ms / 1000)); const 
 function cmRender() {
   const el = document.getElementById('cookmode'); const w = W(); const r = recById(CM.id); if (!el || !r) { cmClose(); return; }
   const steps = cmSteps(r, w); const k = Math.min(CM.step, steps.length - 1); const stp = steps[k]; const last = k === steps.length - 1;
-  const n = CM.n ||= weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id] || weekCounts(w, { live: true })[r.id] || 1; // kept until cook mode closes: midnight must not change the amounts half way through
+  const n = CM.n ||= (r.cookMinutes > 0 && weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id]) || 1; // a batch, or one portion of a meal made fresh, as its page says; kept until cook mode closes: midnight must not change the amounts half way through
   const low = stp.t.toLowerCase();
   const need = stp.box ? [] : P.scaleIngredients(r, n, ING()).filter((x) => { const kw = keywordFor({ name: x.name }); return kw && low.includes(kw); });
   const time = stp.box ? null : cmTime(stp.t); const run = CM.timer;
