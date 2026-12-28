@@ -45,7 +45,8 @@ function library() {
   })).catch(() => { libAsk = null; if (typeof window !== 'undefined') setTimeout(loadAgain, 20000); throw new Error(NO_ANSWER); });
 }
 function loadAgain() { if (cloud.status === 'error' && !cloud.client && !libAsk) initCloud(); }
-if (typeof window !== 'undefined') { window.addEventListener('online', loadAgain); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadAgain(); }); }
+if (typeof window !== 'undefined') window.addEventListener('online', loadAgain);
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadAgain(); });
 // Signing in, making an account and "Forgot password": waits for the library, gives up after 20 seconds, and says "no signal" in plain words.
 async function askAuth(go) {
   let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(NO_ANSWER)), 20000); });
