@@ -79,9 +79,11 @@ export function lockIn(x) {
     if (here() || S.tab === 'home' || S.tab === 'more') x.render();
   }
   async function older(btn) { if (busy || !feed.length) return; busy = true; btn.disabled = true; try { const f = await call('community_feed', { p_before: feed[feed.length - 1].created_at, p_limit: PAGE }), have = new Set(feed.map((p) => p.id)); feed.push(...(f?.posts || []).filter((p) => !have.has(p.id))); more = !!f?.more; } catch (e) { x.toast(e.message); } busy = false; draw(); }
+  /** an app left open over midnight still has yesterday's date from the server: ask again */
+  async function newDay() { if (today !== x.today()) today = (await call('community_me'))?.today || today; }
   /** tell the leaderboard this person's numbers, when they have changed */
   async function sync() {
-    if (!joined() || phase(today) !== 'on') return false; const s = challengeStats(S, x.streak()), key = JSON.stringify(s); if (key === sent) return false;
+    if (!joined()) return false; try { await newDay(); } catch { return false; } if (phase(today) !== 'on') return false; const s = challengeStats(S, x.streak()), key = JSON.stringify(s); if (key === sent) return false;
     try { const r = await call('challenge_update', { p_challenge: CHALLENGE.id, p_checkin_weeks: s.checkins, p_streak_weeks: s.streak, p_budget_weeks: s.budget }); if (r?.ok) sent = key; return !!r?.ok; } catch { return false; }
   }
 
@@ -211,6 +213,7 @@ export function lockIn(x) {
     fromAddress() { if (!wantsChallenge(location.search)) return; try { const u = new URL(location.href); u.searchParams.delete('challenge'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch {} signup(); },
     closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, signedIn: () => !!x.cloud.user,
     opened() { if (on === true && x.cloud.user) load(); else refresh(); },
+    back() { if (on !== true || today === x.today()) return; if (x.cloud.user) load(); else newDay().then(() => { if (['home', 'more'].includes(S.tab)) x.render(); }, () => {}); }, // on screen again
     async checkedIn() { if (on === true && (await sync())) { try { await loadBoard(); } catch {} if (S.tab === 'home' || here()) x.render(); } },
     submit(form, fd) {
       if (form.id === 'lk-post') send(form); else if (form.id === 'lk-report') sendReport(form, fd);
