@@ -378,7 +378,7 @@ function setupWeeks() {
   if (!S.weeks[thisMon]) { const w = blankWeek(); const t = (new Date().getDay() + 6) % 7; for (let i = 0; i < t; i++) w.days[i] = false; if (t > 0) w.cookDay = t; S.weeks[thisMon] = w; } // first open mid-week: the days already gone are off, and the cook is today (not the Sunday that has gone)
   if (!S.weeks[nextMon]) { S.weeks[nextMon] = blankWeek(); carryStaples(S.weeks[thisMon], S.weeks[nextMon]); }
   // First open late in the week (Fri/Sat): the week worth planning is the one that starts on Sunday.
-  if (!S.weeks[S.activeWeek]) S.activeWeek = !S.activeWeek && [0, 5, 6].includes(new Date().getDay()) ? nextMon : thisMon;
+  if (![thisMon, nextMon].includes(S.activeWeek)) S.activeWeek = !S.activeWeek && [0, 5, 6].includes(new Date().getDay()) ? nextMon : thisMon; // last week is kept, but never the week the app opens on
   S.thisMon = thisMon; S.nextMon = nextMon;
   // pantry used to be one global list; it now belongs to each week (a fresh week starts with nothing ticked)
   if (S.pantry) { const p = S.pantry; if (p.peppers_frozen !== undefined) { p.pepper = p.peppers_frozen; delete p.peppers_frozen; } S.weeks[thisMon].pantry = { ...(S.weeks[thisMon].pantry || {}), ...p }; delete S.pantry; }
@@ -492,11 +492,14 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { recheckAccess(false); rollWeeks(); syncOnFocus(); } });
   window.addEventListener('focus', () => recheckAccess(false));
   setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
+  setInterval(newMonday, 60000);
   if (isNative()) applyReminders(false);
   if ('serviceWorker' in navigator && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-// A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks) and whenever the app is brought back.
-function rollWeeks() { const before = S.thisMon; setupWeeks(); if (S.thisMon !== before) { if (!S.weeks[S.activeWeek]) S.activeWeek = S.thisMon; planAdd = null; save(); render({ top: true }); toast('New week: your plan has moved along.'); } }
+// A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks), whenever the app is brought back, and by itself if it is
+// left open over midnight. It waits for anyone cooking or with a sheet open: the meal in front of them must not become next week's.
+const newMonday = () => { if (S.thisMon !== mondayOf(new Date())) rollWeeks(); };
+function rollWeeks() { const before = S.thisMon; if (before !== mondayOf(new Date()) && (CM.id || !document.getElementById('sheet').hidden)) return; setupWeeks(); if (S.thisMon !== before) { planAdd = null; save(); render({ top: true }); toast('New week: your plan has moved along.'); } }
 // The iPhone app: tell the App Store who is signed in, fetch Apple's price, and check what this account has bought. Once per account.
 let iapFor = null;
 function iapSyncSoon() {
