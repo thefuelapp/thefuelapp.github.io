@@ -179,7 +179,7 @@ test('an account with nothing saved gets this phone’s plan, and “used today�
 // ---- what each phone changed is kept, piece by piece ----
 const eats = (st) => [...(st.settings.avoid || []), ...(st.settings.avoidText || []), ...(st.settings.allergens || [])].sort().join(), avoids = (o) => ({ ...plan().settings, ...o });
 const recipe = (id, o = {}) => ({ id, name: id, slots: ['dinner'], ingredients: [], method: [], ...o }), food = (id) => ({ id, name: id, unit: 'g', category: 'other', store: 'cupboard', protein: 0, packs: [] });
-const NEXT = '2027-01-04', edit = (p, f) => { f(p.S); p.app.save(); }, told = (p, re) => p.said.filter((t) => re.test(t)).length, CLASH = /^Both your devices changed the same part/;
+const NEXT = '2027-01-04', edit = (p, f) => { f(p.S); p.app.save(); }, told = (p, re) => p.said.filter((t) => re.test(t)).length, CLASH = /^Both your devices changed the same thing/;
 const which = (l) => (l || []).map((x) => x.id || x.date).sort().join();
 /** Both phones have synced; then `off` goes without signal, both change things (the first one given changes first), and the signal comes back. */
 async function apart(first, then, { data = plan(), offFirst = true } = {}) {
@@ -244,4 +244,15 @@ test('two phones: a food entered on each at the same time stays on both, and one
   b.S.settings.avoid = ['eggs']; b.app.save(); await wait(60000); a.S.settings.allergens = ['fish']; a.app.save(); await wait(5000); b.off = false; await b.back(); await wait(5000); await a.back(); await wait(5000);
   for (const st of [a.S, b.S, sv.row.data]) assert.equal(eats(st), 'eggs,fish');
   await wait(60000); a.S.settings.avoid = []; a.app.save(); await wait(5000); await b.back(); await wait(5000); await a.back(); await wait(5000); for (const st of [a.S, b.S, sv.row.data]) assert.equal(eats(st), 'fish', 'a food that was taken off came back');
+});
+test('a damaged copy, on the phone or in the account, takes nothing away from the good one', async () => {
+  const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); a.kill(); a.store.set('fuel:v1', JSON.stringify({ ...a.stored(), weeks: 'x', customRecipes: null })); b.tick('milk'); await wait(5000); await a.open(9000);
+  assert.deepEqual(sv.row.data.weeks[WEEK].portions, { chilli: 4 }); assert.deepEqual(a.S.weeks[WEEK].portions, { chilli: 4 }); assert.ok(a.has('milk')); assert.ok(!a.asks());
+  a.kill(); a.store.set('fuel:v1', JSON.stringify({ ...a.stored(), updatedAt: at(90), weeks: { [WEEK]: null } })); b.tick('rice'); await wait(5000); await a.open(9000); assert.deepEqual(sv.row.data.weeks[WEEK].portions, { chilli: 4 }, 'a damaged copy with a newer stamp'); assert.ok(a.has('rice'));
+  sv.row = { ...sv.row, data: { updatedAt: at(500) } }; await a.back(9000); assert.equal(a.S.settings.budget, 50); assert.deepEqual(a.S.weeks[WEEK].portions, { chilli: 4 });
+});
+test('a weigh-in that an older version left on one phone only goes up at the first open, and an upload that fails after two copies were joined loses nothing', async () => {
+  const kg = (d, n) => ({ date: d, kg: n }), sv = server(plan()), a = phone(sv, plan({ weights: [kg('2026-12-20', 84)] })), b = phone(sv, plan()); await a.open(9000); assert.equal(which(sv.row.data.weights), '2026-12-20'); await b.open();
+  a.off = true; edit(a, (S) => S.weights.push(kg('2026-12-29', 83))); edit(b, (S) => { S.settings.budget = 36; }); await wait(5000); sv.down = 500; a.off = false; a.signal(); await wait(4000); assert.equal(a.S.settings.budget, 36); a.kill(); sv.down = 0; edit(b, (S) => { S.settings.budget = 37; }); await wait(5000); await a.open(9000); await b.back(9000);
+  for (const st of [a.S, b.S, sv.row.data]) { assert.equal(which(st.weights), '2026-12-20,2026-12-29'); assert.equal(st.settings.budget, 37); }
 });

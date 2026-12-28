@@ -119,7 +119,7 @@ function pieces(st) {
 export const marksOf = (st) => Object.fromEntries(Object.entries(pieces(st)).map(([p, x]) => [p, x.mark]));
 function putPiece(st, { box, id, list }, v) {
   let to = st; box.forEach((k, i) => { to = to[k] ||= list && i === box.length - 1 ? [] : {}; });
-  if (box[0] === 'weeks') { const { ticks, done } = to[id] || v; v = { ...v, ticks: ticks || {} }; if (done) v.done = done; else delete v.done; }
+  if (box[0] === 'weeks') { const { ticks, done } = to[id] || v; v = { ...v, ticks: { ...ticks } }; if (done) v.done = done; else delete v.done; }
   if (!list) { if (v === undefined) delete to[id]; else to[id] = v; return; }
   const i = to.findIndex((x) => nameOf(x) === id); if (v === undefined) to.splice(i, 1); else if (i < 0) to.push(v); else to[i] = v;
 }
@@ -127,10 +127,10 @@ function putPiece(st, { box, id, list }, v) {
 // what one took away and the other changed is kept, and so is a planned week when the other copy's was never planned. mine: `win` is this phone's.
 // had.first: it is only known how this phone's copy stood at that moment, not what the account had. What has not been changed here since then is taken from the account if that is newer. Foods to leave out, and lists of separate things, are kept from both: nobody can tell added from taken away (`doubt`).
 export function joinInto(win, lose, had, mine, newer) {
-  const W = pieces(win), L = pieces(lose), lost = [], weeks = [], all = (k) => [...(win[k] || []), ...(lose[k] || [])], recipes = all('customRecipes'), foods = all('customIngredients'), own = new Set(recipes.map((r) => r.id)); let doubt = false, took = false;
+  const W = pieces(win), L = pieces(lose), lost = [], weeks = [], all = (k) => [...(win[k] || []), ...(lose[k] || [])], recipes = all('customRecipes'), foods = all('customIngredients'), own = new Set(recipes.map((r) => r.id)); let doubt = false, took = false, ahead = false;
   for (const p of new Set([...Object.keys(W), ...Object.keys(L)])) {
     const at = L[p] || W[p], w = W[p]?.mark || '', l = L[p]?.mark || '', [here, there] = mine ? [w, l] : [l, w], week = at.box[0] === 'weeks', idle = (m) => m[0] === '0', keep = LISTS.includes(at.box[0]) || (at.list && at.box[0] === 'settings') || (at.box[0] === 'library' && own.has(at.id));
-    if (w === l || (had.lists && !keep)) continue;
+    if (w === l || (had.lists && !keep)) continue; if (keep && !l) ahead = true;
     let b = had.marks[p] || '';
     if (had.first && here !== b) { if (!had.at) b = there; } // a new phone: what was changed here after signing in is the latest there is
     else if (had.first) { if ((keep && !(here && there)) || (week && idle(here) !== idle(there))) { b = ''; if (keep && had.at && (newer ? here : there)) doubt = true; } else b = newer ? here : there; }
@@ -142,7 +142,7 @@ export function joinInto(win, lose, had, mine, newer) {
   const back = (k, from, used) => { for (const x of from) if (used.has(x.id) && !(win[k] || []).some((y) => y.id === x.id)) { (win[k] ||= []).push(x); took = true; } }; // a recipe still planned, or a food still in a recipe, was not really taken away
   back('customRecipes', recipes, new Set(Object.values(win.weeks || {}).flatMap((w) => [...Object.keys(w.portions || {}), ...Object.keys(w.snacks || {})]))); back('customIngredients', foods, new Set((win.customRecipes || []).flatMap((r) => (r.ingredients || []).map((i) => i.id))));
   if (win.weights) win.weights = win.weights.sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60);
-  return { lost, weeks, doubt, took };
+  return { lost, weeks, doubt, took, ahead }; // ahead: the winner has separate things the other copy lacks
 }
 let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
 export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
@@ -152,6 +152,7 @@ export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fue
 function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
 const asNow = (st) => ({ ticks: ticksOf(st), marks: marksOf(st) });
 export function agree(at, st) { note({ uid: cloud.user?.id, at, ...asNow(st), sent: [] }); }
+export function owing() { note({ ...common, more: true }); } // this phone has changes to the plan, not only ticks, that the account has not got yet
 export const asItStands = (st, uid = st.owner, at = st.updatedAt || '') => ({ uid, at, ...asNow(st), sent: [], first: true }); // where nothing was noted: how this phone's own copy stands now
 // A phone that has never noted it (just updated from v110 or older): how its own copy stands now is the best guess. Stored at once, so that what is changed before the first good read still counts as a change after a restart. A phone that has been cleared has nothing in common with any account.
 export function firstNote(st) { try { if (!st.owner) for (const k of ['fuel:common', 'fuel:active']) localStorage.removeItem(k); else if (!localStorage.getItem('fuel:common')) note(asItStands(st)); } catch {} }
