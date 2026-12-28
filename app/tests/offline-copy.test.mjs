@@ -80,7 +80,7 @@ test('a new version whose signal goes after the page is open never gets old file
   const { p, now } = phoneOn(siteAt('v1')); await p.install(); now.site = siteAt('v2', { name: 'fuel-next' }); await p.ask('./', nav);
   now.site = () => { throw new TypeError('no signal'); }; assert.match(await (await p.ask('planner.js')).text(), /v2$/); await assert.rejects(p.ask('brand-new-file.js')); assert.equal(await openApp(p), 'v1');
 });
-test('a second window opening while the first is still loading does not mix versions in the first', async () => {
+test('a second window opening while the first is still loading does not mix versions in the first', { timeout: 5000 }, async () => {
   const { p, now } = phoneOn(siteAt('v1')); await p.install(); now.site = siteAt('v2', { name: 'fuel-next' });
   assert.match(await (await p.ask('./', nav)).text(), /v2$/); now.site = () => new Promise(() => {}); p.ask('./', nav); await new Promise((r) => setTimeout(r, 10)); // the second one has asked and has no answer yet
   assert.match(await (await p.ask('app.js')).text(), /v2$/);
