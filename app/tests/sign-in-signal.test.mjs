@@ -51,3 +51,12 @@ test('signal back, or the app brought back to the front: the account loads by it
 test('an iPhone that lost one of the files does not ask for it again until the app is reopened: the one-file version is used', async () => {
   lib = 'lost'; oneFile = true; await C.initCloud(); assert.equal(cloud.status, 'signed-out'); assert.equal(tags.length, 1); assert.match(tags[0], /^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[\d.]+\/dist\/umd\/supabase\.js$/); await WAYS['sign in']();
 });
+test('make an account: the answer was lost but the account was made, so the second try signs in to it', async () => {
+  await C.initCloud(); const made = new Map(); let line = 'lost'; const taken = { name: 'AuthApiError', message: 'User already registered', status: 422 }, wrong = { name: 'AuthApiError', message: 'Invalid login credentials', status: 400 };
+  const signedIn = { session: { user: { id: 'ann' } } }, reply = (data, error = null) => (line === 'lost' ? { data: { session: null }, error: lost } : { data: error ? { session: null } : data, error });
+  Object.assign(cloud.client.auth, { signUp: async ({ email, password }) => { if (made.has(email)) return reply(null, taken); made.set(email, password); return reply(signedIn); }, signInWithPassword: async ({ email, password }) => reply(signedIn, made.get(email) === password ? null : wrong) });
+  await assert.rejects(C.signUp('ann@example.com', 'password-1'), { message: PLAIN }); assert.equal(made.size, 1);
+  await assert.rejects(C.signUp('ann@example.com', 'password-1'), { message: PLAIN }, 'still no signal');
+  line = 'ok'; await C.signUp('ann@example.com', 'password-1');
+  await assert.rejects(C.signUp('ann@example.com', 'another-password'), { message: /already registered/ }, 'somebody else\'s email, or another password: told as before');
+});

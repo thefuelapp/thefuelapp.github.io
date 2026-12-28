@@ -83,7 +83,11 @@ export async function signIn(email, password) {
   await askAuth((auth) => auth.signInWithPassword({ email, password }));
 }
 export async function signUp(email, password) {
-  const data = await askAuth((auth) => auth.signUp({ email, password }));
+  const data = await askAuth((auth) => auth.signUp({ email, password })).catch(async (taken) => {
+    if (!/already registered|already exists/i.test(taken.message)) throw taken;
+    // It may be the account this form made a moment ago, with the answer lost on the way back. The right password signs in to it; any other is told as before.
+    return askAuth((auth) => auth.signInWithPassword({ email, password })).catch((e) => { throw e.message === NO_ANSWER ? e : taken; });
+  });
   if (!data.session) throw new Error('Account created but not signed in. Try signing in.');
 }
 export async function resetPassword(email) {
