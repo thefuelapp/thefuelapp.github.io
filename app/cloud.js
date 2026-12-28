@@ -212,7 +212,7 @@ export function pushStateSoon(getState) {
 }
 export async function pushState(state) {
   const who = cloud.user?.id; if (busy()) await Promise.race([sending, new Promise((ok) => setTimeout(ok, 30000))]);
-  if (!cloud.user || !cloud.client || cloud.user.id !== who) return; // signed out, or someone else signed in, while it waited
+  if (!cloud.user || !cloud.client || cloud.user.id !== who || !state.settings?.onboarded) return; // signed out, or someone else signed in, while it waited; or not set up yet: a blank phone never writes over the account
   if (!maySend() || (typeof navigator !== 'undefined' && navigator.onLine === false)) { unsent = true; return; } // not read yet, or no signal: it is saved on the phone and goes up later
   const uid = cloud.user.id, had = agreed(), at = state.updatedAt, ticks = ticksOf(state);
   if (had?.at && at === had.at) { unsent = false; return; } // the account has this one
