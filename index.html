@@ -1202,7 +1202,7 @@ html,body{overflow:hidden} *{animation:none!important;transition:none!important}
   function showing() { try { return first.contentDocument.querySelector('img.sharecard').complete; } catch (e) { return false; } }
   (function next() {
     var n = document.querySelector('.phone noscript'), t, f, style;
-    if ((!showing() && waits++ < 40) || (n ? !/<\/iframe>$/.test(n.textContent) : document.readyState === 'loading')) return setTimeout(next, 50); // not its turn, or not all here yet
+    if ((!showing() && waits++ < 40) || (document.readyState === 'loading' && !(n && /<\/iframe>$/.test(n.textContent)))) return setTimeout(next, 50); // not its turn, or not all here yet
     if (!n) return;
     try {
       t = document.createElement('template'); t.innerHTML = n.textContent; f = t.content.firstChild; style = first.srcdoc.match(/<style>[^]*?<\/style>/);

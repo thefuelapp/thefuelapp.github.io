@@ -27,7 +27,7 @@ test('the first phone is whole and the other eight have the same look to fall ba
 
 // A page just big enough for that script: `first` is the first phone, `rest` the text inside each <noscript>, `clock` the waits it asked for.
 function stage(first, rest, broken) {
-  const shown = [], clock = [], waiting = rest.map((textContent) => ({ textContent, set outerHTML(t) { shown.push(plain(t.match(/srcdoc="([^"]*)"/)[1])); waiting.splice(waiting.indexOf(this), 1); }, parentNode: { replaceChild: (f, n) => { shown.push(f.srcdoc); waiting.splice(waiting.indexOf(n), 1); } } }));
+  const shown = [], clock = [], waiting = rest.map((textContent) => ({ textContent, set outerHTML(t) { const m = t.match(/srcdoc="([^"]*)"/); if (m) shown.push(plain(m[1])); waiting.splice(waiting.indexOf(this), 1); }, parentNode: { replaceChild: (f, n) => { shown.push(f.srcdoc); waiting.splice(waiting.indexOf(n), 1); } } }));
   const document = { readyState: 'loading', querySelector: (q) => (q === 'iframe.scr' ? first : q === '.phone noscript' ? waiting[0] || null : null), createElement: () => (broken ? null : { content: {}, set innerHTML(t) { this.content.firstChild = { srcdoc: plain(t.match(/srcdoc="([^"]*)"/)[1]) }; } }) };
   vm.runInNewContext(bringIn, { document, setTimeout: (f, ms) => { clock.push(ms); stage.next = f; } });
   return { shown, waiting, document, clock, run: (n) => { while (n-- && stage.next) { const f = stage.next; stage.next = null; f(); } } };
@@ -42,6 +42,7 @@ test('they come in even if the first never shows, its <style> is gone, the scrip
   const bare = stage({ srcdoc: 'no style here', contentDocument: card(true) }, inside); bare.document.readyState = 'complete'; bare.run(99); assert.deepEqual(bare.shown, phones.slice(1));
   const broken = stage({ srcdoc: phones[0], contentDocument: card(true) }, inside, true); broken.document.readyState = 'complete'; broken.run(99); assert.deepEqual(broken.shown, phones.slice(1), 'an error in the script: the phones as they are, with their link');
   const half = stage({ srcdoc: phones[0], contentDocument: card(true) }, [inside[0].slice(0, 900)]); half.run(5); assert.equal(half.shown.length, 0); half.waiting[0].textContent = inside[0]; half.run(5); assert.equal(half.shown.length, 1);
+  const cut = stage({ srcdoc: phones[0], contentDocument: card(true) }, [inside[0], inside[1].slice(0, 900)]); cut.document.readyState = 'complete'; cut.run(99); assert.equal(cut.shown.length, 1); assert.ok(cut.clock.length < 5, 'line lost in the middle of a phone: it must stop asking');
 });
 
 // The page's own early script against app/growth.js, which has the last word: the same address on the same phone must give the same app links.
