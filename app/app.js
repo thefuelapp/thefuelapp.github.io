@@ -4,7 +4,7 @@ import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updateP
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
-import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, PRODUCTS } from './iap.js';
+import { iapWanted, iapReady, iapMock, iapSync, onStoreNews, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, PRODUCTS } from './iap.js';
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
 import * as M from './memory.js';
@@ -498,7 +498,14 @@ function rollWeeks() { const before = S.thisMon; setupWeeks(); if (S.thisMon !==
 let iapFor = null;
 function iapSyncSoon() {
   const k = cloud.user?.id || ''; if (k === iapFor) return; iapFor = k;
-  const was = premium(); iapSync().then(() => { if (premium() !== was || S.tab === 'settings') render(); else refreshTrialPill(); if (!document.getElementById('paywall').hidden) renderPaywall(); });
+  const was = premium(); iapSync().then(() => storeSaid(was));
+}
+// The App Store also speaks up by itself while the app is open: a purchase that was waiting is approved, a plan has renewed, a refund.
+onStoreNews((take) => { const was = premium(); take(); storeSaid(was); });
+function storeSaid(was) {
+  if (premium() !== was || S.tab === 'settings') render(); else refreshTrialPill();
+  if (document.getElementById('paywall').hidden || PW.busy) return; // a purchase still going through finishes by itself (iapDone)
+  if (!was && storePremium()) iapDone({ ok: true, sub: storePremium() }); else renderPaywall();
 }
 function iapDone(r, el, none) {
   if (el) el.disabled = false; PW.busy = false;
