@@ -74,7 +74,16 @@ async function loadEntitlement() {
   if (error) { const c = cachedPlan(uid); cloud.plan = c ? c.plan : null; cloud.planExpires = c ? c.expires || null : null; return; } // no signal, or the server is down: keep what this phone last knew
   cloud.plan = data && (!data.expires_at || new Date(data.expires_at) > new Date()) ? data.plan : null;
   cloud.planExpires = data?.expires_at || null; cloud.planSource = data?.source || ''; // 'stripe:…', 'iap:…', 'code:…': where to send someone who wants to cancel
-  cachePlan(cloud.plan ? { uid, plan: cloud.plan, expires: cloud.planExpires } : null);
+  cachePlan(cloud.plan ? { uid, plan: cloud.plan, expires: cloud.planExpires, source: cloud.planSource } : null);
+}
+
+// The date to show for a plan: the end of what has been paid for. The payment webhook gives a website subscription a few days more than that (GRACE_DAYS in
+// its lib.mjs), in case a renewal is late; that is for access, not something to promise. Null = no date to show: it never ends, or the renewal is due now.
+const GRACE_DAYS = 3;
+export function paidUntil({ planExpires, planSource }, now = Date.now()) {
+  if (!planExpires) return null;
+  const web = /^stripe:sub_/.test(planSource || cachedPlan()?.source || ''), d = new Date(Date.parse(planExpires) - (web ? GRACE_DAYS * 86400000 : 0));
+  return web && d <= now ? null : d;
 }
 
 // Which code and source this account came with (first one wins; supabase/growth.sql). Quietly does nothing if growth.sql isn't in yet.
