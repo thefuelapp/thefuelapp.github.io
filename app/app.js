@@ -95,7 +95,7 @@ function syncable() { const { tab, search, planSearch, planFilter, pantrySearch,
 const editsIn = ({ updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest }) => rest, edits = () => JSON.stringify(editsIn(syncable()));
 let lastEdits = edits();
 function saveHere(now = edits()) { lastEdits = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } // housekeeping the app does by itself: it does not make this phone's copy the newest one
-const stampAfter = (last) => { const now = new Date().toISOString(); return last >= now ? new Date(Date.parse(last) + 1).toISOString() : now; }; // later than the copy it was made on, even when this phone's clock is behind
+const stampAfter = (last) => { const now = new Date().toISOString(); return last >= now ? new Date(Date.parse(last) + 1 + Math.floor(Math.random() * 1000)).toISOString() : now; }; // later than the copy it was made on, even when this phone's clock is behind; and not the same as what another phone makes of it
 function save(tick = false) {
   const now = edits(), edited = now !== lastEdits;
   if (edited) { const last = S.updatedAt; S.updatedAt = stampAfter(last); S.planEdit = tick ? S.planEdit || last : S.updatedAt; if (cloud.enabled && !cloud.user && !signedInHere() && S.settings?.onboarded) S.signedOutEdits = 1; } // used on sign-in: this phone has its own plan, so ask before replacing it
@@ -480,21 +480,22 @@ const opened = { uid: S.owner, at: S.updatedAt || '', ticks: ticksOf(S), sent: [
 // (Ticks are left out: they count from both. The account hands the same fields back in another order; an empty field counts as no field, and a week with nothing in it as no week. Old weeks and use-by dates go by themselves.)
 const tidy = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(tidy) : Object.fromEntries(Object.keys(v).sort().map((k) => [k, tidy(v[k])]).filter(([, x]) => x != null && (typeof x !== 'object' || Object.keys(x).length))));
 const planIn = (st) => { const { weeks, mate, tab, useBy, ...rest } = editsIn(st), from = S.thisMon ? addDays(S.thisMon, -7) : ''; return JSON.stringify(tidy([rest, Object.keys(weeks || {}).sort().filter((m) => m >= from && Object.keys(weeks[m].portions || {}).length).map((m) => { const { ticks, done, ...w } = weeks[m]; return [m, w]; })])); };
-function unsure(theirs) { const had = agreed() || opened; return !!had.first && !!theirs && theirs.updatedAt !== had.at && planIn({ ...baseState(), ...cleanState(theirs) }) !== planIn(syncable()); }
+// The same goes for a phone and an account that have never agreed on anything.
+function unsure(theirs) { const had = agreed() || opened; return !!theirs && theirs.updatedAt !== had.at && (!!had.first || (!had.at && !had.sent.includes(theirs.updatedAt))) && planIn({ ...baseState(), ...cleanState(theirs) }) !== planIn(syncable()); }
 // The account has been read. If the other phone has been at it since they last agreed, the plan changed last stays, and ticks count from both.
 function settle(theirs, msg) {
   const had = agreed() || opened, news = had.first ? theirs.updatedAt > had.at : theirs.updatedAt !== had.at && !had.sent.includes(theirs.updatedAt);
   if ((S.updatedAt || '') < had.at) return applyRemote(theirs, msg); // this phone could not store the plan it last had
   if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
-  const any = (news || had.first) && addTicks(S.weeks, ticksOf(theirs), had); agree(theirs.updatedAt, ticksOf(theirs)); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); save(true); if (any) { shopDone(W()); render(); }
+  const any = (news || had.first) && addTicks(S.weeks, ticksOf(theirs), had); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); save(true); agree(theirs.updatedAt, ticksOf(theirs)); if (any) { shopDone(W()); render(); }
 }
 // Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code, the tips and news already read) stays.
 function applyRemote(data, msg, had) {
-  const rd = cleanState(JSON.parse(JSON.stringify(data))), here = ticksOf(S); agree(data.updatedAt, ticksOf(data)); // a copy: this phone's own ticks go onto it below, and must not count as the account's until they have gone up
+  const rd = cleanState(JSON.parse(JSON.stringify(data))), here = ticksOf(S); // a copy: this phone's own ticks go onto it below, and must not count as the account's until they have gone up
   const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
   const more = Object.keys(tidy(editsIn(syncable()))).some((k) => !(k in rd)); // something the account has never had, such as a first weigh-in: it goes up too
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
-  Object.assign(S, rd, keep); if (more) S.updatedAt = stampAfter(S.updatedAt); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); if (had && addTicks(S.weeks, here, had)) shopDone(W()); save(true); render(); if (msg) toast(msg);
+  Object.assign(S, rd, keep); if (more) S.updatedAt = stampAfter(S.updatedAt); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); if (had && addTicks(S.weeks, here, had)) shopDone(W()); save(true); agree(data.updatedAt, ticksOf(data)); render(); if (msg) toast(msg); // the plan first, then the note of what was agreed: closed in between, it is simply joined again
   if (S.settings.onboarded && introOpen()) closeIntro();
 }
 // Asked again after about 1, 2, 4 seconds and so on, up to 5 minutes, and at most about 30 seconds after a change; not all phones at the same moment. It starts over once an upload has got through.
@@ -531,13 +532,15 @@ async function syncOnSignIn() {
   if (ours && remote?.data && planned(S)) settle(remote.data, 'Synced from your account'); else if (useRemote) applyRemote(remote.data, 'Synced from your account', since); // with what was ticked here since this version was opened
   settled(uid, remote);
 }
-function settled(uid, remote) { agree(remote?.data?.updatedAt, ticksOf(remote?.data)); if (!remote) S.updatedAt ||= stampAfter(); save(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
+function settled(uid, remote) { if (!remote) S.updatedAt ||= stampAfter(); save(); if (remote || !agreed()?.at) agree(remote?.data?.updatedAt, ticksOf(remote?.data)); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
+// Before signing out: the last change goes up, also when the other phone was first and the account has to be read again.
+async function saveNow() { for (let i = 0; i < 3 && agreed()?.at !== S.updatedAt; i++) { if (!maySend()) await syncOnSignIn(); await pushState(syncable()); } }
 // Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most every three seconds,
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
 async function syncOnFocus() {
   if (!cloud.user || Date.now() - lastPull < 3000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
-  lastPull = Date.now(); syncTries = 0; noteActive(); if (!maySend()) return syncOnSignIn(); const uid = cloud.user.id;
+  lastPull = Date.now(); syncTries = 0; noteActive(); if (!maySend() || !agreed()?.at) return syncOnSignIn(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
   if (!document.getElementById('sheet').hidden) return;
   settle(remote.data, 'Updated from your other device'); pushStateSoon(syncable);
@@ -2244,7 +2247,7 @@ function onAction(e) {
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
   else if (a === 'signout') {
     askChoice('Sign out of this phone?', [{ value: 'keep', label: 'Sign out', sub: 'Your plan stays on this phone' }, { value: 'clear', label: 'Sign out and clear this phone', sub: 'For a shared or borrowed phone. Your plan stays in your account.', ghost: true }]).then(async (v) => {
-      if (!v) return; try { await pushState(syncable()); } catch {} await signOut();
+      if (!v) return; try { await saveNow(); } catch {} await signOut();
       if (v === 'clear') { try { localStorage.removeItem(KEY); } catch {} location.reload(); return; }
       gateScreen(); render();
     });

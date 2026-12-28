@@ -9,15 +9,16 @@ const store = new Map(); let full = false;
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (full) throw new Error('full'); store.set(k, String(v)); }, removeItem: (k) => store.delete(k) };
 const at = (min) => new Date(Date.UTC(2026, 11, 28, 9, min)).toISOString(), MON = '2026-12-28';
 const plan = (min, ...on) => ({ updatedAt: at(min), weeks: { [MON]: { ticks: Object.fromEntries(on.map((k) => [k, true])) } } });
-let C, n = 0, row, sent, fail, looks, never, hold;
+let C, n = 0, row, sent, fail, looks, never, hold, out; // out: the sign-in ran out and could not be renewed, so the library asks as nobody
 const answer = (ok) => { const e = fail.shift(); return e ? { data: null, error: { message: e.message || 'no' }, status: e.status } : ok(); };
-const client = { from: () => ({
-  select: () => { const q = { eq: () => q, abortSignal: () => q, maybeSingle: async () => answer(() => ({ data: structuredClone(row), error: null, status: 200 })) }; return q; },
+const client = { auth: { getSession: async () => ({ data: { session: out ? null : { user: { id: C.cloud.user?.id } } }, error: null }) }, from: () => ({
+  select: () => { const q = { eq: () => q, abortSignal: () => q, maybeSingle: async () => answer(() => ({ data: out ? null : structuredClone(row), error: null, status: 200 })) }; return q; },
+  insert: async (x) => answer(() => { if (row) return { error: { code: '23505', message: 'duplicate key' }, status: 409 }; row = structuredClone(x); sent.push(x.data.updatedAt); return { error: null, status: 201 }; }),
   upsert: async (x) => answer(() => { row = structuredClone(x); sent.push(x.data.updatedAt); return { error: null, status: 201 }; }),
-  update: (x) => { const is = {}, q = { eq: (k, v) => { is[k] = v; return q; }, select: async () => { await hold; return answer(() => { const hit = !never && row?.data.updatedAt === is['data->>updatedAt']; if (hit) { Object.assign(row, structuredClone(x)); sent.push(x.data.updatedAt); } return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; }); } }; return q; },
+  update: (x) => { const is = {}, q = { eq: (k, v) => { is[k] = v; return q; }, select: async () => { await hold; return answer(() => { const hit = !never && !out && row?.data.updatedAt === is['data->>updatedAt']; if (hit) { Object.assign(row, structuredClone(x)); sent.push(x.data.updatedAt); } return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; }); } }; return q; },
 }) };
 const settled = async () => { const r = await C.pullState(); C.agree(r.data.updatedAt, C.ticksOf(r.data)); C.startSending('me'); };
-beforeEach(async () => { store.clear(); full = never = false; hold = null; sent = []; fail = []; looks = 0; row = { user_id: 'me', data: plan(1, 'milk'), updated_at: at(1) }; C = await import(`../cloud.js?open${++n}`); Object.assign(C.cloud, { client, user: { id: 'me' } }); C.onUnsent(() => { looks++; }); });
+beforeEach(async () => { store.clear(); full = never = out = false; hold = null; sent = []; fail = []; looks = 0; row = { user_id: 'me', data: plan(1, 'milk'), updated_at: at(1) }; C = await import(`../cloud.js?open${++n}`); Object.assign(C.cloud, { client, user: { id: 'me' } }); C.onUnsent(() => { looks++; }); });
 afterEach(() => { C.cloud.user = null; });
 
 test('nothing goes up before the account has been read and settled, nor when nothing has changed', async () => {
@@ -51,11 +52,23 @@ test('an upload that failed is not sent again blind', async () => {
   await settled(); fail = [{ message: 'Failed to fetch', status: 0 }]; await C.pushState(plan(5)); assert.equal(looks, 1); await C.pushState(plan(6)); assert.deepEqual(sent, []);
   assert.deepEqual(C.agreed().sent, [at(5)], 'if that one arrived after all, it is known to be this phone\'s own');
 });
-test('broken on purpose: a server that refuses the condition gets the plan the old way', async () => {
-  await settled(); fail = [{ message: 'bad filter', status: 400 }]; await C.pushState(plan(5)); await C.pushState(plan(6)); assert.deepEqual(sent, [at(5), at(6)]); assert.equal(looks, 0);
+test('broken on purpose: a server that refuses the condition, or on which it never matches, gets the plan the old way once the account was read three times and had not changed', async () => {
+  for (const kind of ['refuses', 'never matches']) { row.data = plan(1, 'milk'); sent = []; looks = 0; for (let i = 1; i <= 3; i++) { await settled(); if (kind === 'refuses') fail = [{ message: 'bad filter', status: 400 }]; else never = true; await C.pushState(plan(5)); assert.deepEqual(sent, [], `${kind} ${i}`); assert.equal(looks, i); } await settled(); await C.pushState(plan(5)); assert.deepEqual(sent, [at(5)], kind); never = false; }
 });
-test('broken on purpose: a server on which the condition never matches is not asked for ever', async () => {
-  await settled(); never = true; await C.pushState(plan(5)); assert.deepEqual(sent, []); await settled(); await C.pushState(plan(5)); assert.deepEqual(sent, [at(5)]); assert.equal(looks, 1);
+test('one refusal that means nothing does not switch the condition off', async () => {
+  await settled(); fail = [{ message: 'no', status: 400 }]; await C.pushState(plan(5)); row.data = plan(6, 'eggs'); await settled(); row.data = plan(7, 'eggs', 'oats'); await C.pushState(plan(8)); assert.equal(row.data.updatedAt, at(7), 'the other phone saved in between: its change stays');
+});
+test('a sign-in that ran out and could not be renewed: an empty answer is not an empty account, and nothing is written', async () => {
+  await settled(); const had = C.agreed(); out = true; assert.equal(await C.pullState(), false); await C.pushState(plan(5)); assert.deepEqual(sent, []); assert.equal(looks, 1, 'it is asked again'); assert.equal(C.maySend(), false); assert.equal(C.agreed().at, had.at, 'what was agreed is not forgotten');
+  await C.noteActive(); assert.equal(store.get('fuel:active'), undefined, '"used today" is not ticked off either'); out = false; row.data = plan(3, 'milk', 'eggs'); assert.equal((await C.pullState()).data.updatedAt, at(3));
+});
+test('an empty answer that is wrong: the account is not written over, and the phone reads it again', async () => {
+  { const real = row; row = null; assert.equal(await C.pullState(), null); C.agree(undefined, {}); C.startSending('me'); row = real; await C.pushState(plan(9)); assert.equal(row.data.updatedAt, at(1), 'nor by a phone that knows of no version'); assert.equal(looks, 1); looks = 0; }
+  await settled(); const real = row; row = null; assert.equal(await C.pullState(), null); row = real; row.data = plan(3, 'milk', 'eggs'); C.startSending('me'); await C.pushState(plan(5)); assert.equal(row.data.updatedAt, at(3)); assert.equal(looks, 1); assert.equal(C.maySend(), false);
+  await settled(); await C.pushState(plan(6)); assert.deepEqual(sent, [at(6)], 'and then it goes on as always');
+});
+test('an account whose saved plan was removed gets it from the phone again', async () => {
+  await settled(); row = null; assert.equal(await C.pullState(), null); C.startSending('me'); await C.pushState(plan(1, 'milk')); assert.deepEqual(sent, [at(1)], 'also when nothing has changed'); await C.pushState(plan(5)); assert.deepEqual(sent, [at(1), at(5)]); assert.equal(looks, 0);
 });
 test('broken on purpose: a full phone still saves to the account', async () => {
   full = true; await settled(); await C.pushState(plan(5)); await C.pushState(plan(6)); assert.deepEqual(sent, [at(5), at(6)]);
@@ -105,6 +118,20 @@ test('asked on the first open: what was ticked here since is kept, whichever pla
     assert.equal(asked, 1); assert.equal(S.weeks[MON].ticks.eggs, true, pick); assert.equal(S.signedOutEdits, false); assert.equal(S.weeks[MON].portions.chilli === 7, pick === 'account'); assert.equal(!!S.weeks[MON].ticks.rice, pick === 'account');
   }
 });
+const signIn = (S, pick) => { const app = phone(S); app.asked = 0; app.opened.first = false; Object.assign(app, { startSending: C.startSending, pullState: C.pullState, pushStateSoon: () => {}, syncLater: () => {}, clearTimeout: () => {}, fmtDate: (d) => d, syncAgain: null, syncAt: 0, askChoice: async () => { app.asked++; return pick; } }); vm.runInContext(cut('async function syncOnSignIn(', '\n// Two phones on one account'), app); return app; };
+test('the account looked empty and was not: what was agreed is kept, and a plan the two never agreed on is asked about', async () => {
+  const S = { ...onPhone(5, 'milk'), planEdit: at(1), thisMon: MON }, app = signIn(S, 'account'); S.weeks[MON].portions = { chilli: 4 }; await settled(); const real = row; row = null; await app.syncOnSignIn(); assert.equal(C.agreed().at, at(1), 'still known'); assert.equal(C.maySend(), true);
+  row = { ...real, data: { ...plan(7, 'milk'), settings: {}, planEdit: at(6) } }; row.data.weeks[MON].portions = { chilli: 9 }; await C.pushState(S); await app.syncOnSignIn(); assert.equal(app.asked, 0); assert.equal(S.weeks[MON].portions.chilli, 9);
+  C.agree(undefined, {}); S.weeks[MON].portions = { chilli: 4 }; S.updatedAt = S.planEdit = at(50); row.data.updatedAt = at(40); await app.syncOnSignIn(); assert.equal(app.asked, 1, 'nothing was ever agreed: neither plan is replaced without asking'); assert.equal(S.weeks[MON].portions.chilli, 9);
+});
+test('signing out straight after a change: it is saved first, also when the other phone was just before', async () => {
+  const S = { ...onPhone(1, 'milk'), planEdit: at(1), thisMon: MON }, app = signIn(S); S.weeks[MON].portions = { chilli: 4 }; await settled(); row.data = { ...plan(3, 'milk', 'eggs'), settings: {}, planEdit: at(1) }; row.data.weeks[MON].portions = { chilli: 4 }; S.weeks[MON].ticks.rice = true; S.updatedAt = at(5);
+  Object.assign(app, { pushState: C.pushState, maySend: C.maySend }); vm.runInContext(cut('async function saveNow(', '\n'), app); await app.saveNow(); assert.deepEqual(row.data.weeks[MON].ticks, { milk: true, eggs: true, rice: true });
+  S.weeks[MON].ticks.tea = true; S.updatedAt = at(59); out = true; const tries = looks; await app.saveNow(); assert.ok(looks - tries <= 3, 'it does not keep trying'); assert.equal(row.data.weeks[MON].ticks.tea, undefined);
+});
+test('two phones that both count on from a time in the future never give their versions the same one', () => {
+  const ctx = vm.createContext({}); vm.runInContext(cut('const stampAfter', 'function save(').replace('const stampAfter', 'var stampAfter'), ctx); const far = '2099-01-01T00:00:00.000Z', got = new Set(Array.from({ length: 200 }, () => ctx.stampAfter(far))); assert.ok(got.size > 150, `${got.size} of 200 differ`); for (const x of got) assert.ok(x > far); assert.ok(ctx.stampAfter('') <= new Date().toISOString());
+});
 test('something the account has never had goes up after the other phone\'s plan has come in', async () => {
   const S = onPhone(1, 'milk'), app = phone(S); await settled(); S.weighIns = [{ kg: 80 }]; S.updatedAt = at(2); S.planEdit = at(1); row.data = { ...plan(3, 'milk'), settings: { onboarded: true } }; app.settle((await C.pullState()).data);
   assert.ok(S.updatedAt > at(3)); C.startSending('me'); await C.pushState(S); assert.deepEqual(row.data.weighIns, [{ kg: 80 }]);
@@ -125,7 +152,7 @@ test('an upload that waited its turn is dropped if the account has changed meanw
 });
 test('signing out forgets what was agreed; another person never gets it', async () => {
   await settled(); C.cloud.user = { id: 'you' }; assert.equal(C.agreed(), null); C.cloud.user = { id: 'me' }; assert.ok(C.agreed());
-  C.cloud.client = { ...client, auth: { signOut: async () => {} } }; await C.signOut(); C.cloud.user = { id: 'me' }; assert.equal(C.agreed(), null); assert.equal(store.get('fuel:common'), undefined);
+  C.cloud.client = { ...client, auth: { ...client.auth, signOut: async () => {} } }; await C.signOut(); C.cloud.user = { id: 'me' }; assert.equal(C.agreed(), null); assert.equal(store.get('fuel:common'), undefined);
 });
 test('the service worker never answers an account request from its store', async () => {
   const on = {}, kept = [], old = new Response('{"plan":"old"}'), self = { addEventListener: (k, fn) => { on[k] = fn; } }; let net;
