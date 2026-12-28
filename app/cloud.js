@@ -7,16 +7,22 @@ export const cloud = { enabled: !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_K
 // The last plan the server confirmed for this phone. A paid plan must still open with no signal (in a shop) or when the server cannot be
 // reached, so the answer is kept here and only cleared when the server says there is no plan, or on sign-out.
 const PLAN_KEY = 'fuel:plan';
-function cachedPlan(uid) {
-  try { const c = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); if (!c || !c.plan || (uid && c.uid !== uid)) return null; if (c.expires && new Date(c.expires) <= new Date()) return null; return c; } catch { return null; }
+function cachedPlan(uid = savedUid()) {
+  try { const c = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); if (!c || !c.plan || c.uid !== uid) return null; if (c.expires && new Date(c.expires) <= new Date()) return null; return c; } catch { return null; }
 }
 function cachePlan(c) { try { if (c) localStorage.setItem(PLAN_KEY, JSON.stringify(c)); else localStorage.removeItem(PLAN_KEY); } catch {} }
+// Who is signed in on this phone, from where the library keeps the sign-in. It deletes that on sign-out and when the server refuses it, and leaves it
+// when there was simply no answer. So "no session" while this is still there means no signal, not signed out.
+function savedUid() { try { return JSON.parse(localStorage.getItem(`sb-${new URL(CONFIG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`))?.user?.id || null; } catch { return null; } }
+// The server cannot be asked: the plan is the one this phone remembers for that person, up to its own end date. Whatever the server says later replaces it.
+function useSavedPlan() { const c = cachedPlan(); if (!savedUid()) cachePlan(null); cloud.plan = c ? c.plan : null; cloud.planExpires = c ? c.expires || null : null; }
 
 let onChange = () => {};
 export function onCloudChange(fn) { onChange = fn; }
 function set(patch) { Object.assign(cloud, patch); onChange(cloud); }
 
 export async function initCloud() {
+  if (cloud.enabled) setTimeout(() => { if (cloud.status === 'loading') { useSavedPlan(); set({}); } }, 3000); // a line that hangs: do not keep Premium shut while waiting for it
   if (!cloud.enabled) return;
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
@@ -30,7 +36,7 @@ export async function initCloud() {
 
 async function applySession(session) {
   cloud.user = session?.user || null;
-  if (cloud.user) await loadEntitlement(); else { cloud.plan = null; cloud.planExpires = null; }
+  if (cloud.user) await loadEntitlement(); else useSavedPlan();
   set({ status: cloud.user ? 'signed-in' : 'signed-out' });
 }
 
@@ -71,6 +77,7 @@ export async function deleteAccount() {
 async function loadEntitlement() {
   const uid = cloud.user.id;
   const { data, error } = await cloud.client.from('entitlements').select('plan, expires_at, source').eq('user_id', uid).maybeSingle();
+  if (cloud.user?.id !== uid) return; // signed out while it was asking
   if (error) { const c = cachedPlan(uid); cloud.plan = c ? c.plan : null; cloud.planExpires = c ? c.expires || null : null; return; } // no signal, or the server is down: keep what this phone last knew
   cloud.plan = data && (!data.expires_at || new Date(data.expires_at) > new Date()) ? data.plan : null;
   cloud.planExpires = data?.expires_at || null; cloud.planSource = data?.source || ''; // 'stripe:…', 'iap:…', 'code:…': where to send someone who wants to cancel
@@ -102,7 +109,7 @@ export async function claimMates(code, secret) {
 
 // Access = signed in with an active plan. With no cloud configured, the app is open (that's how it runs on a dev machine).
 export async function refreshAccess() { if (cloud.user) await loadEntitlement(); set({ status: cloud.user ? 'signed-in' : 'signed-out' }); }
-export function hasAccess() { return !cloud.enabled || !!cloud.plan; }
+export function hasAccess() { return !cloud.enabled || (!!cloud.plan && !(cloud.planExpires && new Date(cloud.planExpires) <= new Date())); }
 
 // ---- state sync: one JSON document per user, the newest edit wins (data.updatedAt) ----
 // Is someone signed in on this phone? True from the first moment, while cloud.user is only known once the library has loaded.
