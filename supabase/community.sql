@@ -29,6 +29,7 @@ create table if not exists public.community_posts (
   hidden boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table public.community_posts add column if not exists deleted boolean not null default false; -- its author deleted it while a report was open: gone for everyone, kept for the owner until they have looked
 create index if not exists community_posts_feed_idx on public.community_posts (created_at desc) where not hidden;
 create table if not exists public.community_likes (
   post_id bigint references public.community_posts(id) on delete cascade,
@@ -233,7 +234,8 @@ grant execute on function public.community_like(bigint, boolean) to authenticate
 create or replace function public.community_delete_post(p_post_id bigint) returns json language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then return community_no('signin'); end if;
-  delete from community_posts where id = p_post_id and user_id = auth.uid();
+  update community_posts set hidden = true, deleted = true where id = p_post_id and user_id = auth.uid() and exists (select 1 from community_reports where post_id = p_post_id and status = 'open');
+  if not found then delete from community_posts where id = p_post_id and user_id = auth.uid(); end if;
   return json_build_object('ok', found);
 end $$;
 revoke all on function public.community_delete_post(bigint) from public, anon;
@@ -337,9 +339,9 @@ begin
   return json_build_object('ok', true,
     'open', (select coalesce(json_agg(g order by g.oldest), '[]'::json) from (
       select r.post_id, r.reported_user as "user", min(r.created_at) as oldest, count(distinct r.reporter) as people, json_agg(json_build_object('reason', r.reason, 'note', r.note) order by r.created_at) as reasons,
-        max(p.display_name) as name, bool_or(p.banned) as banned, bool_or(case when r.post_id is null then p.hidden else c.hidden end) as hidden, max(c.kind) as kind, max(c.body) as body, max(c.plan_id) as plan_id, max(c.created_at) as posted
+        max(p.display_name) as name, bool_or(p.banned) as banned, bool_or(case when r.post_id is null then p.hidden else c.hidden end) as hidden, bool_or(c.deleted) as deleted, max(c.kind) as kind, max(c.body) as body, max(c.plan_id) as plan_id, max(c.created_at) as posted
       from community_reports r left join community_profiles p on p.user_id = r.reported_user left join community_posts c on c.id = r.post_id where r.status = 'open' group by r.post_id, r.reported_user limit 300) g),
-    'hidden', (select coalesce(json_agg(h), '[]'::json) from (select c.id as post_id, c.user_id as "user", p.display_name as name, c.kind, c.body, c.plan_id, c.created_at as posted from community_posts c left join community_profiles p on p.user_id = c.user_id where c.hidden order by c.created_at desc limit 100) h),
+    'hidden', (select coalesce(json_agg(h), '[]'::json) from (select c.id as post_id, c.user_id as "user", p.display_name as name, c.kind, c.body, c.plan_id, c.created_at as posted from community_posts c left join community_profiles p on p.user_id = c.user_id where c.hidden and not c.deleted order by c.created_at desc limit 100) h),
     'people', (select coalesce(json_agg(b), '[]'::json) from (select user_id as "user", display_name as name, banned, hidden from community_profiles where banned or hidden order by display_name limit 300) b));
 end $$;
 revoke all on function public.owner_reports() from public, anon;
@@ -357,6 +359,7 @@ begin
     update community_profiles set banned = p_action = 'ban_user', hidden = false where user_id = p_user; if not found then return json_build_object('ok', false, 'error', 'That account has gone.'); end if;
     update community_reports set status = case when p_action = 'ban_user' then 'actioned' else 'dismissed' end where reported_user = p_user and status = 'open' and (p_action = 'ban_user' or post_id is null);
   else return json_build_object('ok', false, 'error', 'Unknown action'); end if;
+  delete from community_posts c where c.deleted and not exists (select 1 from community_reports r where r.post_id = c.id and r.status = 'open');   -- looked at, so the author's delete is finished
   return json_build_object('ok', true);
 end $$;
 revoke all on function public.owner_moderate(text, bigint, uuid) from public, anon;
