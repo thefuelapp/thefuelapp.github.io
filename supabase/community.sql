@@ -82,7 +82,8 @@ insert into public.blocked_terms (term, anywhere) values
   ('fuk', false), ('fck', false), ('shit', false), ('shite', false), ('shitty', false), ('cunt', false), ('wank', false), ('twat', false), ('prick', false), ('bastard', false), ('bitch', false), ('bollock', false), ('arse', false), ('ass', false), ('piss', false), ('tosser', false), ('knobhead', false),
   ('cock', false), ('dick', false), ('cum', false), ('pussy', false), ('tit', false), ('titties', false), ('boob', false), ('penis', false), ('vagina', false), ('porn', false), ('porno', false), ('nude', false), ('dildo', false), ('milf', false), ('onlyfans', false), ('whore', false), ('slut', false), ('slag', false), ('hooker', false),
   ('rape', false), ('rapist', false), ('pedo', false), ('nonce', false), ('molest', false), ('incest', false), ('nazi', false), ('hitler', false), ('kkk', false), ('kys', false),
-  ('nigger', false), ('faggot', false), ('fag', false), ('dyke', false), ('tranny', false), ('poof', false), ('paki', false), ('chink', false), ('gook', false), ('spic', false), ('kike', false), ('wog', false), ('coon', false), ('raghead', false), ('gypo', false), ('pikey', false), ('golliwog', false), ('retard', false), ('retarded', false), ('spastic', false), ('spaz', false), ('mong', false)
+  ('nigger', false), ('faggot', false), ('fag', false), ('dyke', false), ('tranny', false), ('poof', false), ('paki', false), ('chink', false), ('gook', false), ('spic', false), ('kike', false), ('wog', false), ('coon', false), ('raghead', false), ('gypo', false), ('pikey', false), ('golliwog', false), ('retard', false), ('retarded', false), ('spastic', false), ('spaz', false), ('mong', false),
+  ('kill yourself', false), ('yid', false), ('towelhead', false), ('darkie', false), ('shemale', false), ('batty boy', false)
 on conflict (term) do update set anywhere = excluded.anywhere;
 
 -- True when the text can be shown to other people. Nothing at all is fine (a post does not need words).
@@ -99,12 +100,17 @@ begin
   if raw ~ '[a-z0-9._%+-]+\s?(@|\(at\)|\[at\])\s?[a-z0-9-]+\s?(\.|\(dot\)|\[dot\])\s?[a-z]{2,}' then return false; end if;
   if raw ~ '\d{7,}' or raw ~ '(\+|\m0)(\d[ ().-]*){9,}' then return false; end if;
   if raw ~ '([^\s])\1{6,}' then return false; end if;                                                                                   -- "aaaaaaaa", "!!!!!!!!"
+  -- food first: three dishes, and "prick the potatoes" as a cooking step. A whole number (455 kcal, £4.55) is only a number; one joined to a letter, or in a dotted row, still counts as letters, like a55
+  raw := regexp_replace(raw, '\m(spotted dick|cock[ -]a[ -]leekie|faggots (and|in|with) (mash|peas|gravy))\M', ' ', 'g');
+  raw := regexp_replace(raw, '(^|[.,:;!?"(]\s*|\m(then|and|to)\s+)prick(?= (the|each|your|them|it|all)\M[^.!?"]*\m(potato(es)?|sausages?|aubergines?|squash|pastry|skins?|with a (fork|skewer|knife))\M)', '\1', 'g');
+  raw := regexp_replace(raw, '(?<![a-z@$!][*._-]*|\d[*._]+)\m(\d\d+|\d+(,\d{3})+|\d+(,\d{3})*\.\d+)\M(?![*._-]*[a-z@$]|[*._]+\d)', ' ', 'g');
   -- words, read several ways: as typed, with f.u.c.k and f u c k closed up, with numbers as letters, with stretched letters shortened
   plain := regexp_replace(raw, '[^a-z0-9@$!]+', ' ', 'g');
   leet := translate(raw, '013457@$!', 'oieastasi');
-  foreach v in array array[plain, leet, regexp_replace(leet, '(\m[a-z])[^a-z0-9]+(?=[a-z]\M)', '\1', 'g'), regexp_replace(leet, '([a-z])\1{2,}', '\1', 'g'), regexp_replace(leet, '([a-z])\1+', '\1', 'g'), regexp_replace(leet, '([a-z])[*._-]+(?=[a-z])', '\1', 'g')] loop
+  foreach v in array array[plain, leet, regexp_replace(leet, '(\m[a-z])[^a-z0-9]+(?=[a-z]\M)', '\1', 'g'), regexp_replace(leet, '([a-z])\1{2,}', '\1', 'g'), regexp_replace(leet, '([a-z])\1+', '\1', 'g'), regexp_replace(leet, '([a-z])[*._-]+(?=[a-z])', '\1', 'g')]
+    || array(select regexp_replace(raw, '([a-z])\*(?=[a-z])', '\1' || vowel, 'g') from unnest(array['a', 'e', 'i', 'o', 'u']) vowel where raw ~ '[a-z]\*[a-z]') loop -- and a star read as each vowel, like sh*t
     v := regexp_replace(v, '[^a-z]+', ' ', 'g');
-    if exists (select 1 from blocked_terms b where case when b.anywhere then position(b.term in v) > 0 else v ~ ('\m' || b.term || '(s|es|ed|er|ers|ing|y)?\M') end) then return false; end if;
+    if exists (select 1 from blocked_terms b where case when b.anywhere then position(b.term in v) > 0 else v ~ ('\m' || b.term || case b.term when 'spic' then 's?' /* not spicy, spiced, spices */ else '(s|es|ed|er|ers|ing|y)?' end || '\M') end) then return false; end if;
   end loop;
   return true;
 end $$;
