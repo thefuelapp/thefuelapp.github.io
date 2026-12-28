@@ -246,13 +246,15 @@ export function joinInto(win, lose, had, mine, newer) {
   if (win.weights) win.weights = win.weights.sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60);
   return { lost, beat, weeks, doubt: doubt && !had.foods, took, ahead }; // lost: changes in `lose` that a newer one took the place of; beat: the same for changes in `win`. ahead: the winner has separate things the other copy lacks
 }
-let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
+let sendFor = null, asking = 0, common, noted = null; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
 export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
 export function startSending(uid) { sendFor = uid; }
 // What this phone and the account last had in common: that version's time, what each piece said and what was ticked in it. sent: the last uploads that got no answer, in case one did arrive. Kept over a restart.
-export function agreed(uid = cloud.user?.id) { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common?.marks && Array.isArray(common.sent) && common.uid === uid ? common : null; }
+export function agreed(uid = cloud.user?.id) { if (!common) { noted = null; freshNote(); } return common?.marks && Array.isArray(common.sent) && common.uid === uid ? common : null; }
+// FU£L can be open in two tabs, and both use the one note. noted: what this tab last read or wrote of it, so that a phone that has no room for it does not go back to an older one.
+export function freshNote() { try { const s = localStorage.getItem('fuel:common'); if (s !== noted) { common = JSON.parse(s); noted = s; } } catch {} }
 const word = () => Math.random().toString(36).slice(2, 10);
-function note(c) { common = { ...c, me: (c.uid === common?.uid && common?.me) || word() }; try { localStorage.setItem('fuel:common', JSON.stringify(common)); } catch {} } // me: this phone, a word that says nothing about it
+function note(c) { common = { ...c, me: (c.uid === common?.uid && common?.me) || word() }; try { const s = JSON.stringify(common); localStorage.setItem('fuel:common', s); noted = s; } catch {} } // me: this phone, a word that says nothing about it
 // The plan and this note are two writes, and the app can be closed in between, or there is room for only one of them. So both carry the same word (pair), and the note before it is kept until the plan is stored too (pairUp, stored). At the next start the note that goes with the plan on the phone is used.
 function renew(c) { const { was, ...old } = common || {}; note({ ...c, pair: word(), was: was || (old.marks ? old : undefined) }); }
 export const pairUp = () => { agreed(); return common?.pair; };
@@ -321,5 +323,5 @@ export async function noteActive() {
   try { if (localStorage.getItem('fuel:active') === day) return; const { error } = await cloud.client.from('user_state').update({ updated_at: new Date().toISOString() }).eq('user_id', cloud.user.id); if (!error) localStorage.setItem('fuel:active', day); } catch {}
 }
 // Back in signal: read what could not be read, send what could not be sent.
-if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === 'fuel:common') common = null; }); // another tab on this phone has been in touch with the account: its note is the newer one
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === 'fuel:common') freshNote(); }); // another tab on this phone has been in touch with the account: its note is the newer one
 if (typeof window !== 'undefined') window.addEventListener('online', () => { if (cloud.user && (unsent || !maySend())) { cloud.tries = 0; sendFor = null; lookAgain(0); } });
