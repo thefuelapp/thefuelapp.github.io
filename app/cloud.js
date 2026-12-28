@@ -120,6 +120,7 @@ export function addTicks(onto, from, had) { let any = false; for (const [m, tick
 export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common?.uid === cloud.user?.id ? common : null; }
 function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
 export function agree(at, ticks) { note({ uid: cloud.user?.id, at, ticks, sent: [] }); }
+export function firstNote(c) { try { if (c.uid && !localStorage.getItem('fuel:common')) note(c); } catch {} } // the first time this version runs: stored at once, so that what changes before the account can be read still counts as a change after a restart
 export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
 export function startSending(uid) { sendFor = uid; }
 // The account's copy; null = nothing saved there; false = it could not be read, which is not the same.
@@ -139,8 +140,8 @@ export function pushStateSoon(getState) {
   pushTimer = setTimeout(() => (asking || busy() ? pushStateSoon(getState) : pushState(getState())), 1500); // while the account is being asked, or an upload is on its way, the next one waits: it then carries everything changed since
 }
 export async function pushState(state) {
-  if (busy()) await Promise.race([sending, new Promise((ok) => setTimeout(ok, 30000))]);
-  if (!cloud.user || !cloud.client) return;
+  const who = cloud.user?.id; if (busy()) await Promise.race([sending, new Promise((ok) => setTimeout(ok, 30000))]);
+  if (!cloud.user || cloud.user.id !== who || !cloud.client) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { unsent = true; return; } // no signal: it is saved on the phone and goes up when the signal is back
   const uid = cloud.user.id;
   if (!maySend()) { unsent = true; return; }

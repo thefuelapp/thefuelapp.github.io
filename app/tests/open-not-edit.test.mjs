@@ -65,6 +65,31 @@ test('ticks count from both phones, unticking too, and only what changed since t
   assert.equal(C.addTicks(mine, theirs, had), true); assert.deepEqual(mine[MON].ticks, { milk: true, eggs: false, rice: true, oats: true });
   assert.equal(C.addTicks(mine, theirs, had), false, 'nothing left to add');
 });
+// The real settle(), applyRemote() and cleanState() out of app.js, with the screens left out.
+const SRC = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8'), cut = (from, to) => { const i = SRC.indexOf(from), j = SRC.indexOf(to, i); assert.ok(i > 0 && j > i, from); return SRC.slice(i, j); };
+const phone = (S) => { const no = () => {}, ctx = vm.createContext({ S, cloud: C.cloud, agreed: C.agreed, agree: C.agree, ticksOf: C.ticksOf, addTicks: C.addTicks, opened: { at: S.updatedAt, ticks: C.ticksOf(S), sent: [] }, baseState: () => ({ settings: {} }), W: () => S.weeks[MON], save: () => { const now = JSON.stringify(S.weeks); if (now !== ctx.last) S.updatedAt = ctx.stampAfter(S.updatedAt); ctx.last = now; }, introOpen: () => false, bustCaches: no, setupWeeks: () => { ctx.last = JSON.stringify(S.weeks); }, hideUndo: no, applyTheme: no, shopDone: no, render: no, toast: no, closeIntro: no, planAdd: null });
+  vm.runInContext(cut('function cleanState(', 'function syncable(') + cut('const stampAfter', 'function save(').replace('const stampAfter', 'var stampAfter') + cut('function settle(', 'function syncLater('), ctx); return ctx; };
+const onPhone = (min, ...on) => ({ ...plan(min, ...on), settings: { onboarded: true }, owner: 'me' });
+test('ticks made with no signal stay this phone\'s own until they have gone up, however often the other phone saves first', async () => {
+  const S = onPhone(1, 'milk'), app = phone(S); await settled(); S.weeks[MON].ticks.rice = true; S.updatedAt = at(2); S.planEdit = at(1);
+  for (const [min, ...on] of [[3, 'milk', 'eggs'], [4, 'milk', 'eggs', 'oats'], [5, 'milk', 'eggs', 'oats', 'tea']]) {
+    row.data = plan(min, ...on); const read = await C.pullState(); app.settle(read.data); assert.deepEqual(read.data, plan(min, ...on), 'the account\'s copy is left as it was read');
+    assert.deepEqual(C.agreed().ticks[MON], Object.fromEntries(on.map((k) => [k, true])), 'only what the account really has is agreed'); assert.deepEqual({ ...S.weeks[MON].ticks }, { ...Object.fromEntries(on.map((k) => [k, true])), rice: true }); assert.ok(S.updatedAt > at(min), 'and it still has to go up');
+  }
+  C.startSending('me'); await C.pushState(S); assert.deepEqual(row.data.weeks[MON].ticks, { milk: true, eggs: true, oats: true, tea: true, rice: true });
+});
+test('just updated and no signal: ticks made before the first good read are still this phone\'s own after a restart', async () => {
+  const S = onPhone(1, 'milk'); C.firstNote({ uid: 'me', at: S.updatedAt, ticks: C.ticksOf(S), sent: [], first: true }); S.weeks[MON].ticks.rice = true; S.updatedAt = at(2); S.planEdit = at(1);
+  C = await import(`../cloud.js?open${++n}`); Object.assign(C.cloud, { client, user: { id: 'me' } }); C.firstNote({ uid: 'me', at: S.updatedAt, ticks: C.ticksOf(S), sent: [], first: true }); const app = phone(S); // closed and opened again
+  row.data = plan(3, 'milk', 'eggs'); app.settle((await C.pullState()).data); assert.deepEqual({ ...S.weeks[MON].ticks }, { milk: true, eggs: true, rice: true }); C.startSending('me'); await C.pushState(S); assert.equal(row.data.weeks[MON].ticks.rice, true);
+});
+test('a phone that could not store its last plan takes the account\'s, and does not put the older one back', async () => {
+  const S = onPhone(1, 'milk'), app = phone(S); C.agree(at(3), { [MON]: { milk: true, eggs: true } }); row.data = plan(3, 'milk', 'eggs');
+  app.settle((await C.pullState()).data); assert.deepEqual({ ...S.weeks[MON].ticks }, { milk: true, eggs: true }); C.startSending('me'); await C.pushState(S); assert.deepEqual(sent, []);
+});
+test('an upload that waited its turn is dropped if the account has changed meanwhile', async () => {
+  await settled(); let go; hold = new Promise((ok) => { go = ok; }); const first = C.pushState(plan(5)), second = C.pushState(plan(6)); C.cloud.user = { id: 'you' }; C.startSending('you'); go(); await Promise.all([first, second]); assert.deepEqual(sent, [at(5)]);
+});
 test('signing out forgets what was agreed; another person never gets it', async () => {
   await settled(); C.cloud.user = { id: 'you' }; assert.equal(C.agreed(), null); C.cloud.user = { id: 'me' }; assert.ok(C.agreed());
   C.cloud.client = { ...client, auth: { signOut: async () => {} } }; await C.signOut(); C.cloud.user = { id: 'me' }; assert.equal(C.agreed(), null); assert.equal(store.get('fuel:common'), undefined);
