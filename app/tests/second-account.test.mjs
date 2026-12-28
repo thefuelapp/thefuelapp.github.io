@@ -6,7 +6,7 @@ async function phone(state = PLAN, rows = {}) {
   const C = await import(`../cloud.js?phone${++n}`), app = await openApp({ at: '2026-12-30T12:00', state, swap: { ...C, initCloud: async () => {} } }); C.cloud.enabled = true;
   const client = (uid) => ({ rpc: async () => ({ data: null, error: { message: 'not here' } }), from: () => ({
     select: () => { const q = { eq: () => q, abortSignal: () => q, maybeSingle: async () => ({ data: rows[uid] ? structuredClone(rows[uid]) : null, error: null, status: 200 }) }; return q; },
-    upsert: async (x) => { rows[uid] = structuredClone(x); return { error: null, status: 201 }; },
+    insert: async (x) => { if (rows[uid]) return { error: { code: '23505' }, status: 409 }; rows[uid] = structuredClone(x); return { error: null, status: 201 }; },
     update: (x) => { const is = {}, q = { eq: (k, v) => { is[k] = v; return q; }, select: () => q, then: (ok, no) => { const hit = rows[uid]?.data.updatedAt === is['data->>updatedAt']; if (hit && x.data) rows[uid] = structuredClone({ ...rows[uid], ...x }); return Promise.resolve({ data: hit ? [{ user_id: uid }] : [], error: null, status: 200 }).then(ok, no); } }; return q; } }) });
   const tick = () => new Promise((r) => setTimeout(r, 10)), sheet = () => (app.page.sheet.hidden ? '' : app.page['sheet-inner'].innerHTML.replace(/<[^>]+>/g, ' '));
   return { app, S: app.S, rows, sheet, send: () => C.pushState(JSON.parse(JSON.stringify(app.run('syncable()')))),
