@@ -1,4 +1,4 @@
-// What must stay true whatever order the SQL files are run in, and however often: who the owner is, and the newer functions.
+// What must stay true whatever order the SQL files are run in, and however often: who the owner is, the newer functions, and what counts as a mate.
 // Run:  PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js node supabase/tests/run-again.test.mjs
 const { PGlite } = await import(process.env.PGLITE || '@electric-sql/pglite');
 import fs from 'fs';
@@ -50,4 +50,18 @@ for (const f of FILES.slice(1)) { const w = await live(), defs = () => w.q(`sele
   const s = await w.as(w.cam, 'owner_stats()'); expect('odd dates are left out, not fatal', s?.users?.total === 11, s);
   expect('a real one still counts', !!s?.recent && s.recent.filter((r) => /^2026-12-20/.test(r.last_active)).length === 1, s?.recent?.map((r) => r.last_active)); }
 
+// ---- 4. bring 3 mates: a mate is somebody with an account, not a phone id that anybody can make up
+{ const w = await live(), me = await w.user('me@fuel.test'), m = await w.as(null, `make_mate_code('my-own-phone')`), claim = (u) => w.as(u, 'claim_mates($1, $2)', [m.code, m.secret]), seen = async () => (await w.as(null, 'mate_status($1, $2)', [m.code, m.secret])).planned;
+  for (let i = 0; i < 5; i++) await w.as(null, `track('made-up-id-${i}', 'planned', null, $1)`, [m.code]);
+  expect('made-up phone ids do not count', await seen() === 0 && (await claim(me)).ok === false, await seen());
+  const mate = async (i, first) => { const u = await w.user(`mate${i}@fuel.test`), plan = () => w.as(null, `track('mate-phone-${i}', 'planned', null, $1)`, [m.code]); if (first) await plan(); await w.as(u, `set_referral($1, null, 'mate-phone-${i}')`, [m.code]); if (!first) await plan(); };
+  await mate(1, true); expect('a mate who planned first and made an account later counts', await seen() === 1, await seen());
+  await mate(2, false); expect('and one who made the account first', await seen() === 2, await seen());
+  const same = await w.user('again@fuel.test'); await w.as(same, `set_referral($1, null, 'mate-phone-2')`, [m.code]); expect('two accounts on one phone are one mate', await seen() === 2, await seen());
+  await mate(3, true); expect('three open it', await seen() === 3 && (await claim(me)).plan === 'mates');
+  expect('asking twice is fine', (await claim(me)).ok === true); const pal = await w.user('pal@fuel.test'); expect('one code opens one account', (await claim(pal)).ok === false && !(await w.q('select 1 from entitlements where user_id = $1', [pal.id])).length); }
+{ const w = await live(), me = await w.user('me@fuel.test'); // somebody part-way there on the day the rule comes in
+  await w.db.exec(`alter table events drop column if exists early`); const m = await w.as(null, `make_mate_code('my-own-phone')`); await w.db.exec(`insert into events (anon, step, code) values ('old-mate-1', 'planned', '${m.code}'), ('old-mate-2', 'planned', '${m.code}')`);
+  for (let i = 0; i < 2; i++) await w.db.exec(sql('growth.sql')); await w.db.exec(`insert into events (anon, step, code) values ('new-id-1', 'planned', '${m.code}')`); await w.db.exec(sql('growth.sql'));
+  const st = await w.as(null, 'mate_status($1, $2)', [m.code, m.secret]); expect('mates counted before the rule still count, later ids do not', st.planned === 2, st); }
 console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

@@ -23,6 +23,9 @@ create table if not exists public.events (
 );
 create index if not exists events_code_idx on public.events (code);
 create index if not exists events_at_idx on public.events (at);
+-- true for every step already here the first time this line runs, false for all later ones: see fuel_mates_planned
+alter table public.events add column if not exists early boolean not null default true;
+alter table public.events alter column early set default false;
 
 create table if not exists public.ref_codes (
   code text primary key check (code ~ '^[A-Z0-9]{3,20}$'),
@@ -48,6 +51,7 @@ create table if not exists public.referrals (
   anon text,
   at timestamptz not null default now()
 );
+create index if not exists referrals_code_idx on public.referrals (code);
 
 create table if not exists public.commissions (
   id bigserial primary key,
@@ -79,10 +83,12 @@ $$;
 $fn$; end if; end $older$;
 revoke all on function public.fuel_is_owner() from public, anon, authenticated;
 
--- planned weeks made with a code, by devices other than the code's own
+-- planned weeks made with a code, by devices other than the code's own. A device id is only what the phone says it is, so a mate counts once
+-- there is an account that came with this code from that device. It does not matter which came first, the week or the account.
 create or replace function public.fuel_mates_planned(p_code text) returns int language sql stable security definer set search_path = public as $$
   select count(distinct e.anon)::int from events e join ref_codes r on r.code = e.code
-  where e.code = p_code and e.step = 'planned' and e.anon is distinct from r.owner_anon;
+  where e.code = p_code and e.step = 'planned' and e.anon is distinct from r.owner_anon
+    and (e.early or exists (select 1 from referrals f where f.code = e.code and f.anon = e.anon and f.user_id is distinct from r.owner_user));
 $$;
 revoke all on function public.fuel_mates_planned(text) from public, anon, authenticated;
 
@@ -140,8 +146,9 @@ create or replace function public.claim_mates(p_code text, p_secret text) return
 declare r ref_codes%rowtype; uid uuid := auth.uid(); n int; cur entitlements%rowtype;
 begin
   if uid is null then return json_build_object('ok', false, 'error', 'Sign in first.'); end if;
-  select * into r from ref_codes where code = upper(p_code) and kind = 'mate' and secret = p_secret;
+  select * into r from ref_codes where code = upper(p_code) and kind = 'mate' and secret = p_secret for update;
   if not found then return json_build_object('ok', false, 'error', 'That code isn''t yours.'); end if;
+  if exists (select 1 from entitlements where source = 'mates:' || r.code and user_id <> uid) then return json_build_object('ok', false, 'error', 'That code has already opened another account.'); end if;
   n := fuel_mates_planned(r.code);
   if n < 3 then return json_build_object('ok', false, 'error', 'Not yet: ' || n || ' of 3 mates have planned a week.', 'planned', n); end if;
   update ref_codes set owner_user = uid where code = r.code;

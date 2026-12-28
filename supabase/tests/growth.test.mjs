@@ -1,6 +1,6 @@
 // Tests supabase/growth.sql on a real Postgres (PGlite, in Node) with stand-ins for Supabase's auth schema and roles.
 // Run:  mkdir -p /tmp/pg && (cd /tmp/pg && npm i @electric-sql/pglite@0.3) && NODE_PATH=/tmp/pg/node_modules node supabase/tests/growth.test.mjs
-// (or copy it into /tmp/pg and run it there). Expect: '39 passed, 0 failed'.
+// (or copy it into /tmp/pg and run it there). Expect: '42 passed, 0 failed'.
 const { PGlite } = await import(process.env.PGLITE || '@electric-sql/pglite');
 import fs from 'fs';
 const R = new URL('../', import.meta.url).pathname;
@@ -91,11 +91,13 @@ await as('anon');
 const m = (await one(`select make_mate_code('dev-mate-0000') j`)).j; expect('mate code made', m.ok && /^[A-Z2-9]{6}$/.test(m.code), m);
 const m2 = (await one(`select make_mate_code('dev-mate-0000') j`)).j; expect('same code again', m2.code === m.code && m2.secret === m.secret, m2);
 await q(`select track('dev-mate-0000', 'planned', null, $1)`, [m.code]); // the owner's own week doesn't count
-for (const a of ['dev-mate-0001', 'dev-mate-0002']) await q(`select track($1, 'planned', null, $2)`, [a, m.code]);
+const mate = async (n) => { const id = `55555555-5555-5555-5555-55555555555${n}`; await as('anon'); await q(`select track($1, 'planned', null, $2)`, ['dev-mate-000' + n, m.code]); await db.exec(`reset role; insert into auth.users (id, email) values ('${id}', 'mate${n}@example.com')`); await as('authenticated', id, `mate${n}@example.com`); await q(`select set_referral($1, null, $2)`, [m.code, 'dev-mate-000' + n]); await as('anon'); }; // plans first, makes an account later
+for (const n of [1, 2]) await mate(n);
 let st = (await one(`select mate_status($1, $2) j`, [m.code, m.secret])).j; expect('2 of 3', st.planned === 2 && !st.unlocked, st);
 await as('authenticated', '33333333-3333-3333-3333-333333333333', 'jess@example.com');
 const early = (await one(`select claim_mates($1, $2) j`, [m.code, m.secret])).j; expect('claim refused before 3', !early.ok, early);
-await as('anon'); await q(`select track('dev-mate-0003', 'planned', null, $1)`, [m.code]);
+await q(`select track('dev-mate-0009', 'planned', null, $1)`, [m.code]); expect('a phone with no account is not a mate', (await one(`select mate_status($1, $2) j`, [m.code, m.secret])).j.planned === 2);
+await mate(3);
 st = (await one(`select mate_status($1, $2) j`, [m.code, m.secret])).j; expect('3 of 3 unlocked', st.planned === 3 && st.unlocked, st);
 const stw = (await one(`select mate_status($1, 'wrong') j`, [m.code])).j; expect('mate status needs the secret', stw.ok === false, stw);
 await as('authenticated', '33333333-3333-3333-3333-333333333333', 'jess@example.com');
@@ -111,7 +113,7 @@ const g3 = (await one(`select owner_growth(7) j`)).j; expect('mates summary', g3
 const up = (await one(`select owner_update_creator('jess', false, 150) j`)).j; expect('creator updated', up.ok, up);
 await db.exec('reset role'); const rc = await one(`select active, commission_pence from ref_codes where code='JESS'`); expect('paused at 150p', rc.active === false && rc.commission_pence === 150, rc);
 // old owner_stats still works
-await as('authenticated', '11111111-1111-1111-1111-111111111111', 'cam@example.com'); const os = (await one(`select owner_stats() j`)).j; expect('owner_stats intact', os.users.total === 4, os.users);
+await as('authenticated', '11111111-1111-1111-1111-111111111111', 'cam@example.com'); const os = (await one(`select owner_stats() j`)).j; expect('owner_stats intact', os.users.total === 7, os.users);
 // promo for the creator works with the existing redeem_code
 await as('authenticated', '33333333-3333-3333-3333-333333333333', 'jess@example.com'); await db.exec(`reset role; delete from entitlements where user_id='33333333-3333-3333-3333-333333333333'`); await as('authenticated', '33333333-3333-3333-3333-333333333333', 'jess@example.com');
 const red = (await one(`select redeem_code('free-jess') j`)).j; expect('creator promo redeems', red.ok && red.plan === 'founder', red);
