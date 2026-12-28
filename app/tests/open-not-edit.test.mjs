@@ -9,15 +9,15 @@ const store = new Map(); let full = false;
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (full) throw new Error('full'); store.set(k, String(v)); }, removeItem: (k) => store.delete(k) };
 const at = (min) => new Date(Date.UTC(2026, 11, 28, 9, min)).toISOString(), MON = '2026-12-28';
 const plan = (min, ...on) => ({ updatedAt: at(min), weeks: { [MON]: { ticks: Object.fromEntries(on.map((k) => [k, true])) } } });
-let C, n = 0, row, sent, fail, looks, never;
+let C, n = 0, row, sent, fail, looks, never, hold;
 const answer = (ok) => { const e = fail.shift(); return e ? { data: null, error: { message: e.message || 'no' }, status: e.status } : ok(); };
 const client = { from: () => ({
   select: () => { const q = { eq: () => q, abortSignal: () => q, maybeSingle: async () => answer(() => ({ data: structuredClone(row), error: null, status: 200 })) }; return q; },
   upsert: async (x) => answer(() => { row = structuredClone(x); sent.push(x.data.updatedAt); return { error: null, status: 201 }; }),
-  update: (x) => { const is = {}, q = { eq: (k, v) => { is[k] = v; return q; }, select: async () => answer(() => { const hit = !never && row?.data.updatedAt === is['data->>updatedAt']; if (hit) { Object.assign(row, structuredClone(x)); sent.push(x.data.updatedAt); } return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; }) }; return q; },
+  update: (x) => { const is = {}, q = { eq: (k, v) => { is[k] = v; return q; }, select: async () => { await hold; return answer(() => { const hit = !never && row?.data.updatedAt === is['data->>updatedAt']; if (hit) { Object.assign(row, structuredClone(x)); sent.push(x.data.updatedAt); } return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; }); } }; return q; },
 }) };
 const settled = async () => { const r = await C.pullState(); C.agree(r.data.updatedAt, C.ticksOf(r.data)); C.startSending('me'); };
-beforeEach(async () => { store.clear(); full = never = false; sent = []; fail = []; looks = 0; row = { user_id: 'me', data: plan(1, 'milk'), updated_at: at(1) }; C = await import(`../cloud.js?open${++n}`); Object.assign(C.cloud, { client, user: { id: 'me' } }); C.onUnsent(() => { looks++; }); });
+beforeEach(async () => { store.clear(); full = never = false; hold = null; sent = []; fail = []; looks = 0; row = { user_id: 'me', data: plan(1, 'milk'), updated_at: at(1) }; C = await import(`../cloud.js?open${++n}`); Object.assign(C.cloud, { client, user: { id: 'me' } }); C.onUnsent(() => { looks++; }); });
 afterEach(() => { C.cloud.user = null; });
 
 test('nothing goes up before the account has been read and settled, nor when nothing has changed', async () => {
@@ -36,6 +36,16 @@ test('the other phone was first: nothing is written over it, and the app looks a
   await settled(); row.data = plan(3, 'milk', 'eggs'); await C.pushState(plan(5, 'milk', 'rice'));
   assert.equal(row.data.updatedAt, at(3)); assert.equal(looks, 1); assert.equal(C.maySend(), false, 'nothing more goes up until it has');
   await settled(); await C.pushState(plan(6)); assert.deepEqual(sent, [at(6)]);
+});
+test('one upload at a time: a change made meanwhile waits its turn, and is not turned down', async () => {
+  await settled(); let go; hold = new Promise((ok) => { go = ok; }); const first = C.pushState(plan(5)), second = C.pushState(plan(6)); await new Promise(setImmediate); assert.deepEqual(sent, []);
+  go(); await Promise.all([first, second]); assert.deepEqual(sent, [at(5), at(6)]); assert.equal(looks, 0);
+});
+test('changes made while an upload is on its way go up together after it; one that hangs is waited for 30 seconds', async (t) => {
+  await settled(); t.mock.timers.enable({ apis: ['setTimeout', 'Date'] }); const later = async (ms) => { for (let i = 0; i < ms; i += 500) { t.mock.timers.tick(500); await new Promise(setImmediate); } };
+  let go, min = 5; const change = () => { min++; C.pushStateSoon(() => plan(min)); }; hold = new Promise((ok) => { go = ok; }); change(); await later(1500); change(); await later(2000); change(); await later(4000); assert.deepEqual(sent, []);
+  go(); await later(2000); assert.deepEqual(sent, [at(6), at(8)]); assert.equal(looks, 0);
+  hold = new Promise(() => {}); change(); await later(1500); hold = null; change(); await later(20000); assert.deepEqual(sent, [at(6), at(8)]); await later(12000); assert.deepEqual(sent, [at(6), at(8), at(10)]);
 });
 test('an upload that failed is not sent again blind', async () => {
   await settled(); fail = [{ message: 'Failed to fetch', status: 0 }]; await C.pushState(plan(5)); assert.equal(looks, 1); await C.pushState(plan(6)); assert.deepEqual(sent, []);

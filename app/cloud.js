@@ -129,15 +129,17 @@ export async function pullState() {
   if (error || (data && data.user_id !== uid)) { if (error) set({ error: error.message }); return false; }
   return agreed()?.at === was ? data : false; // an upload got through while this was on its way: the answer may be older than that
 }
-let pushTimer = null, lastGet = null, unsent = false, plain = false, missed = null, lookAgain = () => {};
+let pushTimer = null, lastGet = null, unsent = false, plain = false, missed = null, lookAgain = () => {}, sending = null, since = 0;
+const busy = () => sending && Date.now() - since < 30000; // one upload at a time, or the second would be turned down for not knowing about the first. One that hangs is not waited for.
 export function onUnsent(fn) { lookAgain = fn; } // an upload that failed is not simply sent again: the other phone may have been at it by then, so the account is read first
 export function pushStateSoon(getState) {
   lastGet = getState;
   if (!cloud.user) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => (asking ? pushStateSoon(getState) : pushState(getState())), 1500); // while the account is being asked, uploads wait for the answer
+  pushTimer = setTimeout(() => (asking || busy() ? pushStateSoon(getState) : pushState(getState())), 1500); // while the account is being asked, or an upload is on its way, the next one waits: it then carries everything changed since
 }
 export async function pushState(state) {
+  if (busy()) await Promise.race([sending, new Promise((ok) => setTimeout(ok, 30000))]);
   if (!cloud.user || !cloud.client) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { unsent = true; return; } // no signal: it is saved on the phone and goes up when the signal is back
   const uid = cloud.user.id;
@@ -145,7 +147,7 @@ export async function pushState(state) {
   const had = agreed(), at = state.updatedAt, ticks = ticksOf(state); if (had?.at && at === had.at) { unsent = false; return; } // the account has this one
   if (had) note({ ...had, sent: [...had.sent, at].slice(-20) });
   const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), over = had?.at && !plain && had.at !== missed; // over: only written if the account still has the version this phone knows about
-  const { data, error, status } = await (over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row }));
+  since = Date.now(); const mine = sending = (over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row })).then((x) => x, (e) => ({ error: e })); const { data, error, status } = await mine; if (sending === mine) sending = null;
   if (!cloud.user || cloud.user.id !== uid) return; // signed out, or someone else signed in, while it was sending
   if (over && error && status >= 400 && status < 500 && status !== 401) { plain = true; return pushState(state); } // a server that does not take the condition: as before
   if (over && !error && !data?.length) { missed = had.at; unsent = true; sendFor = null; lookAgain(0); return; } // the other phone was first: nothing was written, look again. (If the account still has that version, the condition does not work there: as before)
