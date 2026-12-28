@@ -114,8 +114,8 @@ function cleanState(o) {
   return out;
 }
 function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
-// What only says where this phone is or has been (the week on screen, tips seen, the count of opens) is kept, and goes up with the next edit, but is not an edit.
-const edits = () => { const { updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, pwSeen, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest } = syncable(); return JSON.stringify(rest); };
+// What only says where this phone is or has been (the week on screen, tips seen, the count of opens, its code for mates) is kept, and goes up with the next edit, but is not an edit. Nor is an empty list, made ready by opening a page.
+const edits = () => { const { updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, pwSeen, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, mate, ...rest } = syncable(); return JSON.stringify(rest, (k, v) => (v && typeof v === 'object' && !Object.keys(v).length ? undefined : v)); };
 let lastEdits = edits();
 function saveHere(now = edits()) { lastEdits = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } // housekeeping the app does by itself: it does not make this phone's copy the newest one
 function save(tick) { // save(true): a tick on the shopping list. It is an edit, but not a change to the plan (S.planEdit)
@@ -535,14 +535,16 @@ function settle(theirs, msg) {
   const had = agreed() || { at: S.updatedAt || '', ticks: ticksOf(S), first: true }, news = had.first ? theirs.updatedAt > had.at : theirs.updatedAt !== had.at && !had.sent.includes(theirs.updatedAt);
   if ((S.updatedAt || '') < (had.at || '')) return applyRemote(theirs, msg); // this phone could not store what it had last (no room left)
   if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
-  const any = news && addTicks(S.weeks, ticksOf(theirs), had); agree(theirs.updatedAt, ticksOf(theirs)); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); save(true); if (any) { shopDone(W()); render(); }
+  const any = news && addTicks(S.weeks, ticksOf(theirs), had); agree(theirs.updatedAt, ticksOf(theirs)); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); if (any) shopsDone(any); save(true); if (any) render(); // what the ticks finish is saved with them
 }
+// Ticks that came together can finish the shop of a week that is not on screen. shopDone works on the week on screen, so each is put there for a moment. Last week's is left as it was.
+function shopsDone(weeks) { const on = S.activeWeek; for (const k of weeks) if (k >= S.thisMon) { S.activeWeek = k; shopDone(W()); } S.activeWeek = on; }
 // Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code, the tips and news already read) stays.
 function applyRemote(data, msg, had) {
   const rd = cleanState(JSON.parse(JSON.stringify(data))), here = ticksOf(S); agree(data.updatedAt, ticksOf(data)); // a copy: this phone's own ticks go onto it below, and must not count as the account's
   const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, pwSeen: S.pwSeen || rd.pwSeen, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
-  Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); if (had && addTicks(S.weeks, here, had)) shopDone(W()); save(true); render(); if (msg) toast(msg);
+  Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); const any = had && addTicks(S.weeks, here, had); if (any) shopsDone(any); save(true); render(); if (msg) toast(msg);
   if (S.settings.onboarded && introOpen()) closeIntro();
 }
 function syncLater(ms = Math.min(30000, 1000 * 2 ** syncTries++)) { clearTimeout(syncAgain); syncAgain = setTimeout(() => (putOff ? 0 : !document.getElementById('sheet').hidden || CM.id ? syncLater(3000) : syncOnSignIn()), ms); } // not while a sheet or the cooking steps are open
