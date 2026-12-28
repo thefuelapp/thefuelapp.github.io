@@ -55,8 +55,8 @@ export function adjustSuggestion(goal, weights, todayISO, snoozedUntil) {
   const last = t.points[t.points.length - 1];
   const cut = new Date(Date.parse(last.date) - 21 * DAY).toISOString().slice(0, 10);
   const recent = t.points.filter((p) => p.date >= cut); const from = recent[0].kg, change = last.kg - from;
-  if (goal === 'build' && change < 0.2) return { kcal: 200, reason: `Your weight has been flat for 3 weeks (${from} → ${last.kg} kg).` };
-  if (goal === 'lose' && change > -0.2) return { kcal: -200, reason: `Your weight hasn't moved in 3 weeks (${from} → ${last.kg} kg).` };
+  if (goal === 'build' && change < 0.2) return { kcal: 200, reason: `Your weight has ${change <= -0.2 ? 'gone down over' : 'been flat for'} 3 weeks (${from} → ${last.kg} kg).` };
+  if (goal === 'lose' && change > -0.2) return { kcal: -200, reason: `Your weight ${change >= 0.2 ? 'has gone up over' : "hasn't moved in"} 3 weeks (${from} → ${last.kg} kg).` };
   return null;
 }
 
