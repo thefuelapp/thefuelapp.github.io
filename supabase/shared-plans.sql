@@ -1,6 +1,7 @@
 -- FU£L shared weekly plans (Dec 2026). Run in Supabase → SQL Editor after prices.sql. Safe to run again.
 -- "Share a link to this week": the app saves a snapshot of the week and gets back a short id; thefuelapp.github.io/?plan=<id> opens it.
 -- Until this file has been run the app hides the link button and shares the picture, as before.
+-- Run community.sql straight after this one: the word filter is in there, and without it names, titles and people's own recipes are not checked.
 --
 -- Supabase keeps pgcrypto in the "extensions" schema, so the function that uses gen_random_bytes looks there as well as in public.
 create extension if not exists pgcrypto;
