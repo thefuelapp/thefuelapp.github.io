@@ -523,8 +523,7 @@ function iapSyncSoon() {
 function iapDone(r, el, none) {
   if (el) el.disabled = false; PW.busy = false;
   if (r.ok) { haptic('save'); closePaywall(); closeSheet(); const s = r.sub; toast(s?.trial ? `Premium is on. Free until ${dayName(new Date(s.until))}, cancel any time before.` : 'Premium is on. Thank you.', 4500); render(); }
-  else if (r.cancelled) { hideHint(); renderPaywall(); }
-  else { toast(r.error || none, 5000); renderPaywall(); }
+  else { if (r.cancelled) hideHint(); else toast(r.error || none, 5000); if (!document.getElementById('paywall').hidden) renderPaywall(); } // redrawn if it is still open, never opened from here
 }
 // Shop and cook reminders (the iPhone app only). Set again whenever the switch or the cook day changes.
 async function applyReminders(say) {
