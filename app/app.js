@@ -497,6 +497,7 @@ async function boot() {
   setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
   setInterval(newMonday, 60000);
   if (isNative()) applyReminders(false);
+  if (isNative()) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyReminders(false); }); // a cook may have gone since the app was last open
   if ('serviceWorker' in navigator && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 // A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks), whenever the app is brought back, and by itself if it is
@@ -518,8 +519,9 @@ function iapDone(r, el, none) {
 // Shop and cook reminders (the iPhone app only). Set again whenever the switch or the cook day changes.
 async function applyReminders(say) {
   if (!isNative()) return;
-  const on = !!S.settings.remind; const w = S.weeks?.[S.thisMon];
-  const ok = await setReminders(on, w?.cookDay ?? 6);
+  const on = !!S.settings.remind, weeks = [S.thisMon, S.nextMon].filter((k) => S.weeks?.[k]);
+  const next = weeks.find((k) => new Date(`${cookDate(S.weeks[k], k)}T10:00`) > new Date()) || weeks.at(-1); // the next cook to come: this week's may have gone already
+  const ok = await setReminders(on, S.weeks?.[next]?.cookDay ?? 6);
   if (on && !ok) { S.settings.remind = false; saveHere(); if (S.tab === 'settings') render(); if (say) toast('Notifications are off for FU£L. Turn them on in your iPhone Settings.', 5000); }
   else if (say) toast(on ? 'Reminders on: the evening before cook day, and that morning.' : 'Reminders off', 3500);
 }
@@ -1300,7 +1302,7 @@ function putSharedWeek(key, made, label) {
   const add = (have, more) => [...(have || []).filter((o) => !more.some((m) => m.id === o.id)), ...more]; S.customRecipes = add(S.customRecipes, made.recipes); S.customIngredients = add(S.customIngredients, made.foods);
   for (const id of [...Object.keys(made.portions), ...Object.keys(made.snacks)]) if (!S.library.includes(id)) S.library.push(id);
   const fresh = !S.settings.onboarded; if (fresh) S.setupFirst = true; // someone new: their own targets still come from set-up, which keeps this week as it is
-  S.activeWeek = key; S.tab = 'plan'; planAdd = false; bustCaches(); save(); render({ top: true }); haptic('save');
+  S.activeWeek = key; S.tab = 'plan'; planAdd = false; bustCaches(); save(); applyReminders(false); render({ top: true }); haptic('save');
   const gone = made.dropped ? ` ${made.dropped} meal${made.dropped === 1 ? ' is' : 's are'} no longer in FU£L.` : '';
   if (fresh && canUse()) { ensureIntro(); toast(`The week is saved.${gone} A few quick questions size it to you.`, 4500); return; }
   gateScreen(); showUndo(`It’s in ${label.toLowerCase()}.${gone}`, () => {

@@ -44,11 +44,11 @@ async function saveToCache(blob, fileName) {
 export const NOTE = { SHOP: 1001, COOK: 1002, TIMER: 2001 };
 // The app counts days Monday = 0 … Sunday = 6. iOS counts Sunday = 1 … Saturday = 7.
 export const iosWeekday = (dayIdx) => ((((dayIdx % 7) + 7) % 7 + 1) % 7) + 1;
-// Two a week: the evening before cook day ("do the shop") and the morning of it ("time to cook").
+// Two a week: the evening before cook day ("do the shop") and the morning of it ("time to cook"). They repeat every week, planned or not, so they promise nothing.
 export function reminderPlan(cookDay, { recipes = 0 } = {}) {
   const n = recipes > 0 ? `${recipes} recipe${recipes === 1 ? '' : 's'}` : 'your week';
   return [
-    { id: NOTE.SHOP, title: 'Shop for tomorrow\'s cook', body: 'Your list is ready, cheapest shop first.', schedule: { on: { weekday: iosWeekday(cookDay - 1), hour: 17, minute: 0 }, allowWhileIdle: true } },
+    { id: NOTE.SHOP, title: 'Shop for tomorrow\'s cook', body: 'Open FU£L for your list, or to plan the week first.', schedule: { on: { weekday: iosWeekday(cookDay - 1), hour: 17, minute: 0 }, allowWhileIdle: true } },
     { id: NOTE.COOK, title: 'Cook day', body: `Time to cook ${n}. Open FU£L for the order to do it in.`, schedule: { on: { weekday: iosWeekday(cookDay), hour: 10, minute: 0 }, allowWhileIdle: true } },
   ];
 }
