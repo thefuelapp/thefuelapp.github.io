@@ -661,7 +661,7 @@ function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
   const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${/^Week of/.test(lab) ? 'to' : `${fmtDate(S.activeWeek)} –`} ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
-  const next = homeTop(w);
+  const next = clashNote() + homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
   if (!planned) return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
@@ -734,7 +734,7 @@ function isAvoided(r) {
   const typed = avoidTyped(); return typed.length > 0 && typedHides(r, typed);
 }
 // Meals planned before something was ticked, typed or put on the allergen list, this week (from today) and next. A tick never changes a planned week by itself:
-// this says which meals, on the sheet you ticked it on and on Plan, and takes them out if you tap the button.
+// this says which meals, on the sheet you ticked it on and on Home, Plan and Shop, and takes them out if you tap the button.
 const firstDay = (key) => (key === S.thisMon ? (new Date().getDay() + 6) % 7 : 0);
 const clashes = () => [S.thisMon, S.nextMon].map((key) => ({ key, ids: M.plannedThat(S.weeks[key], (id) => { const r = recById(id); return !!r && isAvoided(r); }, firstDay(key)) })).filter((c) => c.ids.length);
 function clashNote() {
@@ -1375,7 +1375,7 @@ function renderShop() {
   for (const [rid, n] of Object.entries(counts)) { const r = recById(rid); if (!r) continue; for (const x of r.ingredients) for (const id of resolve(x.id)) (usedBy[id] ||= []).push(`${r.short || r.name} ×${n}`); }
   for (const e of extras(w)) (usedBy[e.id] ||= []).push(e.scope === 'week' ? 'extra this week' : 'extra every week');
   const choiceHtml = Object.keys(rawNeeds).map(ingById).filter((it) => it?.choices?.length).map((it) => { const picks = chosenFor(w, it); return `<div class="small muted" style="margin-bottom:6px"><b>${esc(it.name)}</b> · pick yours</div><div class="chip-row">${it.choices.map((c) => `<button class="chip ${picks.includes(c) ? 'on' : ''}" data-action="choice-toggle" data-choice="${it.id}" data-val="${c}">${esc((ingById(c)?.name || c).replace(/^Frozen /, ''))}</button>`).join('')}</div>`; }).join('');
-  const shopTop = `${titleRow('Shop', 2, '')}${weekSwitch()}`; const head = shopTop + tipCard('shop');
+  const shopTop = `${titleRow('Shop', 2, '')}${weekSwitch()}${clashNote()}`; const head = shopTop + tipCard('shop');
   if (!Object.keys(needsAll).length) return `${head}<p class="lit">Nothing to buy yet. <b>Pick your meals</b> and the list builds itself.</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>${gl('Also buy every week', gr('Add something', '', 'data-action="extra-add"', { icon: 'plus' }), 'Things that are not part of a meal but you always get. They are priced into the list.')}`;
   const budget = S.settings.budget;
   // The budget is judged on the one total. If only one-off stock-ups push it over we say so kindly (amber, not red): next week is just the food.
