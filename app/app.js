@@ -342,7 +342,7 @@ function useByInner(where) {
 }
 const W = () => S.weeks[S.activeWeek];
 // Days of the active week that have already gone: index of today within this week (0 for a future week, 7 for a past one).
-function todayIdx() { if (S.activeWeek !== S.thisMon) return S.activeWeek < S.thisMon ? 7 : 0; return (new Date().getDay() + 6) % 7; }
+function todayIdx(key = S.activeWeek) { if (key !== S.thisMon) return key < S.thisMon ? 7 : 0; return (new Date().getDay() + 6) % 7; }
 const isPast = (i) => i < todayIdx();
 // Days still to come: what the stats, the cook and the shop are about. Past days are eaten, not planned.
 function liveDays(w) { return (w.days || []).map((on, i) => on && !isPast(i)); }
@@ -395,15 +395,8 @@ function setupWeeks() {
   save();
 }
 function lockedCells(w) { const l = {}; (w.grid || []).forEach((d, i) => { for (const s of P.SLOTS) if (P.isOut(d[s]) || P.isTub(d[s])) l[`${i}-${s}`] = d[s]; }); return l; }
-function relayout(w = W()) {
-  const locked = lockedCells(w);
-  let { grid, overflow } = P.autoLayout(w.portions, REC(), w.cookDay, w.days, locked);
-  // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
-  if (overflow.length) { w.portions = P.gridCounts(grid); ({ grid, overflow } = P.autoLayout(w.portions, REC(), w.cookDay, w.days, locked)); }
-  w.grid = grid; w.overflow = overflow;
-  for (const k of Object.keys(w.fresh || {})) { const [d, s] = k.split('-'); if (!P.isRecipeCell(grid[+d]?.[s])) delete w.fresh[k]; }
-  save();
-}
+// Days that have gone keep their meals. shuffle = a new order was asked for, so the meals to come may move.
+function relayout(w = W(), shuffle = false) { P.layWeek(w, REC(), w.grid ? todayIdx(Object.keys(S.weeks).find((k) => S.weeks[k] === w)) : 0, shuffle); save(); }
 function portionsFromGrid(w = W()) {
   const counts = {};
   for (const d of w.grid) for (const s of P.SLOTS) if (P.isRecipeCell(d[s])) counts[d[s]] = (counts[d[s]] || 0) + 1;
@@ -866,7 +859,7 @@ function renderPlan() {
   const listOpen = planAdd || !everPlanned(); // v88: a planned week shows the grid; the meal list sits behind Change meals
   let pick = '';
   if (listOpen) {
-    const free = P.freeSlots(w.grid, w.days); const colours = weekColours(w);
+    const free = P.freeSlots(w.grid, liveDays(w)); const colours = weekColours(w);
     const slotOf = (r) => (r.slots.includes('snack') ? 'snack' : r.slots[0] === 'breakfast' ? 'breakfast' : 'mains');
     const pool = recipes.filter((r) => !isAvoided(r));
     const isMine = (r) => inLibrary(r.id) && !justAdded.has(r.id);
@@ -923,7 +916,7 @@ function refreshPlan(anchor = '.grid2') {
   holdPlace(anchor, () => {
     top.innerHTML = planTop(w); showPill(top);
     const sug = document.getElementById('plan-sug'); if (sug) { const h = planSug(w); if (sug._html !== h) { sug.innerHTML = h; sug._html = h; } }
-    const free = P.freeSlots(w.grid, w.days); const colours = weekColours(w); const tmp = document.createElement('div');
+    const free = P.freeSlots(w.grid, liveDays(w)); const colours = weekColours(w); const tmp = document.createElement('div');
     document.querySelectorAll('#plan-pick [data-row]').forEach((rowEl) => {
       const r = recById(rowEl.dataset.row); if (!r) return;
       tmp.innerHTML = mealTile(r, w, free, colours); const fresh = tmp.firstElementChild;
@@ -1191,7 +1184,7 @@ function autoPlan(seed = 1, opts = {}) {
     hideHint();
     if (!r) { toast('Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', 3500); return; }
     for (const id of Object.keys(r.portions)) if (S.library && !S.library.includes(id)) S.library.push(id);
-    w.portions = { ...r.portions }; w.overflow = []; relayout(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
+    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; relayout(w, true); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
     const changed = [...(opts.changed || [])]; const nm = (id) => shortName(recById(id)).toLowerCase();
     const kept = Object.keys(r.portions).filter((id) => learn.liked.has(id)); if (kept.length) changed.push(`Kept ${kept.map(nm).join(', ')}: eaten every time.`);
     const dropped = [...learn.dropped].filter((id) => inLibrary(id) && recById(id)); if (dropped.length) changed.push(`Left out ${dropped.map(nm).join(', ')}: skipped twice. Still in your list if you want it back.`);
@@ -2362,15 +2355,16 @@ function onAction(e) {
   if (el.dataset.lock && isLocked()) { e.preventDefault?.(); paywall(el.dataset.lock); return; } // v104: a locked feature (the iPhone app's free version)
   haptic(['inc', 'dec', 'week', 'cm-next', 'cm-back', 'avoid', 'look', 'cook-view', 'cook-back', 'set-sheet'].includes(a) ? 'tick' : 'tap');
   if (a === 'inc' || a === 'dec') {
-    if (a === 'inc' && P.roomFor(recById(id), P.freeSlots(w.grid, w.days)) <= 0) return;
+    if (a === 'inc' && P.roomFor(recById(id), P.freeSlots(w.grid, liveDays(w))) <= 0) return;
+    if (a === 'dec' && !P.gridCounts(liveGrid(w))[id]) { toast('That one was for a day that has gone.'); return; }
     w.portions[id] = Math.max(0, (w.portions[id] || 0) + (a === 'inc' ? 1 : -1));
     if (!w.portions[id]) delete w.portions[id];
     relayout(); refreshPlan(rowSel(id));
   } else if (a === 'week') { S.activeWeek = el.dataset.week; planAdd = null; save(); render(); }
-  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); relayout(); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
-  else if (a === 'quick-pick') { const r = recById(id); const room = P.roomFor(r, P.freeSlots(w.grid, w.days)); if (r && w.portions[r.id]) { toast('Already in the week. Change the count in the list below.'); return; } if (r && room > 0) { if (S.library && !S.library.includes(r.id)) S.library.push(r.id); w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); holdPlace(el.closest('#useup-card') ? '#useup-card' : '#pick-head', () => render()); } else toast('No room left in the week for that'); }
-  else if (a === 'relayout') { relayout(); refreshPlan(); }
-  else if (a === 'dayx') { closeSheet(); const i = +el.dataset.day; w.days[i] = !w.days[i]; relayout(w); refreshPlan(); }
+  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); relayout(w, true); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
+  else if (a === 'quick-pick') { const r = recById(id); const room = P.roomFor(r, P.freeSlots(w.grid, liveDays(w))); if (r && w.portions[r.id]) { toast('Already in the week. Change the count in the list below.'); return; } if (r && room > 0) { if (S.library && !S.library.includes(r.id)) S.library.push(r.id); w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); holdPlace(el.closest('#useup-card') ? '#useup-card' : '#pick-head', () => render()); } else toast('No room left in the week for that'); }
+  else if (a === 'relayout') { relayout(w, true); refreshPlan(); }
+  else if (a === 'dayx') { closeSheet(); P.toggleDay(w, +el.dataset.day, S.tubs, (x) => { const r = recById(x); return !!r && !isAvoided(r); }); save(); refreshPlan(); }
   else if (a === 'day-sheet') { const i = +el.dataset.day; const d = new Date(S.activeWeek + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i); openSheet(`<h3>${DAY_FULL[i]} ${fmtDate(d.toISOString().slice(0, 10))}</h3><p class="small muted">${w.days[i] ? 'Skipping a day takes its meals out of the week, the shop and the cook.' : 'This day is skipped.'}</p><button class="btn block ${w.days[i] ? 'ghost' : ''}" data-action="dayx" data-day="${i}" style="margin-top:8px">${w.days[i] ? 'Skip this day' : 'Put this day back'}</button><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Cancel</button>`); }
   else if (a === 'cookday-sheet') { openSheet(`<h3>Which day do you cook?</h3><p class="small muted" style="margin:0 0 12px">One batch cook, then it is boxed up for the week. A Sunday cook is the Sunday before the week.</p>${cookDayChips(w)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:14px">Done</button>`); }
   
@@ -2539,7 +2533,7 @@ function onAction(e) {
   else if (a === 'plan-more') { planMore = !planMore; justAdded.clear(); render(); if (planMore) document.getElementById('more-meals')?.scrollIntoView({ block: 'start' }); }
   else if (a === 'plan-filter') { S.planFilter = el.dataset.filter; S.ideaTag = ''; planMore = false; justAdded.clear(); save(); const t = document.getElementById('pick-tabs'); const was = t && t.getBoundingClientRect().top <= 1; render(); if (was) document.getElementById('pick-tabs')?.scrollIntoView({ block: 'start' }); }
   else if (a === 'add-snacks') { S.planFilter = 'snack'; planAdd = true; save(); render({ top: true }); }
-  else if (a === 'pick-add') { const r = recById(id); const room = r ? P.roomFor(r, P.freeSlots(w.grid, w.days)) : 0; if (!r || room <= 0) { toast('Your week is full'); return; } if (!inLibrary(r.id)) { S.library.push(r.id); justAdded.add(r.id); } w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); refreshPlan(rowSel(r.id)); toast(`${shortName(r)} × ${w.portions[r.id]} in your week`); }
+  else if (a === 'pick-add') { const r = recById(id); const room = r ? P.roomFor(r, P.freeSlots(w.grid, liveDays(w))) : 0; if (!r || room <= 0) { toast('Your week is full'); return; } if (!inLibrary(r.id)) { S.library.push(r.id); justAdded.add(r.id); } w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); refreshPlan(rowSel(r.id)); toast(`${shortName(r)} × ${w.portions[r.id]} in your week`); }
   else if (a === 'snack-add') { const r = recById(id); if (!r) return; w.snacks[r.id] = 7; save(); refreshPlan(rowSel(r.id)); }
   else if (a === 'cup-tick') { const id = el.dataset.id; if (cup.ids.has(id) && w.pantry[id] !== undefined) { delete w.pantry[id]; delete (w.useUp || {})[id]; cup.ids.delete(id); } else { w.pantry[id] = true; cup.ids.add(id); } save(); holdPlace('.cupcheck', () => render()); const t = tillNow(w); if (t) toast(`Shop is now ${P.gbp(t.total)}`); } // the price card has scrolled away by now, so say the new price where the thumb is
   else if (a === 'cup-done') { const off = cup.base === null ? 0 : P.round2(cup.base - (tillNow(w)?.total ?? cup.base)); w.cupChecked = true; save(); render(); toast(off > 0 ? `Cupboard checked. ${P.gbp(off)} off your shop.` : 'Cupboard checked'); }
@@ -2551,7 +2545,7 @@ function onAction(e) {
   else if (a === 'lib-add') { if (!S.library.includes(id)) S.library.push(id); save(); closeSheet(); render(); toast('Added to your recipes'); }
   else if (a === 'lib-remove') { S.library = S.library.filter((x) => x !== id); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; delete wk.snacks?.[id]; relayout(wk); } save(); closeSheet(); render(); toast('Removed from your recipes'); }
   else if (a === 'clear-pantry') { ask(`Untick everything for ${weekLabel(S.activeWeek).toLowerCase()}? Everything your meals need goes back on the shop list.`, 'Untick all').then((ok) => { if (ok) { const had = Object.keys(w.pantry); w.pantry = {}; w.useUp = {}; had.forEach(dropUseBy); useByOpen.clear(); save(); render(); toast('Pantry cleared'); } }); }
-  else if (a === 'clear-week') { ask(`Clear every meal from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.ticks = {}; relayout(); planAdd = null; render({ top: true }); } }); }
+  else if (a === 'clear-week') { ask(`Clear every meal from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.ticks = {}; delete w.skipped; P.layWeek(w, REC()); save(); planAdd = null; render({ top: true }); } }); }
   else if (a === 'close-sheet') dismissSheet();
   else if (a === 'cell' && picked) { dropPicked(el); }
   else if (a === 'cell' && isPast(+el.dataset.day)) { pastCell(w, +el.dataset.day, el.dataset.slot); }
@@ -2628,7 +2622,7 @@ function onChange(e) {
   const t = e.target; const w = W();
   if (t.dataset.pick) {
     const r = recById(t.dataset.pick);
-    const room = P.roomFor(r, P.freeSlots(w.grid, w.days));
+    const room = P.roomFor(r, P.freeSlots(w.grid, liveDays(w)));
     if (t.checked) { if (room <= 0) { t.checked = false; return; } if (!inLibrary(r.id)) { S.library.push(r.id); justAdded.add(r.id); toast('Added to your meals'); } w.portions[r.id] = Math.min(defaultPortions(r), room); } else delete w.portions[r.id]; // a tick under "More meals" adds the recipe to your list as well as your week
     relayout(); refreshPlan(rowSel(r.id));
   }
