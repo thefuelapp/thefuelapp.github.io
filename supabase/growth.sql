@@ -16,7 +16,7 @@ create table if not exists public.events (
   id bigserial primary key,
   at timestamptz not null default now(),
   anon text not null,   -- random id made on the device (not linked to a person)
-  step text not null,   -- visit | open | setup | planned | account | paid | home | shared
+  step text not null,   -- visit | open | setup | planned | account | paid | home | shared | checkin
   src text,             -- ?r= tag: tt, ig, rugby, poster…
   code text,            -- ?c= code: a mate's or a creator's
   unique (anon, step)
@@ -88,7 +88,7 @@ returns void language plpgsql security definer set search_path = public as $$
 declare c text := upper(nullif(left(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'), 20), ''));
 begin
   if coalesce(p_anon, '') !~ '^[a-z0-9-]{8,40}$' then return; end if;
-  if p_step not in ('visit', 'open', 'setup', 'planned', 'account', 'paid', 'home', 'shared') then return; end if;
+  if p_step not in ('visit', 'open', 'setup', 'planned', 'account', 'paid', 'home', 'shared', 'checkin') then return; end if;
   if c is not null and not exists (select 1 from ref_codes where code = c) then c := null; end if;  -- only real codes are kept
   insert into events (anon, step, src, code)
     values (p_anon, p_step, nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_-]', '', 'g')), 24), ''), c)

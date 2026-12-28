@@ -66,15 +66,21 @@ revoke all on function public.redeem_code(text) from public, anon;
 grant execute on function public.redeem_code(text) to authenticated;
 
 -- ===================================================================== 4. a ceiling on the anonymous counters
--- Real use is a handful of rows per phone. Past these numbers it is a script, and the extra rows are simply not written.
+-- Real use is a handful of rows per phone, so past these numbers it is a script. They leave room for 100,000 new people in one day: 600,000 steps
+-- a day is 6 for every one of them, and 6,000 a minute is several times that day's busiest hour. Past them the step is refused with an error, not
+-- dropped: the app keeps a step it got an error for and sends it again another time.
 create or replace function public.track(p_anon text, p_step text, p_src text default null, p_code text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare c text := upper(nullif(left(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'), 20), ''));
 begin
   if coalesce(p_anon, '') !~ '^[a-z0-9-]{8,40}$' then return; end if;
-  if p_step not in ('visit', 'open', 'setup', 'planned', 'account', 'paid', 'home', 'shared') then return; end if;
-  if (select count(*) from events where at > now() - interval '1 minute') >= 400 then return; end if;
-  if (select count(*) from events where at > now() - interval '1 day') >= 40000 then return; end if;
+  if p_step not in ('visit', 'open', 'setup', 'planned', 'account', 'paid', 'home', 'shared', 'checkin') then return; end if;
+  if exists (select 1 from events where anon = p_anon and step = p_step) then return; end if;
+  -- the day is measured by how far the row numbers have moved on, because counting them all for every step would be slow
+  if (select count(*) from (select 1 from events where at > now() - interval '1 minute' limit 6000) m) >= 6000
+    or (select max(id) from events) - (select id from events where at > now() - interval '1 day' order by at limit 1) >= 600000 then
+    raise exception 'too many steps just now';
+  end if;
   if c is not null and not exists (select 1 from ref_codes where code = c) then c := null; end if;  -- only real codes are kept
   insert into events (anon, step, src, code)
     values (p_anon, p_step, nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_-]', '', 'g')), 24), ''), c)
@@ -83,14 +89,15 @@ end $$;
 revoke all on function public.track(text, text, text, text) from public;
 grant execute on function public.track(text, text, text, text) to anon, authenticated;
 
+create index if not exists ref_codes_mate_created_idx on public.ref_codes (created_at) where kind = 'mate';
 create or replace function public.make_mate_code(p_anon text) returns json language plpgsql security definer set search_path = public as $$
 declare r ref_codes%rowtype; c text; letters text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; i int; tries int := 0;
 begin
   if coalesce(p_anon, '') !~ '^[a-z0-9-]{8,40}$' then return json_build_object('ok', false); end if;
   select * into r from ref_codes where kind = 'mate' and owner_anon = p_anon;
   if found then return json_build_object('ok', true, 'code', r.code, 'secret', r.secret); end if;
-  if (select count(*) from ref_codes where kind = 'mate' and created_at > now() - interval '1 minute') >= 60 then return json_build_object('ok', false); end if;
-  if (select count(*) from ref_codes where kind = 'mate' and created_at > now() - interval '1 day') >= 5000 then return json_build_object('ok', false); end if;
+  if (select count(*) from ref_codes where kind = 'mate' and created_at > now() - interval '1 minute') >= 1000 then return json_build_object('ok', false); end if;
+  if (select count(*) from ref_codes where kind = 'mate' and created_at > now() - interval '1 day') >= 50000 then return json_build_object('ok', false); end if;
   loop
     c := ''; for i in 1..6 loop c := c || substr(letters, 1 + floor(random() * length(letters))::int, 1); end loop;
     exit when not exists (select 1 from ref_codes where code = c);
