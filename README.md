@@ -21,7 +21,7 @@ is archived as `~/Projects/fuel-app-ARCHIVED`. Never run that script again, and 
 3. A new file the app opens with (a script, a data file, a font) goes in the `FILES` list in `app/sw.js`: one line. The tests say so if a script or data file is missing.
 4. `npm run stamp`, last, and commit the `app/release.txt` it writes. After a merge that touched `app/`, run it again.
 5. `npm run check` (every app script parses, the site's files are present, the stamp is current, the tests pass).
-6. Open a pull request. Merging it is the deploy.
+6. Open a pull request. GitHub runs the same check and the database tests on it (`.github/workflows/tests.yml`). Merging it is the deploy.
 
 **How an update reaches people.** The app opens from the copy on the phone and looks for a newer one behind it, so a merge shows on the
 *second* open after it, not the first. If the stamp was forgotten nothing breaks: a phone then waits until it has seen the same files twice,
@@ -66,13 +66,14 @@ may ever be committed: see "Secrets" below.
 | `scripts/check.sh` | The pre-merge check (`npm run check`). |
 | `app/sw.js`, `app/release.txt`, `scripts/stamp.mjs` | The copy of the app kept on the phone, and the fingerprint that tells a whole release from a half-delivered one. |
 | `scripts/sw-off.js` | The off switch for it. See "If the kept copy ever goes wrong". |
+| `.github/workflows/tests.yml` | Runs that check and the database tests on every pull request. |
 | `SETUP-CLOUD.md` | The original Supabase set-up guide, kept as history. |
 | `IOS-APP-STORE.md` | Where the App Store work stands. |
 
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 96 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 92 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
