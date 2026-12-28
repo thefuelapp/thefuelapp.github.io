@@ -6,6 +6,7 @@ const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js'
 // The only things kept: the app's own folder, plus the one library and the font it loads from outside.
 const APP = new URL('./', self.location).href, KEEP = [APP, 'https://cdn.jsdelivr.net/npm/', 'https://fonts.googleapis.com/css2', 'https://fonts.gstatic.com/s/'], keeps = (r) => KEEP.some((k) => r.url.startsWith(k));
 const path = (r) => r.url.split(/[?#]/)[0], isPage = (r) => r.mode === 'navigate' && [APP, APP + 'index.html'].includes(path(r)), place = (r) => ASSETS.findIndex((a) => new URL(a, APP).href === path(r));
+const PATIENCE = 3000, wait = (ms) => new Promise((r) => setTimeout(r, ms)); // a line that is there but lets nothing through (a supermarket) must not keep the app shut
 let fresh = null; // the files of a version newer than this worker, straight from the site: the app that is open runs on these and never on a kept one. [] = nothing whole is kept, so everything comes from the site.
 
 // Every file as the site has it now, each one complete, or an error. A 404 is let through (a newer version may have dropped a file) unless it is the page itself.
@@ -30,7 +31,7 @@ async function news(had) {
 }
 async function openApp(request) {
   const had = await keptSet(await caches.open(VERSION)), kept = had && had[0];
-  const files = await news(had).catch(() => null);
+  const files = await (kept ? Promise.race([news(had), wait(PATIENCE)]) : news(had)).catch(() => null); // too slow counts as nothing new: a new version's own worker keeps downloading behind this
   if (!files) { fresh = kept ? null : []; return kept || fetch(request); }
   if (files[0].type === 'opaqueredirect') { fresh = []; return fetch(request); } // the site has moved: let the browser follow
   const same = (await files[ASSETS.indexOf('./sw.js')].clone().text()).includes(`'${VERSION}'`); // if not, that version's own worker, which knows all its files, does the keeping
@@ -38,10 +39,13 @@ async function openApp(request) {
   return files[0].clone();
 }
 const appFile = async (request) => (fresh ? fresh[place(request)]?.clone() : await (await caches.open(VERSION)).match(request, { ignoreSearch: true })) || fetch(request);
-// Photos, the other pages, the library and the font: the site first, the kept copy if that fails. An error answer (429, 503...) is never kept, or it would replace the good copy.
-function other(request) {
-  const kept = () => caches.match(request, { ignoreSearch: true }), own = request.url.startsWith(APP);
-  return fetch(request).then((res) => { if (res.status >= 400) return own ? kept().then((r) => r || res) : res; const copy = res.clone(); caches.open(VERSION).then((c) => c.put(request, copy)); return res; }).catch(() => kept().then((r) => r || (request.mode === 'navigate' ? openApp(request) : fetch(request))));
+// Photos and the other pages: the site first, the kept copy if that fails or takes too long. The library and the font: the kept copy at once, a fresh one behind it.
+// An error answer (429, 503...) is never kept, or it would replace the good copy.
+async function other(request) {
+  const own = request.url.startsWith(APP), kept = await caches.match(request, { ignoreSearch: true });
+  const site = fetch(request).then((res) => { if (res.status >= 400) return (own && kept) || res; const copy = res.clone(); caches.open(VERSION).then((c) => c.put(request, copy)); return res; });
+  if (!kept) return site.catch(() => (request.mode === 'navigate' ? openApp(request) : fetch(request)));
+  return Promise.race([site.catch(() => kept), wait(own ? PATIENCE : 0).then(() => kept)]);
 }
 self.addEventListener('install', (e) => { e.waitUntil(askSite('no-cache').then(keepAll).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => caches.open(VERSION)).then((c) => c.keys().then((all) => Promise.all(all.filter((r) => !keeps(r)).map((r) => c.delete(r))))).then(() => self.clients.claim())); });
