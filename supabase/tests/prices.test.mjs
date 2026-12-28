@@ -78,4 +78,14 @@ expect('the weekly job keeps the approval beside its new price', by('penne')?.pr
 expect('a price nobody looked at is not marked approved', by('rice')?.price === 3 && by('rice')?.approved === null, next);
 expect('the dismissed report has gone', (await j(`select owner_price_queue() as j`)).reports.length === 40);
 
+// half price for a week: the odd price waited, the ordinary one has come back since
+await db.exec(`reset role; insert into ingredient_prices (ingredient_id, shop, pack_name, size, price, checked_at, status, prev_price) values ('oats', 'asda', 'Oats 1kg', 1000, 1.5, '2027-01-05', 'pending', 3), ('oats', 'asda', 'Oats 1kg', 1000, 3, '2026-12-29', 'live', 3)`);
+await as('authenticated', CAM, 'cam@example.com'); const waiting = async () => (await j(`select owner_price_queue() as j`)).pending.filter((p) => p.ingredient_id === 'oats').length, oats = async () => (await j(`select fuel_prices() as j`)).rows.find((r) => r.id === 'oats').price;
+expect('a waiting price newer than the live one is shown', await waiting() === 1);
+await db.exec(`reset role; update ingredient_prices set checked_at = '2027-01-12' where ingredient_id = 'oats' and status = 'live'`); await as('authenticated', CAM, 'cam@example.com');
+expect('once a newer price has gone in, it is not', await waiting() === 0, await waiting());
+const late = await decide(true, 'oats', 'asda', 'Oats 1kg'); expect('approving it from a page left open says why not', late.ok === false && /newer price/.test(late.error || ''), late); expect('and the newer price stays', await oats() === 3, await oats());
+await db.exec(`reset role; update ingredient_prices set price = 4, checked_at = '2027-01-19' where ingredient_id = 'oats' and status = 'pending'`); await as('authenticated', CAM, 'cam@example.com');
+expect('the next odd price waits as usual', await waiting() === 1 && (await decide(true, 'oats', 'asda', 'Oats 1kg')).ok === true && await oats() === 4, await oats());
+
 console.log(`${ok} passed, ${bad} failed`); if (bad) process.exit(1);
