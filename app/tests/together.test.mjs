@@ -54,3 +54,10 @@ test('every field the app keeps in the plan is in a backup', async () => {
   const written = [...src.matchAll(/(?<![\w.$])S\.([a-zA-Z]+)(?=(?:\??\.?\[[^\]]+\])? ?(?:\|\||\?\?)?=(?!=))/g)].map((m) => m[1]), plan = Object.keys(planOf(Object.fromEntries([...written, ...Object.keys(app.S)].map((k) => [k, 1])))); assert.ok(plan.includes('spendLog') && plan.includes('weights'));
   assert.deepEqual(plan.filter((k) => ![...app.run('BACKUP'), 'monFirst', 'setupFirst', 'useByOld'].includes(k)), []);
 });
+
+for (const last of ['here', 'there']) test(`the shop finished on one phone, and what was paid typed in on the other, newest ${last}: the typed amount stays, and nothing is called a clash`, async () => {
+  const app = await openApp({ at: '2026-12-29T12:00', state: state() }); app.run('agree')(EARLY, copy(app.S)); const theirs = copy(app.S), t = newest(last), typed = { shop: 'aldi', total: 31.4, weekly: 20, source: 'till', date: '2026-12-29' }; app.press('go-tab', { to: 'shop' });
+  for (const l of app.run('shopTotals(W())').chosen.lines) tick(app, `aldi:${l.id}`); assert.ok(app.S.spendLog[MON].total > 0); app.S.settings.budget = 60; app.run('save')(); const auto = copy(app.S);
+  Object.assign(theirs, { spendLog: { [MON]: typed }, updatedAt: t, planEdit: t }); app.run('settle')(theirs, ''); assert.deepEqual(app.S.spendLog[MON], typed); assert.equal(app.S.settings.budget, 60); assert.deepEqual(app.S.replaced || [], []);
+  const other = await openApp({ at: '2026-12-29T12:00', state: state() }); other.run('agree')(EARLY, copy(other.S)); other.S.spendLog = { [MON]: { ...typed } }; other.run('save')(); Object.assign(auto, { updatedAt: t, planEdit: t }); other.run('settle')(auto, ''); assert.deepEqual(other.S.spendLog[MON], typed, 'and on the phone it was typed on');
+});

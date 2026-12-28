@@ -220,7 +220,8 @@ export function joinInto(win, lose, had, mine, newer) {
     else if (had.first) { if ((keep && !(here && there)) || (week && idle(here) !== idle(there))) { b = ''; if (keep && had.at && (newer ? here : there)) doubt = true; } else b = newer ? here : there; }
     if (week && !(w && l)) b = ''; else if (week && idle(w) !== idle(l) && (!b || idle(b))) b = idle(w) ? w : l; // no phone takes a week away: the old ones go by the date
     if (l === b) continue;
-    if (w && w !== b) { if (l && !(week && idle(l))) lost.push(p); continue; }
+    const paid = (x) => x?.box[0] === 'spendLog' && x.v?.source === 'till'; // typed from the receipt: what was really paid, so the app's own sum for that week never takes its place
+    if (w && w !== b && !(paid(L[p]) && !paid(W[p]))) { if (l && !(week && idle(l)) && !(paid(W[p]) && !paid(L[p]))) lost.push(p); continue; }
     putPiece(win, at, L[p]?.v); if (week) weeks.push(at.id); if (w || !(week && idle(l))) took = true; // an empty week made ready on a Monday is no change
   }
   const back = (k, from, used) => { for (const x of from) if (used.has(x.id) && !(win[k] || []).some((y) => y.id === x.id)) { (win[k] ||= []).push(x); took = true; } }; // a recipe still planned, or a food still in a recipe, was not really taken away
