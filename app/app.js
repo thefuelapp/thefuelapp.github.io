@@ -633,6 +633,7 @@ function sparkline(pts, { refY = null, H = 92, W = 300 } = {}) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${refY != null ? `<line x1="0" x2="${W}" y1="${y(refY).toFixed(1)}" y2="${y(refY).toFixed(1)}" class="refline"/>` : ''}<polyline points="${line}"/>${dots}${labels}${lastLabel}</svg>`;
 }
 // v100 Home: where the week is at. Three step chips, the next thing to do with one arrow, and a thin line for how far through you are.
+const onlyTubs = (w) => !Object.keys(weekCounts(w, { live: true })).length && Object.values(lockedCells(w)).some((v) => P.isTub(v));
 function homeTop(w) {
   const recipes = REC(), ing = ING();
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length > 0;
@@ -641,7 +642,9 @@ function homeTop(w) {
   const rs = planned ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true }), recipes) : null;
   const cookGone = planned && cookDate(w, S.activeWeek) < todayISO();
   const due = checkinWeeks();
-  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: !!w.done && !(T?.byShop[w.done.shop]?.lines || []).some((l) => !l.got) }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w)) }];
+  // nothing to cook = what is left to eat is all freezer tubs; nothing to buy = that, or it is all in Pantry already
+  const noCook = onlyTubs(w), noShop = planned && !Object.keys(T.needs).length && (noCook || Object.keys(T.counts).length > 0);
+  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: noShop || (!!w.done && !(T?.byShop[w.done.shop]?.lines || []).some((l) => !l.got)) }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w) || noCook) }];
   const left = steps.filter((x) => !x.done).length; const now = steps.findIndex((x) => !x.done);
   const chips = `<div class="hsteps">${steps.map((x, i) => `${i ? '<i></i>' : ''}<button class="${x.done ? 'done' : i === now ? 'now' : ''}" data-action="go-tab" data-to="${x.k}">${x.word}${x.done ? ic('check', 14) : ''}</button>`).join('')}<span>${left ? `${left} to go` : 'All done'}</span></div>`;
   let next = null; const again = lines.filter((l) => l.more).length; // ticked, but open again for the extra
@@ -1012,7 +1015,7 @@ function renderCook() {
   if (cookView && !rs.list.some((x) => x.recipe.id === cookView) && !fresh.some((x) => x.recipe.id === cookView)) cookView = null;
   if (cookView) return cookPage(w, cookView, rs, fm, fresh);
   const head = `${titleRow('Cook', 3, '')}${weekSwitch()}`;
-  if (!rs.list.length && !fresh.length) return `${head}<p class="lit">Nothing to cook yet. <b>Pick your meals</b> and the cook list builds itself.</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>`;
+  if (!rs.list.length && !fresh.length) return `${head}<p class="lit">${onlyTubs(w) ? 'Nothing to cook. Your meals this week come out of the freezer.' : 'Nothing to cook yet. <b>Pick your meals</b> and the cook list builds itself.'}</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>`;
   const cookOn = cookDate(w, S.activeWeek), t = todayISO(); const gone = cookOn < t;
   const ck = w.cooked || {}; const todo = rs.list.filter((x) => !ck[x.recipe.id]); const minsLeft = todo.reduce((m, x) => m + x.recipe.cookMinutes, 0);
   const whenWord = cookOn === t ? 'tonight' : cookOn === addDays(t, 1) ? 'tomorrow' : `on ${P.DAYS[w.cookDay]}`;
@@ -1414,7 +1417,7 @@ function renderShop() {
   for (const e of extras(w)) (usedBy[e.id] ||= []).push(e.scope === 'week' ? 'extra this week' : 'extra every week');
   const choiceHtml = Object.keys(rawNeeds).map(ingById).filter((it) => it?.choices?.length).map((it) => { const picks = chosenFor(w, it); return `<div class="small muted" style="margin-bottom:6px"><b>${esc(it.name)}</b> · pick yours</div><div class="chip-row">${it.choices.map((c) => `<button class="chip ${picks.includes(c) ? 'on' : ''}" data-action="choice-toggle" data-choice="${it.id}" data-val="${c}">${esc((ingById(c)?.name || c).replace(/^Frozen /, ''))}</button>`).join('')}</div>`; }).join('');
   const shopTop = `${titleRow('Shop', 2, '')}${weekSwitch()}`; const head = shopTop + tipCard('shop');
-  if (!Object.keys(needsAll).length) return `${head}<p class="lit">Nothing to buy yet. <b>Pick your meals</b> and the list builds itself.</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>${gl('Also buy every week', gr('Add something', '', 'data-action="extra-add"', { icon: 'plus' }), 'Things that are not part of a meal but you always get. They are priced into the list.')}`;
+  if (!Object.keys(needsAll).length) return `${head}<p class="lit">${onlyTubs(w) ? 'Nothing to buy. Your meals this week come out of the freezer.' : 'Nothing to buy yet. <b>Pick your meals</b> and the list builds itself.'}</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>${gl('Also buy every week', gr('Add something', '', 'data-action="extra-add"', { icon: 'plus' }), 'Things that are not part of a meal but you always get. They are priced into the list.')}`;
   const budget = S.settings.budget;
   // The budget is judged on the one total. If only one-off stock-ups push it over we say so kindly (amber, not red): next week is just the food.
   const verdict = P.budgetVerdict(chosen.weekly, 0, budget); // v86: the budget is judged on the week's food; one-off basics are shown on their own
