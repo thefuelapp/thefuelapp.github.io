@@ -616,7 +616,7 @@ function homeTop(w) {
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length > 0;
   const T = planned ? shopTotals(w) : null; const c = T ? T.chosen : null; const lines = c ? c.lines : []; // every line on the list, basics included, so Home and Shop count the same
   const ticked = c ? lines.filter((l) => w.ticks[`${c.shop}:${l.id}`]).length : 0;
-  const rs = planned ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true }), recipes) : null;
+  const rs = planned ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true }), recipes) : null;
   const cookGone = planned && cookDate(w, S.activeWeek) < todayISO();
   const due = checkinWeeks();
   const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: !!w.done }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w)) }];
@@ -635,7 +635,7 @@ function homeTop(w) {
 }
 // v100: this week's meals as photos, on Home. Tapping one opens it on Cook.
 function homeMenu(w) {
-  const items = Object.entries(P.gridCounts(w.grid)).filter(([id, n]) => n > 0 && recById(id)).sort((a, b) => b[1] - a[1]);
+  const items = Object.entries(P.gridCounts(liveGrid(w))).filter(([id, n]) => n > 0 && recById(id)).sort((a, b) => b[1] - a[1]);
   if (!items.length) return '';
   return `<div class="hmenu-h"><h2>On the menu</h2><span>Tap one to cook it</span></div><div class="hmenu">${items.map(([id, n]) => { const r = recById(id); return `<button class="hmeal" data-action="cook-open" data-id="${id}" aria-label="${esc(r.name)}: open on Cook">${photoImg(r)}<span class="mt-scrim"></span><b class="mt-cnt">×${n}</b><span class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${r.cookMinutes ? `${r.cookMinutes} min` : 'No cooking'}</span>${hasTag(r)}</span></button>`; }).join('')}</div>`;
 }
@@ -840,7 +840,7 @@ function planTop(w) {
   let midweek = '';
   const goneDays = S.activeWeek === S.thisMon ? todayIdx() : 0;
   if (goneDays > 0 && goneDays < 6 && chosen.length) {
-    const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true }), recipes); const t = todayIdx();
+    const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true, live: true }), recipes); const t = todayIdx();
     midweek = `<div class="card midweek"><b>Started on a ${DAY_FULL[t]}?</b><div class="chips" style="margin:6px 0 8px"><em>${goneDays} day${goneDays > 1 ? 's' : ''} gone</em><em>${st.slots} meals</em><em>cook ${cookLabel(w, S.activeWeek)}</em><em>${rs.list.length} recipe${rs.list.length === 1 ? '' : 's'} · ${rs.minutes} min</em></div>${cookDayChips(w)}</div>`;
   }
   const planT = chosen.length ? shopTotals(w) : null, c = planT?.chosen || null;
@@ -964,7 +964,7 @@ function lateWarnings(w) {
   const out = [];
   for (const [rid, n] of Object.entries(w.portions)) {
     const r = recById(rid); if (!r || !n || r.cookMinutes === 0) continue;
-    const tp = P.tubPlan(r, w.grid, w.cookDay, freshMap(w));
+    const tp = P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w));
     if (tp.late.length) out.push(`<div class="warn-box"><b>${esc(r.name)}</b> keeps ${r.fridgeDays} day${r.fridgeDays === 1 ? '' : 's'} and can't be frozen, so the ${tp.late.map((d) => P.DAYS[d]).join(', ')} portion${tp.late.length > 1 ? 's need' : ' needs'} a second cook midweek. Move ${tp.late.length > 1 ? 'them' : 'it'} earlier or swap for a freezer recipe.</div>`);
   }
   return out.join('');
@@ -974,16 +974,16 @@ function defaultPortions(r) { return r.slots[0] === 'breakfast' ? 4 : 3; }
 // ----- Cook (v101): how long is left, the next recipe as one big photo with Start cooking on it, the rest as posters. Each opens its own page. -----
 const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
 const REHEAT = { none: 'Eat it cold', microwave: 'Microwave 2–3 min, stir halfway', hob: 'Warm it through in a pan', 'air-fryer': 'Air-fryer 6 min at 180°C' };
-function cookData(w) {
-  const all = weekCounts(w), fm = freshMap(w);
-  const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true }), REC());
+function cookData(w) { // the days still to come, the same meals Shop buys for
+  const all = weekCounts(w, { live: true }), fm = freshMap(w);
+  const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true, live: true }), REC());
   const fresh = Object.entries(all).filter(([rid, n]) => n > 0 && recById(rid)?.cookMinutes === 0).map(([rid, n]) => ({ recipe: recById(rid), portions: n }));
-  for (const c of P.freshCells(w.grid, fm)) { const r = recById(c.id); if (r) fresh.push({ recipe: r, portions: 1, day: P.DAYS[c.day] }); }
+  for (const c of P.freshCells(liveGrid(w), fm)) { const r = recById(c.id); if (r) fresh.push({ recipe: r, portions: 1, day: P.DAYS[c.day] }); }
   const grouped = {};
   for (const x of fresh) { const g = (grouped[x.recipe.id] ||= { recipe: x.recipe, portions: 0, days: [] }); g.portions += x.portions; if (x.day && !g.days.includes(x.day)) g.days.push(x.day); }
   return { rs, fm, fresh: Object.values(grouped) };
 }
-const cookedAll = (w) => { const l = cookData(w).rs.list; return l.length > 0 && l.every((x) => (w.cooked || {})[x.recipe.id]); };
+const cookedAll = (w) => { const l = cookData(w).rs.list, ck = w.cooked || {}; return (l.length > 0 || Object.values(ck).some(Boolean)) && l.every((x) => ck[x.recipe.id]); };
 function renderCook() {
   const w = W(); const { rs, fm, fresh } = cookData(w);
   if (cookView && !rs.list.some((x) => x.recipe.id === cookView) && !fresh.some((x) => x.recipe.id === cookView)) cookView = null;
@@ -1014,7 +1014,7 @@ function renderCook() {
 function cookPage(w, id, rs, fm, fresh) {
   const r = recById(id); const ing = ING(); const batch = rs.list.find((x) => x.recipe.id === id); const fr = fresh.find((x) => x.recipe.id === id);
   const n = batch ? batch.portions : 1; const mt = metaFor(r);
-  const scaled = P.scaleIngredients(r, n, ing); const tp = batch ? P.tubPlan(r, w.grid, w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
+  const scaled = P.scaleIngredients(r, n, ing); const tp = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
   const eye = batch ? `${rs.list.indexOf(batch) + 1} of ${rs.list.length} · ${cooked ? 'cooked' : `batch on ${P.DAYS[w.cookDay]}`}` : `Made fresh${fr && fr.days.length ? ` on ${fr.days.join(', ')}` : ''}`;
   const fact = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   const facts = batch ? `<div class="rp-facts">${fact(n, n === 1 ? 'portion' : 'portions')}${fact(r.cookMinutes, 'minutes')}${fact(tp.total, tp.total === 1 ? 'tub' : 'tubs')}</div>`
@@ -1034,11 +1034,11 @@ function cookPage(w, id, rs, fm, fresh) {
   ${r.method.length ? `<div class="ckdock"><button class="btn block" data-action="cm-open" data-id="${id}">Start cooking<span> · one step at a time</span></button></div>` : ''}`;
 }
 // ----- Cook mode (v100): one step on the screen with the photo, a timer when the step has a time in it, and what that step needs. -----
-const CM = { id: null, step: 0, timer: null, tick: null, lock: null };
+const CM = { id: null, step: 0, n: 0, timer: null, tick: null, lock: null };
 function cmSteps(r, w) {
-  const tp = P.tubPlan(r, w.grid, w.cookDay, freshMap(w));
+  const tp = P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w));
   const reheat = REHEAT[r.reheat] || '';
-  const box = !(weekCounts(w, { fresh: freshMap(w), skipFresh: true })[r.id] > 0) ? [] : [tp.fridge.length ? `Fridge: ${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.` : '', tp.freezer.length ? `Freezer: ${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.` : '', reheat ? `To reheat: ${reheat.charAt(0).toLowerCase() + reheat.slice(1)}.` : ''].filter(Boolean);
+  const box = !(weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id] > 0) ? [] : [tp.fridge.length ? `Fridge: ${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.` : '', tp.freezer.length ? `Freezer: ${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.` : '', reheat ? `To reheat: ${reheat.charAt(0).toLowerCase() + reheat.slice(1)}.` : ''].filter(Boolean);
   return [...r.method.map((t) => ({ t })), ...(box.length ? [{ t: `Box it up. ${box.join(' ')}`, box: true }] : [])];
 }
 // The first sentence is what to do now: it is bright, the rest of the step sits back a little.
@@ -1048,7 +1048,7 @@ const cmClock = (ms) => { const sec = Math.max(0, Math.round(ms / 1000)); const 
 function cmRender() {
   const el = document.getElementById('cookmode'); const w = W(); const r = recById(CM.id); if (!el || !r) { cmClose(); return; }
   const steps = cmSteps(r, w); const k = Math.min(CM.step, steps.length - 1); const stp = steps[k]; const last = k === steps.length - 1;
-  const n = weekCounts(w, { fresh: freshMap(w), skipFresh: true })[r.id] || weekCounts(w)[r.id] || 1;
+  const n = CM.n ||= weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id] || weekCounts(w, { live: true })[r.id] || 1; // kept until cook mode closes: midnight must not change the amounts half way through
   const low = stp.t.toLowerCase();
   const need = stp.box ? [] : P.scaleIngredients(r, n, ING()).filter((x) => { const kw = keywordFor({ name: x.name }); return kw && low.includes(kw); });
   const time = stp.box ? null : cmTime(stp.t); const run = CM.timer;
@@ -1065,7 +1065,7 @@ function cmRender() {
     <div class="cm-nav"><button class="btn ghost" data-action="${k === 0 ? 'cm-close' : 'cm-back'}">${k === 0 ? 'Close' : 'Back'}</button><button class="btn" data-action="${last ? 'cm-done' : 'cm-next'}">${last ? 'Done' : 'Next step'}</button></div>`;
   el.hidden = false;
 }
-async function cmOpen(id) { CM.id = id; CM.step = 0; cmRender(); try { CM.lock = await navigator.wakeLock?.request('screen'); } catch {} }
+async function cmOpen(id) { CM.id = id; CM.step = 0; CM.n = 0; cmRender(); try { CM.lock = await navigator.wakeLock?.request('screen'); } catch {} }
 function cmClose() { const el = document.getElementById('cookmode'); if (el) { el.hidden = true; el.innerHTML = ''; } cmTimerStop(); CM.id = null; try { CM.lock?.release(); } catch {} CM.lock = null; }
 function cmTimerStop() { clearInterval(CM.tick); CM.tick = null; if (CM.timer) setTimerNote(0); CM.timer = null; }
 function cmTimerStart(mins) {
