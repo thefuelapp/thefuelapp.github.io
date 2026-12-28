@@ -153,7 +153,9 @@ export function decide({ item, shop, term, products, stored, today }) {
     }
   }
   if (!packs.length && NEW_SHOPS.includes(shop)) { const p = proposePack(item, term, products); if (p) { seen++; wait(row(p.name, p.size, p.price, null, 'pending', 'seed')); } }
-  return { expected: packs.length, seen, rows };
+  // A price the table would refuse (prices.sql: over 0 and under £200) is a mistake on the shop's page. Left out here, it no longer stops every other pack.
+  const sane = rows.filter((r) => { const p = Math.round(r.price * 100); return p >= 1 && p < 20000; });
+  return { expected: packs.length, seen: seen - (rows.length - sane.length), rows: sane };
 }
 
 // ---------------------------------------------------------------- one call's worth of work
