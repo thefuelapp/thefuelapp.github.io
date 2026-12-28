@@ -10,7 +10,7 @@ import { shopSwitcher } from './shop-switcher.js';
 import * as M from './memory.js';
 import { planScreens, drawCard } from './share-plan.js';
 import { lockIn } from './community.js';
-import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
+import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue, savePhone, cannotSaveText } from './insights.js';
 
 const KEY = 'fuel:v1';
 const APP_VERSION = 'v110';
@@ -117,9 +117,12 @@ function syncable() { const { tab, search, planSearch, planFilter, pantrySearch,
 function save() {
   S.updatedAt = new Date().toISOString();
   if (cloud.enabled && !cloud.user && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  const why = savePhone(KEY, S); if (why !== cannotSave) { cannotSave = why; drawCannotSave(); }
   pushStateSoon(syncable); notePlanned();
 }
+// The phone would not save (full, or the browser blocks it): one box at the top of the page until it saves again or they tap OK. Told once, then left alone.
+let cannotSave = '', cannotSaveSeen = false;
+function drawCannotSave() { document.getElementById('cannotsave')?.remove(); if (cannotSave && !cannotSaveSeen) document.getElementById('view').insertAdjacentHTML('afterbegin', `<div class="bad-box" id="cannotsave">${cannotSaveText(cannotSave, !!cloud.user)}<br><button class="btn ghost" data-action="cannot-save-ok" style="margin-top:8px">OK</button></div>`); }
 
 // ---------- the free first week, and who can use the app ----------
 // Everyone gets every feature free: no account, no card. Since v86 the clock starts at the first PLANNED week (7+ meals), not at
@@ -470,6 +473,7 @@ async function boot() {
   if (canUse()) ensureIntro();
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
+    drawCannotSave(); // what it says depends on being signed in
     const gated = gateScreen();
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
     if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); LOCK.refresh(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
@@ -581,7 +585,7 @@ function render(opts = {}) {
   const body = page(); const inRecipe = S.tab === 'cook' && !!cookView; // the recipe page and the screens under More carry their own Back, so no brand bar
   view.classList.toggle('has-dock', page === renderPlan || inRecipe); view.classList.toggle('bare', inRecipe);
   const bar = `<div class="brandbar">${S.tab === 'settings' ? '' : `<button class="gear" data-action="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`}<span class="wordmark" aria-label="Fuel">FU<b>£</b>L</span>${S.tab === 'settings' ? '' : trialPill()}</div>`;
-  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar) + body;
+  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar) + body; drawCannotSave();
   view.scrollTop = opts.top ? 0 : y; showPill(view);
   view.classList.remove('push', 'pop'); // a page turn never outlives the next draw (an animation paused in the background would leave the page dim)
   if (opts.anim) { void view.offsetWidth; view.classList.add(opts.anim); view.addEventListener('animationend', () => view.classList.remove('push', 'pop'), { once: true }); }
@@ -2552,6 +2556,7 @@ function onAction(e) {
   else if (a === 'lib-remove') { S.library = S.library.filter((x) => x !== id); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; delete wk.snacks?.[id]; relayout(wk); } save(); closeSheet(); render(); toast('Removed from your recipes'); }
   else if (a === 'clear-pantry') { ask(`Untick everything for ${weekLabel(S.activeWeek).toLowerCase()}? Everything your meals need goes back on the shop list.`, 'Untick all').then((ok) => { if (ok) { const had = Object.keys(w.pantry); w.pantry = {}; w.useUp = {}; had.forEach(dropUseBy); useByOpen.clear(); save(); render(); toast('Pantry cleared'); } }); }
   else if (a === 'clear-week') { ask(`Clear every meal from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.ticks = {}; relayout(); planAdd = null; render({ top: true }); } }); }
+  else if (a === 'cannot-save-ok') { cannotSaveSeen = true; drawCannotSave(); }
   else if (a === 'close-sheet') dismissSheet();
   else if (a === 'cell' && picked) { dropPicked(el); }
   else if (a === 'cell' && isPast(+el.dataset.day)) { pastCell(w, +el.dataset.day, el.dataset.slot); }
