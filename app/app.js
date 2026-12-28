@@ -590,7 +590,7 @@ const ASIDE = 'fuel:aside'; try { if (!localStorage.getItem(KEY)) localStorage.r
 function aside() { const out = []; try { for (let st = JSON.parse(localStorage.getItem(ASIDE)); st; st = st.under) out.push(st); } catch {} return out; }
 function keepAside(list) { if (list.length) localStorage.setItem(ASIDE, JSON.stringify(list.reduceRight((under, st) => ({ ...st, under }), undefined))); else localStorage.removeItem(ASIDE); }
 function startEmpty(uid) {
-  if (!S.owner || S.owner === uid) return; const list = aside(), back = list.find((st) => st.owner === uid), waits = !!S.settings.onboarded && (!!S.signedOutEdits || agreed(S.owner)?.at !== (S.updatedAt || ''));
+  if (!S.owner || S.owner === uid) return; const list = aside(), back = list.find((st) => st.owner === uid), waits = !!S.settings.onboarded && (!!S.signedOutEdits || !!agreed(S.owner)?.first || agreed(S.owner)?.at !== (S.updatedAt || '')); // first: never compared with the account since an update, so nobody knows
   try { keepAside([{ ...S, waits }, ...list.filter((st) => st.owner !== uid && st.owner !== S.owner)]); } catch { return; }
   const mate = S.mate; let mine = { mate }; if (back) { const { under, waits: had, ...st } = back; mine = cleanState(st); } for (const k of Object.keys(S)) delete S[k]; Object.assign(S, baseState(), mine, { tab: 'home' });
   bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); render({ top: true }); if (waits && !back) toast('This account has its own plan. The one that was here waits on this phone for its own account.', 7000);
