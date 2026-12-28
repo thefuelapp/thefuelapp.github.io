@@ -1200,7 +1200,9 @@ function tillNow(w, o) { const t = shopTotals(w, o); return Object.keys(t.needsA
 
 // ----- "Plan my week for me": one tap fills a sensible week to the person's targets, budget and dislikes (autoplan.js) -----
 function autoPlan(seed = 1, opts = {}) {
-  if (S.activeWeek === S.thisMon && W().days.filter((on, i) => on && !isPast(i)).length < 2) { S.activeWeek = S.nextMon; toast('This week is nearly over, so here is next week.'); }
+  const left = liveDays(W()).filter(Boolean).length; // days that can still be planned
+  if (S.activeWeek === S.thisMon && left < 2 && !weekLocked(S.nextMon)) { S.activeWeek = S.nextMon; toast('This week is nearly over, so here is next week.'); }
+  else if (!left) { toast('Every day left is skipped. Tap a day to put it back first.', 3500); return; }
   const w = W(); const before = seed > 1 && Object.keys(w.portions || {}).length ? { ...w.portions } : null; // "Try another week": steer away from this one
   if (S.activeWeek === S.thisMon) for (let i = 0; i < 7; i++) if (isPast(i) && !P.SLOTS.some((sl) => P.isRecipeCell(w.grid?.[i]?.[sl]))) w.days[i] = false; // gone, empty days: nothing to plan
   toast('Planning your week…', 4000);
