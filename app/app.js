@@ -2686,7 +2686,7 @@ function onAction(e) {
   }
   else if (a === 'add-ing-row') addIngRow();
   else if (a === 'rm-row') el.closest('.ing-row').remove();
-  else if (a === 'new-ingredient') openSheet(newIngredientForm());
+  else if (a === 'new-ingredient') { const inner = document.getElementById('sheet-inner'), recipe = [...inner.childNodes]; openSheet(newIngredientForm(), () => { openSheet(''); inner.append(...recipe); }); } // the half-typed recipe is put aside as it is, and comes back however this one closes
   else if (a === 'export') {
     const txt = JSON.stringify({ weeks: S.weeks, activeWeek: S.activeWeek, customRecipes: S.customRecipes, customIngredients: S.customIngredients, settings: S.settings, inbox: S.inbox });
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Backup copied. Paste it somewhere safe.'), () => showText('Copy this backup', txt));
@@ -2815,7 +2815,9 @@ function onSubmit(e) {
   if (f.id === 'ing-form') {
     const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 80);
     S.customIngredients = S.customIngredients.filter((i) => i.id !== id).concat([{ id, name, unit: fd.get('unit'), protein: +fd.get('protein') || 0, category: fd.get('category'), store: fd.get('store'), packs: [] }]);
-    bustCaches(); save(); openSheet(recipeForm()); addIngRow(); return;
+    bustCaches(); save(); closeSheet(); // back to the recipe, whose lists were made before this ingredient was
+    for (const list of [...document.getElementById('ing-rows').querySelectorAll('select'), document.getElementById('ing-row-t').content.querySelector('select')]) if (![...list.options].some((o) => o.value === id)) list.add(new Option(`${name} (${fd.get('unit')})`, id));
+    return;
   }
   if (f.id === 'recipe-form') {
     const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 80);
