@@ -374,6 +374,7 @@ function setupWeeks() {
   // Last week stays one more week, for the Sunday check-in. The four planned weeks before it stay too, out of sight: a phone whose clock is wrong for a while must not lose this week's plan.
   { const keepFrom = addDays(thisMon, -7), old = Object.keys(S.weeks).filter((k) => k < keepFrom), keep = old.filter((k) => Object.values(S.weeks[k].portions || {}).some((n) => n > 0)).sort().slice(-4); for (const k of old) if (!keep.includes(k)) delete S.weeks[k]; }
   if (!S.weeks[thisMon]) { const w = blankWeek(); const t = (new Date().getDay() + 6) % 7; for (let i = 0; i < t; i++) w.days[i] = false; w.cookDay = t; S.weeks[thisMon] = w; } // first open mid-week: the days already gone are off, and the cook is today (not the Sunday that has gone)
+  { const w = S.weeks[thisMon]; if (cookDate(w, thisMon) < todayISO() && !Object.values(w.portions || {}).some((n) => n > 0)) w.cookDay = (new Date().getDay() + 6) % 7; } // made last week and still empty: the same, or it would be planned for a cook that has gone
   if (!S.weeks[nextMon]) { S.weeks[nextMon] = blankWeek(); carryStaples(S.weeks[thisMon], S.weeks[nextMon]); }
   // First open late in the week (Fri/Sat): the week worth planning is the one that starts on Sunday.
   if (![thisMon, nextMon].includes(S.activeWeek)) S.activeWeek = !S.activeWeek && [0, 5, 6].includes(new Date().getDay()) ? nextMon : thisMon; // last week is kept, but never the week the app opens on
