@@ -115,16 +115,20 @@ export function drops(win, lose, from) {
   const same = (a, b) => markOf(a) === markOf(b); return Object.entries(lose.weeks || {}).some(([k, w]) => { const o = win.weeks?.[k]; if (k < from || !hasMeals(w) || !hasMeals(o)) return false;
     return same(o.portions, w.portions) ? !same([o.cookDay, o.days], [w.cookDay, w.days]) || !!(o.grid && w.grid && !same(o.grid, w.grid)) : Object.entries(w.portions).some(([id, n]) => o.portions[id] !== n); });
 }
+// What a week says, without what is only a tick, or what the app writes down by itself: the ticks and what they covered (bought), a finished shop, meals ticked off as cooked, the cupboard card put away, and the basics that came over from the week before (carried). A basic that came over and was then taken out is the person's own change.
+const BESIDE = ['done', 'bought', 'cooked', 'cupChecked'];
+const ownWeek = ({ ticks, done, bought, cooked, cupChecked, carried, pantry, ...w }) => { const p = pantry || {}, c = carried || {}; return { ...w, pantry: Object.fromEntries(Object.keys({ ...p, ...c }).filter((id) => p[id] === undefined || p[id] !== c[id]).map((id) => [id, p[id] ?? 'out'])) }; };
 function pieces(st) {
-  const out = {}, put = (box, id, v, list) => { let mark = box[0] === 'weeks' ? '' : markOf(v); if (box[0] === 'weeks') { const { ticks, done, ...w } = v || {}; mark = (hasMeals(w) ? '1' : '0') + markOf(w); } if (mark) out[[...box, id].join('/')] = { box, id, v, list, mark }; }; // a week's mark begins with 0 when no meals are planned in it. Its ticks are counted one by one (addTicks)
+  const out = {}, put = (box, id, v, list) => { const mark = box.length === 1 && box[0] === 'weeks' ? (hasMeals(v) ? '1' : '0') + markOf(ownWeek(v || {})) : markOf(v); if (mark) out[[...box, id].join('/')] = { box, id, v, list, mark }; }; // a week's mark begins with 0 when no meals are planned in it. Its ticks are counted one by one (addTicks)
   for (const [k, v] of Object.entries(planOf(st))) if (Array.isArray(v)) for (const x of v) put([k], nameOf(x), x, true); else if (!v || typeof v !== 'object' || WHOLE.includes(k)) put([], k, v);
     else for (const [kk, vv] of Object.entries(v)) if (k === 'settings' && FOODS.includes(kk) && Array.isArray(vv)) for (const x of vv) put([k, kk], x, x, true); else put([k], kk, vv);
+  for (const [m, w] of Object.entries(st.weeks || {})) for (const [id, on] of Object.entries(w?.cooked || {})) put(['weeks', m, 'cooked'], id, on); // after the weeks themselves
   return out;
 }
 export const marksOf = (st) => Object.fromEntries(Object.entries(pieces(st)).map(([p, x]) => [p, x.mark]));
 function putPiece(st, { box, id, list }, v) {
   let to = st; box.forEach((k, i) => { to = to[k] ||= list && i === box.length - 1 ? [] : {}; });
-  if (box[0] === 'weeks') { const { ticks, done } = to[id] || v; v = { ...v, ticks: { ...ticks } }; if (done) v.done = done; else delete v.done; }
+  if (box.length === 1 && box[0] === 'weeks') { const is = to[id] || v; v = { ...v, ticks: { ...is.ticks } }; for (const k of BESIDE) if (is[k]) v[k] = is[k]; else delete v[k]; }
   if (!list) { if (v === undefined) delete to[id]; else to[id] = v; return; }
   const i = to.findIndex((x) => nameOf(x) === id); if (v === undefined) to.splice(i, 1); else if (i < 0) to.push(v); else to[i] = v;
 }
@@ -134,18 +138,22 @@ function putPiece(st, { box, id, list }, v) {
 export function joinInto(win, lose, had, mine, newer) {
   const W = pieces(win), L = pieces(lose), lost = [], weeks = [], all = (k) => [...(win[k] || []), ...(lose[k] || [])], recipes = all('customRecipes'), foods = all('customIngredients'), own = new Set(recipes.map((r) => r.id)); let doubt = false, took = false, ahead = false;
   for (const p of new Set([...Object.keys(W), ...Object.keys(L)])) {
-    const at = L[p] || W[p], w = W[p]?.mark || '', l = L[p]?.mark || '', [here, there] = mine ? [w, l] : [l, w], week = at.box[0] === 'weeks', idle = (m) => m[0] === '0', keep = LISTS.includes(at.box[0]) || (at.list && at.box[0] === 'settings') || (at.box[0] === 'library' && own.has(at.id));
+    const at = L[p] || W[p], w = W[p]?.mark || '', l = L[p]?.mark || '', [here, there] = mine ? [w, l] : [l, w], week = at.box[0] === 'weeks' && at.box.length === 1, cooked = at.box[2] === 'cooked', idle = (m) => m[0] === '0', keep = cooked || LISTS.includes(at.box[0]) || (at.list && at.box[0] === 'settings') || (at.box[0] === 'library' && own.has(at.id));
     if (w === l || (had.lists && !keep)) continue; if (keep && !l) ahead = true;
+    const log = at.box[0] === 'spendLog', byHand = (x) => !!x?.v?.source, sum = log && !(byHand(W[p]) && byHand(L[p])); // sum: made by the app when a shop is finished. What was written at the check-in goes before it, and before nothing at all
+    if (log && byHand(W[p]) !== byHand(L[p])) { if (byHand(L[p])) { putPiece(win, at, L[p].v); took = true; } else ahead = true; continue; }
+    if (cooked && !(W[`weeks/${at.box[1]}`] && L[`weeks/${at.box[1]}`])) continue; // a week only one copy has goes as a whole
     let b = had.marks[p] || '';
     if (had.first && here !== b) { if (!had.at) b = there; } // a new phone: what was changed here after signing in is the latest there is
-    else if (had.first) { if ((keep && !(here && there)) || (week && idle(here) !== idle(there))) { b = ''; if (keep && had.at && (newer ? here : there)) doubt = true; } else b = newer ? here : there; }
+    else if (had.first) { if ((keep && !(here && there)) || (week && idle(here) !== idle(there))) { b = ''; if (keep && !cooked && !sum && had.at && (newer ? here : there)) doubt = true; } else b = newer ? here : there; }
     if (week && !(w && l)) b = ''; else if (week && idle(w) !== idle(l) && (!b || idle(b))) b = idle(w) ? w : l; // no phone takes a week away: the old ones go by the date
     if (l === b) continue;
-    if (w && w !== b) { if (l && !(week && idle(l))) lost.push(p); continue; }
+    if (w && w !== b) { if (l && !(week && idle(l)) && !cooked && !sum && p !== 'streak') lost.push(p); continue; } // ticks, and what the app works out by itself, are no clash
     putPiece(win, at, L[p]?.v); if (week) weeks.push(at.id); if (w || !(week && idle(l))) took = true; // an empty week made ready on a Monday is no change
   }
   const back = (k, from, used) => { for (const x of from) if (used.has(x.id) && !(win[k] || []).some((y) => y.id === x.id)) { (win[k] ||= []).push(x); took = true; } }; // a recipe still planned, or a food still in a recipe, was not really taken away
   back('customRecipes', recipes, new Set(Object.values(win.weeks || {}).flatMap((w) => [...Object.keys(w.portions || {}), ...Object.keys(w.snacks || {})]))); back('customIngredients', foods, new Set((win.customRecipes || []).flatMap((r) => (r.ingredients || []).map((i) => i.id))));
+  if (win.streak && +lose.streak?.best > (+win.streak.best || 0)) { win.streak = { ...win.streak, best: +lose.streak.best }; took = true; }
   if (win.weights) win.weights = win.weights.sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60);
   return { lost, weeks, doubt, took, ahead }; // ahead: the winner has separate things the other copy lacks
 }
