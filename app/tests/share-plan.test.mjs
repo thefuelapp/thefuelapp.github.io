@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { planIdFrom, planLink, planPayload, readPlan, importPlan } from '../share-plan.js';
+import { planIdFrom, planLink, planPayload, readPlan, importPlan, planScreens } from '../share-plan.js';
 const d = (breakfast = null, lunch = null, dinner = null) => ({ breakfast, lunch, dinner });
 const week = () => ({ grid: [d('skyr_bowl', 'chilli', 'c_stew'), d('skyr_bowl', 'tub:chilli', 'out'), d(), d(null, 'chilli'), d(), d(), d(null, null, 'curry')], days: [true, true, true, true, true, true, true], cookDay: 6, snacks: { nuts: 7 },
   portions: { skyr_bowl: 2 }, pantry: { rice: true, SECRET_PANTRY: 500 }, extras: [{ id: 'SECRET_EXTRA', qty: 1 }], done: { total: 41.23 }, ticks: { 'aldi:SECRET_TICK': true }, shop: 'aldi' });
@@ -50,4 +50,11 @@ test('the front page sends a plan link into the app, with its codes, and leaves 
   const js = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8').match(/<script>(\/\* a shared week.*?)<\/script>/s)[1];
   const go = (search) => { let to = ''; new Function('location', js)({ search, replace: (u) => { to = u; } }); return to; };
   assert.equal(go('?plan=abc'), '/app/?plan=abc'); assert.equal(go('?c=SAM&x=1&plan=abc&r=tt'), '/app/?plan=abc&r=tt&c=SAM'); assert.equal(go('?c=SAM'), ''); assert.equal(go(''), ''); assert.equal(go('?plan=//evil.com'), '/app/?plan=%2F%2Fevil.com');
+});
+test('the page a link opens warns about the snacks too, each recipe once', async (t) => {
+  const page = {}, seen = [], had = [globalThis.document, globalThis.fetch]; t.after(() => { [globalThis.document, globalThis.fetch] = had; });
+  const w = week(); w.grid[2].lunch = 'nuts'; globalThis.document = { getElementById: () => page }; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build(w))) }); // no request leaves the machine
+  const screens = planScreens({ S: {}, esc: String, ic: () => '', photo: () => '', short: (r) => r.name, recipe: (id) => ({ id, name: id }), warn: (list) => { seen.push(...list.map((r) => r.id)); return list.some((r) => r.id === 'nuts') ? 'On your allergen list: nuts' : ''; } });
+  await screens.openPlan('Ab3dEf7h'); assert.deepEqual([...seen].sort(), ['c_stew', 'chilli', 'curry', 'nuts', 'skyr_bowl']); assert.match(page.innerHTML, /labelnote">On your allergen list: nuts/);
+  seen.length = 0; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build())) }); await screens.openPlan('Ab3dEf7h'); assert.ok(seen.includes('nuts'), 'nuts is only a snack here'); assert.match(page.innerHTML, /labelnote">On your allergen list: nuts/);
 });

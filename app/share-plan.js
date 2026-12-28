@@ -123,7 +123,7 @@ export function planScreens(x) {
 
   function preview(p) {
     const ids = Object.entries(gridCounts(p.grid.map((d) => Object.fromEntries(SLOTS.map((s) => [s, idIn(d[s])]))))).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-    const shots = ids.map(rec).filter(Boolean).slice(0, 5), gone = ids.filter((id) => !rec(id)).length, warn = x.warn(ids.map(rec).filter(Boolean)), who = p.name ? esc(p.name) : '';
+    const shots = ids.map(rec).filter(Boolean).slice(0, 5), gone = ids.filter((id) => !rec(id)).length, warn = x.warn([...new Set([...ids, ...Object.keys(p.snacks)])].map(rec).filter(Boolean)), who = p.name ? esc(p.name) : '';
     const tile = (v, off) => { const id = idIn(v), r = id && rec(id);
       if (off || !v) return '<span class="pvcell none"></span>'; if (isOut(v)) return '<span class="pvcell none"><small>Eating out</small></span>'; if (!r) return '<span class="pvcell none"><small>No longer in FU£L</small></span>';
       return `<span class="pvcell">${x.photo(r)}<span class="mt-scrim"></span><b>${esc(x.short(r))}</b></span>`; };
