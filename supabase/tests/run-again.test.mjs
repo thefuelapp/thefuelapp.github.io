@@ -39,9 +39,9 @@ const no = (x) => /^refused: not allowed/.test(x);
 for (const f of FILES.slice(1)) { const w = await live(), defs = () => w.q(`select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace order by 1`); const before = await defs(); await w.db.exec(sql(f)); const after = await defs();
   expect(f + ' again changes no function', JSON.stringify(before) === JSON.stringify(after), after.filter((a, i) => a.prosrc !== before[i]?.prosrc).map((a) => a.proname)); }
 { const w = await live(); await w.db.exec(sql('growth.sql'));
-  await w.db.exec(`insert into events (anon, step) select 'flood-' || lpad(g::text, 8, '0'), 'visit' from generate_series(1, 400) g`); await w.as(null, `track('device-bbbb-0002', 'open')`);
+  await w.db.exec(`insert into events (anon, step) select 'flood-' || lpad(g::text, 8, '0'), 'visit' from generate_series(1, 6000) g`); await w.as(null, `track('device-bbbb-0002', 'open')`);
   expect('the step counter still has its ceiling', (await w.q(`select 1 from events where anon = 'device-bbbb-0002'`)).length === 0);
-  await w.db.exec(`insert into ref_codes (code, kind, owner_anon) select 'AAA' || lpad(g::text, 5, '0'), 'mate', 'phone-' || g from generate_series(1, 60) g`); expect('and so do mate codes', (await w.as(null, `make_mate_code('device-cccc-0003')`)).ok === false);
+  await w.db.exec(`insert into ref_codes (code, kind, owner_anon) select 'AAA' || lpad(g::text, 5, '0'), 'mate', 'phone-' || g from generate_series(1, 1000) g`); expect('and so do mate codes', (await w.as(null, `make_mate_code('device-cccc-0003')`)).ok === false);
   expect('a creator\'s free code still cannot be guessed', /^FREE-JO10-[A-Z0-9]{6}$/.test((await w.as(w.cam, `owner_add_creator('Jo', '@jo', 'jo@fuel.test', 'JO10')`)).promo)); }
 
 // ---- 3. what one phone saves cannot break the owner page
