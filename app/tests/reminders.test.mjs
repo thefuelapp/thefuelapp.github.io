@@ -20,3 +20,23 @@ test('changing next week\'s cook day moves them', async (t) => {
   a.run('onAction')({ target: { closest: () => ({ dataset: { action: 'cookday', day: '2' } }) }, preventDefault() {} }); await new Promise((r) => setImmediate(r)); assert.equal(got.at(-1), WED);
 });
 test('the shop reminder does not promise a list: it repeats every week, planned or not', () => { assert.doesNotMatch(reminderPlan(SUN)[0].body, /ready/i); });
+
+// Notifications switched off for FU£L in iPhone Settings while the reminders are on. The real native.js with a stand-in for the phone's notification plugin.
+async function phone(t, remind = true) {
+  let display = 'granted'; const booked = new Map(), notes = { cancel: async (x) => x.notifications.forEach((n) => booked.delete(n.id)), checkPermissions: async () => ({ display }), requestPermissions: async () => ({ display }), schedule: async (x) => x.notifications.forEach((n) => booked.set(n.id, n)) };
+  globalThis.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { LocalNotifications: notes } }; t.after(() => { delete globalThis.Capacitor; });
+  const a = await openApp({ settings: { onboarded: true, remind } }); a.S.tab = 'settings'; a.S.updatedAt = 'before';
+  const hint = a.el('hint'), said = () => { const s = hint.textContent; hint.textContent = ''; return typeof s === 'string' ? s : ''; };
+  return { a, booked, said, iPhoneSettings: (v) => { display = v ? 'granted' : 'denied'; }, open: () => a.run('applyReminders')(false), flip: (on) => { a.S.settings.remind = on; return a.run('applyReminders')(true); }, row: () => a.run('renderSettings')().match(/Shop and cook reminders.*?<\/label>/s)[0] };
+}
+test('notifications turned off and on again in iPhone Settings: the reminders come back by themselves', async (t) => {
+  const { a, booked, said, iPhoneSettings, open, row } = await phone(t); await open(); assert.equal(booked.size, 2); assert.equal(said(), '');
+  iPhoneSettings(false); await open(); assert.match(said(), /reminders.*notifications are off.*iPhone Settings/i); assert.equal(a.S.settings.remind, true, 'their choice is kept'); assert.match(row(), /checked/); assert.match(row(), /cannot appear/);
+  await open(); assert.equal(said(), '', 'said once, not every time');
+  iPhoneSettings(true); await open(); assert.equal(booked.size, 2); assert.doesNotMatch(row(), /cannot appear/); assert.equal(a.S.updatedAt, 'before', 'nothing about this phone\'s settings is sent to the account');
+  iPhoneSettings(false); await open(); assert.match(said(), /notifications are off/i, 'and said again if it happens again');
+});
+test('switching the reminders on while notifications are off still goes back off and says why', async (t) => {
+  const { a, booked, said, iPhoneSettings, flip } = await phone(t, false); iPhoneSettings(false); await flip(true); assert.equal(a.S.settings.remind, false); assert.match(said(), /notifications are off/i); assert.equal(booked.size, 0);
+  iPhoneSettings(true); await flip(true); assert.equal(booked.size, 2); await flip(false); assert.equal(booked.size, 0); assert.match(said(), /reminders off/i);
+});
