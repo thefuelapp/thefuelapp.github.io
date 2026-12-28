@@ -207,6 +207,9 @@ function swapsFor(fromId) { const from = ingById(fromId); return (SWAPS[fromId] 
 const KW_STOP = new Set(['frozen', 'fresh', 'dried', 'low', 'fat', 'grated', 'chunks', 'tin', 'tins', 'mature', 'lean', 'fillets', 'fillet', 'paste', 'powder', 'plain', 'golden', 'light', 'mixed', 'baby', 'red', 'green', 'cherry', 'boneless', 'chopped', 'your', 'pick', 'skinless', 'whole', 'large', 'small', 'tinned', 'canned']);
 // The word a method step would use for an ingredient: first meaningful word of its name, singular. "Golden breadcrumbs" → breadcrumb.
 function keywordFor(it) { const words = (it?.name || '').toLowerCase().replace(/\(.*?\)/g, '').split(/[^a-z]+/).filter((w) => w.length >= 4 && !KW_STOP.has(w)); const w = words[0] || ''; return w.endsWith('oes') ? w.slice(0, -2) : w.replace(/s$/, ''); }
+// Does a cooking step use this food? It may call it by any word in its name: "rice" is the basmati, "oil" the vegetable oil. Whole words only, so "boil" is not oil.
+const KW_LOOSE = new Set(['spring', 'water', 'cheese', 'cut', 'hot', 'and', 'for', 'with']);
+function inStep(low, it) { const kw = keywordFor(it); return (!!kw && low.includes(kw)) || (it?.name || '').toLowerCase().replace(/\(.*?\)/g, '').split(/[^a-z]+/).some((w) => w.length > 2 && !KW_STOP.has(w) && !KW_LOOSE.has(w) && new RegExp(`\\b${w.replace(/s$/, '')}(?:e?s)?\\b`).test(low)); }
 function applyTweak(r) {
   const t = S.tweaks && S.tweaks[r.id]; if (!t || (!(t.drop || []).length && !(t.add || []).length)) return r;
   const drop = new Set(t.drop || []);
@@ -1028,7 +1031,9 @@ function cmRender() {
   const steps = cmSteps(r, w); const k = Math.min(CM.step, steps.length - 1); const stp = steps[k]; const last = k === steps.length - 1;
   const n = CM.n ||= weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id] || weekCounts(w, { live: true })[r.id] || 1; // kept until cook mode closes: midnight must not change the amounts half way through
   const low = stp.t.toLowerCase();
-  const need = stp.box ? [] : P.scaleIngredients(asBought(r), n, ING()).filter((x, i) => { const kw = keywordFor(ingById(r.ingredients[i].id)); return kw && low.includes(kw); }); // found by the name the method uses
+  const amounts = P.scaleIngredients(asBought(r), n, ING()), names = r.ingredients.map((x) => ingById(x.id)); // found by the name the method uses
+  const need = stp.box ? [] : amounts.filter((x, i) => inStep(low, names[i])), also = k ? [] : amounts.filter((x, i) => !r.method.some((t) => inStep(t.toLowerCase(), names[i]))); // named in no step: said at the start, so nothing is left out
+  const foods = (list) => list.map((x) => `${P.fmtQty(x.qty, x.unit)} ${esc(x.name.replace(/\s*\([^)]*\)/g, '').toLowerCase())}`).join(' · ');
   const time = stp.box ? null : cmTime(stp.t); const run = CM.timer;
   const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${esc(run.what)} · tap to stop`}</small></button>`
     : time ? `<button class="cm-timer" data-action="cm-timer" data-mins="${time.mins}">${ic('clock', 18)}Start a ${time.label} timer</button>` : '';
@@ -1038,7 +1043,8 @@ function cmRender() {
       <p class="cm-eye">Step ${k + 1} of ${steps.length}${last ? ' · last one' : ` · ${steps.length - 1 - k} to go`}</p>
       <p class="cm-step">${cmLit(stp.t)}</p>
       ${timer}
-      ${need.length ? `<p class="cm-need"><b>You need</b> ${need.map((x) => `${P.fmtQty(x.qty, x.unit)} ${esc(x.name.replace(/\s*\([^)]*\)/g, '').toLowerCase())}`).join(' · ')}</p>` : ''}
+      ${need.length ? `<p class="cm-need"><b>You need</b> ${foods(need)}</p>` : ''}
+      ${also.length ? `<p class="cm-need"><b>Also get out</b> ${foods(also)}</p>` : ''}
       ${k === 0 && r.notes ? `<p class="cm-need">${esc(r.notes)}</p>` : ''}</div>
     <div class="cm-nav"><button class="btn ghost" data-action="${k === 0 ? 'cm-close' : 'cm-back'}">${k === 0 ? 'Close' : 'Back'}</button><button class="btn" data-action="${last ? 'cm-done' : 'cm-next'}">${last ? 'Done' : 'Next step'}</button></div>`;
   el.hidden = false;
