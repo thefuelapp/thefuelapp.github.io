@@ -1186,7 +1186,7 @@ function autoPlan(seed = 1, opts = {}) {
     hideHint();
     if (!r) { toast('Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', 3500); return; }
     for (const id of Object.keys(r.portions)) if (S.library && !S.library.includes(id)) S.library.push(id);
-    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; rearrange(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
+    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; delete w.cooked; rearrange(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
     const changed = [...(opts.changed || [])]; const nm = (id) => shortName(recById(id)).toLowerCase();
     const kept = Object.keys(r.portions).filter((id) => learn.liked.has(id)); if (kept.length) changed.push(`Kept ${kept.map(nm).join(', ')}: eaten every time.`);
     const dropped = [...learn.dropped].filter((id) => inLibrary(id) && recById(id)); if (dropped.length) changed.push(`Left out ${dropped.map(nm).join(', ')}: skipped twice. Still in your list if you want it back.`);
