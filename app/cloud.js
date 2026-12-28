@@ -125,10 +125,14 @@ export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fue
 function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
 export function agree(at, ticks) { note({ uid: cloud.user?.id, at, ticks, sent: [] }); }
 // A phone that has never noted it (just updated from v110 or older): how its own copy stands now is the best guess. Stored at once, so that what is changed before the first good read still counts as a change after a restart. A phone that has been cleared has nothing in common with any account.
-export function firstNote(st) { try { if (!st.owner) for (const k of ['fuel:common', 'fuel:active']) localStorage.removeItem(k); else if (!localStorage.getItem('fuel:common')) note({ uid: st.owner, at: st.updatedAt || '', ticks: ticksOf(st), sent: [], first: true }); } catch {} }
+export function firstNote(st) { try { if (!st.owner) for (const k of ['fuel:common', 'fuel:active', 'fuel:aside']) localStorage.removeItem(k); else if (!localStorage.getItem('fuel:common')) note({ uid: st.owner, at: st.updatedAt || '', ticks: ticksOf(st), sent: [], first: true }); } catch {} }
 // An answer older than what this phone last saw there. With no signal the website's offline copy hands out old answers, but a phone with a slow clock, on a version up to v110, can really have written one.
 // So the server itself is asked, with an update that changes nothing: those are never kept or answered from the phone.
 async function stillThere(uid, row) { const { data, error, status } = await cloud.client.from('user_state').update({ updated_at: row.updated_at }).eq('user_id', uid).eq('data->>updatedAt', row.data.updatedAt).select('user_id').then((r) => r, (e) => ({ error: e })); return error ? status >= 400 && status < 500 : !!data?.length; }
+// Someone else signs in on this phone, and the plan on it has changes its own account has not got: they are put aside, out of sight, until that account is back here.
+const asides = () => { try { return JSON.parse(localStorage.getItem('fuel:aside')) || {}; } catch { return {}; } };
+export function putAside(st) { agreed(); if (!st.settings?.onboarded || (common?.uid === st.owner && !common.first && common.at === st.updatedAt)) return false; try { localStorage.setItem('fuel:aside', JSON.stringify({ ...asides(), [st.owner]: st })); return true; } catch { return false; } }
+export function takeAside(uid) { const { [uid]: st, ...rest } = asides(); if (st) try { if (Object.keys(rest).length) localStorage.setItem('fuel:aside', JSON.stringify(rest)); else localStorage.removeItem('fuel:aside'); } catch {} return st; }
 // The account's copy; null = nothing saved there; false = it could not be read, which is not the same.
 export async function pullState() {
   if (!cloud.user || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;

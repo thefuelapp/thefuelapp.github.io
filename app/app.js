@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, bringOver, bothAvoid, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, bringOver, bothAvoid, putAside, takeAside, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -557,11 +557,13 @@ async function syncOnSignIn() {
   const ours = S.owner === uid && !S.signedOutEdits, theirs = remote?.data;
   if (remote === false) { if (!ours && !syncTries) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); syncLater(); return; } // not read: nothing on this phone or in the account is touched
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
-  // account and never saved into it: the phone starts from that account's own copy, or from blank.
+  // account and never saved into it: the phone starts from that account's own copy, or from blank. Changes the first account has not got
+  // wait on the phone, and are there again (as "the one on this phone", below) when that account signs in here.
   if (S.owner && S.owner !== uid) {
-    const mate = S.mate; for (const k of Object.keys(S)) delete S[k];
-    Object.assign(S, baseState(), cleanState(theirs || {}), { owner: uid, tab: 'home', mate, signedOutEdits: false });
-    bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); settled(uid, theirs); render({ top: true }); ensureIntro(); return;
+    const waits = putAside(S), back = takeAside(uid), mate = S.mate; for (const k of Object.keys(S)) delete S[k];
+    Object.assign(S, baseState(), cleanState(back || theirs || {}), { owner: uid, tab: 'home', mate, signedOutEdits: back ? 1 : false });
+    bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); if (!back) settled(uid, theirs); render({ top: true });
+    if (!back) { ensureIntro(); if (waits) toast('This account has its own plan. The one that was here waits on this phone for its own account.', 7000); return; }
   }
   const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
   if (theirs && ours && (agreed()?.first === undefined || planned(S) || !planned(theirs))) settle(theirs, 'Synced from your account');
@@ -1787,7 +1789,7 @@ function gateScreen() {
   const weeks = Object.values(S.weeks).filter((w) => Object.keys(w.portions || {}).length).length;
   const buy = !canSell() ? '' : cloud.user
     ? `${planCards()}${webCta('go')}<p class="gfoot"><button class="back" data-action="gate-refresh">I've paid, refresh</button><span>·</span><button class="back" data-action="signout">Sign out</button></p>`
-    : `${planCards()}${(S.authMode || 'signup') === 'signup' ? `<div class="gcard"><b>Make an account to keep it</b><small>Then you pay on Stripe. Your plan comes with you.</small>${authFormHtml('signup', true)}</div>`
+    : `${planCards()}${(S.authMode || 'signup') === 'signup' ? `<div class="gcard"><b>Make an account to keep it</b><small>Then you pay on Stripe. ${ownedNote() || 'Your plan comes with you.'}</small>${authFormHtml('signup', true)}</div>`
       : `<div class="gcard"><b>Sign in to keep it</b><small>Already have FU£L or used a code? Sign in and it opens.</small>${authFormHtml('signin', true)}</div>`}`;
   const code = cloud.user && !codesHidden() ? `<form id="code-form" class="gcard codecard"><label for="gate-code"><b>Have a code?</b><small>From a friend, a club, or the founder.</small></label><div class="row"><input id="gate-code" class="big grow" name="code" required maxlength="40" placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go" type="submit">Use it</button></div><div id="code-msg" class="signin-msg" hidden></div></form>` : '';
   el.innerHTML = `<div class="wrap gate-access"><div class="logo wordmark" aria-label="${name}">FU<b>£</b>L</div><h1>Your free week's up.</h1>
@@ -1797,10 +1799,12 @@ function gateScreen() {
   el.hidden = false; return true;
 }
 // Small sheets used from anywhere in the app: the account form, the way to buy, and the free-week explainer.
+// Signed out, with a plan on the phone that belongs to an account: a new one does not get it (syncOnSignIn), so say so before, not after.
+const ownedNote = () => (S.owner && !cloud.user ? 'The plan on this phone belongs to the account that was signed in here before. Sign in to that one to carry on with it. A different account starts with its own plan.' : '');
 function accountSheet(mode = 'signup', why = '') {
   S.authMode = mode;
   if (!why && S.pendingBuy) why = 'Premium is saved to your account, so it works on any phone. You pay on the next screen.';
-  openSheet(`<h3>${mode === 'signup' ? 'Save your plan to an account' : 'Sign in'}</h3><p class="small muted" style="margin:0 0 12px">${why || 'Then it syncs to any phone or laptop, and nothing is lost if this phone is.'}</p>${authFormHtml(mode, false)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:6px">Not now</button>`);
+  openSheet(`<h3>${mode === 'signup' ? 'Save your plan to an account' : 'Sign in'}</h3><p class="small muted" style="margin:0 0 12px">${[why, ownedNote()].filter(Boolean).join(' ') || 'Then it syncs to any phone or laptop, and nothing is lost if this phone is.'}</p>${authFormHtml(mode, false)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:6px">Not now</button>`);
 }
 function buySheet() {
   if (!canSell()) { toast('Premium opens soon. Everything stays free until then.', 3500); return; }
