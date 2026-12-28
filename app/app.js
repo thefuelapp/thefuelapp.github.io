@@ -486,7 +486,7 @@ async function boot() {
   if (canUse()) ensureIntro();
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
-    const gated = gateScreen();
+    const gated = gateScreen(); pwOver();
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
     if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); LOCK.refresh(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
     if (iapWanted()) iapSyncSoon();
@@ -1975,6 +1975,12 @@ function askShop() { PW.got = null; renderPaywall(); iapSync().then((ok) => { PW
 // The paywall once, the first time someone leaves Plan with a week planned (or keeps a "Plan my week for me" week).
 function firstPaywall() { if (tiered() && !premium() && !S.pwSeen && everPlanned()) setTimeout(() => { if (!S.pwSeen && !premium()) paywall('first'); }, 450); }
 function closePaywall() { const el = document.getElementById('paywall'); el.hidden = true; el.innerHTML = ''; PW.busy = false; }
+// Someone who turns out to have Premium (their account was still loading when the paywall opened) is not asked to buy it. Never while the App Store is taking a payment.
+function pwOver() {
+  if (PW.busy || !(tiered() ? premium() : paidUp())) return false;
+  if (!document.getElementById('paywall').hidden) { closePaywall(); toast('You already have Premium.'); }
+  return true;
+}
 // What is really on offer: the plans the App Store answered with, or the website plans that have a checkout link.
 function offerNow() {
   const all = plansNow(), plans = Object.fromEntries(Object.entries(all).filter(([k]) => iapWanted() || webLink(k)));
@@ -1993,7 +1999,7 @@ function planCards() {
 // The website's way to pay: Stripe, in a new tab. Coming back re-checks the account.
 function webCta(cls) { const { f } = offerNow(); return f ? `<a class="${cls}" href="${esc(checkoutUrl())}" target="_blank" rel="noopener" data-action="buy">Subscribe for ${esc(f.price)} a ${f.per}</a><p class="pwfine">Renews every ${f.per} at ${esc(f.price)} until you cancel. Cancel any time and keep Premium to the end of the ${f.per} you paid for.</p>` : ''; }
 function renderPaywall() {
-  const el = document.getElementById('paywall'), web = !tiered(); if (web && !canSell()) return;
+  const el = document.getElementById('paywall'), web = !tiered(); if ((web && !canSell()) || pwOver()) return;
   const was = el.hidden ? 0 : el.scrollTop, { f, trial } = offerNow(); const [h, sub] = PW_WHY[PW.why] || PW_WHY.upgrade;
   const cta = !f ? (!iapReady() ? 'Not on sale yet' : PW.got === null ? 'Prices are loading…' : 'Try again') : trial ? `Start my ${trial}-day free trial` : `Subscribe for ${esc(f.price)} a ${f.per}`;
   const line = !f ? (!iapReady() ? 'Buying is not switched on in this build yet.' : PW.got === null ? 'Asking the App Store…' : PW.got ? 'Premium is not on sale right now. Try again later.' : 'The App Store did not answer. Check your signal and try again.') : trial ? `${trial} days free, then ${esc(f.price)} a ${f.per}. Cancel before then and you pay nothing.` : `${esc(f.price)} a ${f.per}. Cancel any time.`;
@@ -2013,7 +2019,10 @@ function renderPaywall() {
 async function pwBuy(el) {
   if (PW.busy) return; if (!iapReady()) { toast('Buying is not switched on in this build yet.', 4000); return; }
   const plan = PW.plan, f = iapPlans()[plan]; if (!f) return; const trial = iapTrialDays(plan);
+  if (pwOver()) return;
+  if (cloud.status === 'loading' && Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))) { toast('Your account is still loading. Try again in a moment.', 4000); return; } // signed in, and it may have Premium already
   if (iapMock() && !(await ask(`Test purchase: FU£L Premium, ${plan}. ${trial ? `${trial} days free, then ${f.price} a ${f.per}.` : `${f.price} a ${f.per}.`} Nothing is charged in a test build.`, trial ? 'Start trial' : 'Subscribe'))) return;
+  if (pwOver()) return;
   PW.busy = true; renderPaywall();
   iapBuy(plan).then((r) => iapDone(r, null, 'The purchase did not go through.'));
 }
