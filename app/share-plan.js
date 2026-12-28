@@ -145,7 +145,7 @@ export function planScreens(x) {
     if (open?.id !== id) return; if (!plan) { show(failed ? note('That did not load', 'Check your signal, then try again. The link is fine.', true) : note('This plan link doesn’t work any more', 'It may have been taken down, or part of the address is missing.')); return; }
     open.plan = plan; show(preview(plan));
   }
-  function close() { open = null; const e = el(); e.hidden = true; e.innerHTML = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch {} }
+  function close() { open = null; const e = el(); e.hidden = true; e.innerHTML = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch {} }
   async function bringIn() {
     const { plan } = open; if (x.blocked(plan)) return; const weeks = x.weeks(); if (!weeks.length) return;
     const key = weeks.length === 1 ? weeks[0].key : await x.askChoice('Which week is it for?', weeks.map((w, i) => ({ value: w.key, label: w.label, sub: w.meals ? `${w.dates} · replaces ${w.meals} meal${w.meals === 1 ? '' : 's'}` : `${w.dates} · nothing planned yet`, ghost: i > 0 }))); if (!key) return;
