@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, openFromPhone, refreshAccess, pullState, pushState, pushStateSoon, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -32,7 +32,7 @@ const WHATS_NEW = [
   ['v81', '3 Oct 2026', 'Free first week, Plan my week for me, share your week, bring 3 mates and it\u2019s free for life.'],
 ];
 const DATA = { ingredients: [], recipes: [] };
-const S = load();
+const S = load(), openedWith = S.updatedAt; // the copy this phone really kept: every open is dated again before the account is looked at
 if (S.tab === 'settings') S.tab = S.prevTab && S.prevTab !== 'settings' ? S.prevTab : 'home';
 // v100 looks: fourteen colour sets, one design. Each is a page colour, a text colour, a panel (the light card on a dark page, or the
 // dark card on a light one), a second surface, and ONE accent. applyTheme writes them to <html> as CSS variables; styles.css reads only those.
@@ -93,7 +93,7 @@ function cleanState(o) {
 function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
 function save() {
   S.updatedAt = new Date().toISOString();
-  if (cloud.enabled && !cloud.user && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
+  if (cloud.enabled && (!cloud.user || cloud.early) && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   pushStateSoon(syncable); notePlanned();
 }
@@ -412,7 +412,7 @@ async function boot() {
   v.addEventListener('pointerdown', onDragStart);
   v.addEventListener('touchmove', (e) => { if (drag.active) e.preventDefault(); }, { passive: false });
   v.addEventListener('contextmenu', (e) => { if (e.target.closest('.cell')) e.preventDefault(); });
-  let early = cloud.enabled && S.settings.onboarded && openFromPhone(S.owner); // paid and signed in on this phone: no waiting for the server (it is still asked, below)
+  let early = cloud.enabled && S.settings.onboarded && cloud.openFromPhone?.(S.owner, openedWith); // paid and signed in on this phone: no waiting for the server (it is still asked, below)
   render();
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
@@ -482,6 +482,12 @@ function applyRemote(data, msg) {
 }
 async function syncOnSignIn() {
   const remote = await pullState(); const uid = cloud.user?.id; if (!uid) return;
+  // Someone let in before their account was read (openFromPhone). Not read yet: keep what they change on this phone, and ask again. Read, and it
+  // is still what this phone last sent: their copy here is that plus what they changed since, so it goes up and there is nothing to choose between.
+  if (S.owner !== uid) cloud.early = false; // a link in an email signed someone else in
+  if (cloud.early && remote === false) { setTimeout(() => { if (cloud.early && cloud.user) syncOnSignIn(); }, 15000); return; }
+  const ahead = cloud.early && cloud.isLastSent(remote); cloud.early = false;
+  if (ahead) { S.signedOutEdits = false; pushStateSoon(syncable); return; }
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
   // account and never saved into it: the phone starts from that account's own copy, or from blank.
   if (S.owner && S.owner !== uid) {
@@ -508,7 +514,7 @@ async function syncOnSignIn() {
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
 async function syncOnFocus() {
-  if (!cloud.user || Date.now() - lastPull < 30000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
+  if (!cloud.user || cloud.early || Date.now() - lastPull < 30000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
   lastPull = Date.now(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
   const theirs = Date.parse(remote.data.updatedAt || ''), mine = Date.parse(S.updatedAt || '');
@@ -1777,7 +1783,7 @@ function renderSettings() {
   const prof = (av, name, sub) => `<div class="gr prof"><span class="avatar">${av}</span><span class="gr-l">${name}${sub ? `<small>${sub}</small>` : ''}${onTrial() && trialEnd() ? trialSegs() : ''}</span></div>`;
   const account = !cloud.enabled ? prof(ic('user', 22), 'This phone only', 'Everything is saved here.')
     : (cloud.status === 'error' ? `<div class="bad-box" style="margin:10px 14px">Cloud problem: ${esc(cloud.error || 'unknown')}. The app keeps working on this phone.</div>` : '')
-      + (!cloud.user ? prof(ic('user', 22), 'Your plan lives on this phone', access) + gr('Save to an account', '', 'data-action="account" data-mode="signup"') + gr('Sign in', '', 'data-action="account" data-mode="signin"')
+      + (!cloud.user && cloud.early ? prof(ic('user', 22), 'Signed in on this phone', `${access} · not connected yet`) : !cloud.user ? prof(ic('user', 22), 'Your plan lives on this phone', access) + gr('Save to an account', '', 'data-action="account" data-mode="signup"') + gr('Sign in', '', 'data-action="account" data-mode="signin"')
         : prof(esc((cloud.user.email || '?')[0].toUpperCase()), esc(cloud.user.email), `${access}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`) + (paidUp() || codesHidden() ? '' : gr('Have a code?', '', 'data-action="code-sheet"')) + gr('Sign out', '', 'data-action="signout"', { plain: true }) + (HARD_OK || isNative() ? gr('Delete my account', '', 'data-action="delete-account"', { plain: true, cls: 'warnrow' }) : ''))
       + (canBuy && canSell() ? gr('Upgrade', `${priceTxt()} once, for life`, 'data-action="buy-open"', { cls: 'accent' }) : '')
       + (canBuy && iapWanted() && cloud.user ? gr('Restore purchases', '', 'data-action="iap-restore"', { plain: true }) : '')

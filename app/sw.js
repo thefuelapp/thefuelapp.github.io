@@ -5,5 +5,6 @@ self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).hostname.endsWith('.supabase.co')) { e.respondWith(fetch(e.request).catch(() => new Response('{"message":"No signal"}', { status: 504, headers: { 'Content-Type': 'application/json' } }))); return; } // always live, never kept. No signal gets a plain answer: a dropped connection makes the library try again for 7 seconds before the app may open
   e.respondWith(fetch(e.request).then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return res; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
 });
