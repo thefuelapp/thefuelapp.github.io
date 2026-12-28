@@ -6,7 +6,9 @@ const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js'
 // The only things kept: the app's own folder, plus the one library and the font it loads from outside.
 const APP = new URL('./', self.location).href, KEEP = [APP, 'https://cdn.jsdelivr.net/npm/', 'https://fonts.googleapis.com/css2', 'https://fonts.gstatic.com/s/'], keeps = (r) => KEEP.some((k) => r.url.startsWith(k));
 const path = (r) => r.url.split(/[?#]/)[0], isPage = (r) => r.mode === 'navigate' && [APP, APP + 'index.html'].includes(path(r)), place = (r) => ASSETS.findIndex((a) => new URL(a, APP).href === path(r));
-let fresh = null; // the files of a version newer than this worker, straight from the site: the app that is open runs on these and never on a kept one. [] = nothing whole is kept, so everything comes from the site.
+let fresh; // the files of a version newer than this worker, straight from the site: the app that is open runs on these and never on a kept one. [] = everything comes from the site. null = the kept files.
+// Also noted in the cache, because the browser may stop this worker while the app is loading (it does when a newer one is ready) and start it again with an empty memory.
+const NOTE = './from-the-site', runsOn = async (files) => { fresh = files; const c = await caches.open(VERSION); await (files ? c.put(NOTE, new Response('')) : c.delete(NOTE)).catch(() => {}); };
 
 // Every file as the site has it now, each one complete, or an error. A 404 is let through (a newer version may have dropped a file) unless it is the page itself.
 // They leave here without the site's "keep for 10 minutes": the browser would reuse them in the same tab without asking this worker, and mix the last version with the new one.
@@ -31,13 +33,16 @@ async function news(had) {
 async function openApp(request) {
   const had = await keptSet(await caches.open(VERSION)), kept = had && had[0];
   const files = await news(had).catch(() => null);
-  if (!files) { fresh = kept ? null : []; return kept || fetch(request); }
-  if (files[0].type === 'opaqueredirect') { fresh = []; return fetch(request); } // the site has moved: let the browser follow
+  if (!files) { await runsOn(kept ? null : []); return kept || fetch(request); }
+  if (files[0].type === 'opaqueredirect') { await runsOn([]); return fetch(request); } // the site has moved: let the browser follow
   const same = (await files[ASSETS.indexOf('./sw.js')].clone().text()).includes(`'${VERSION}'`); // if not, that version's own worker, which knows all its files, does the keeping
-  fresh = same && await keepAll(files).then(() => true, () => false) ? null : files; // not kept: no room on the phone, or a file is missing
+  await runsOn(same && await keepAll(files).then(() => true, () => false) ? null : files); // not kept: no room on the phone, or a file is missing
   return files[0].clone();
 }
-const appFile = async (request) => (fresh ? fresh[place(request)]?.clone() : await (await caches.open(VERSION)).match(request, { ignoreSearch: true })) || fetch(request);
+async function appFile(request) {
+  const c = await caches.open(VERSION); if (fresh === undefined) fresh = await c.match(NOTE) ? [] : null;
+  return (fresh ? fresh[place(request)]?.clone() : await c.match(request, { ignoreSearch: true })) || fetch(request);
+}
 // Photos, the other pages, the library and the font: the site first, the kept copy if that fails. An error answer (429, 503...) is never kept, or it would replace the good copy.
 function other(request) {
   const kept = () => caches.match(request, { ignoreSearch: true }), own = request.url.startsWith(APP);

@@ -14,9 +14,9 @@ function phone(site, src = SW) {
   const caches = { open, keys: async () => [...boxes.keys()], delete: async (n) => { lost.clear(); return boxes.delete(n); }, match: async (r, o) => { for (const b of boxes.values()) { const hit = find(b, r, o); if (hit) return hit; } } };
   const get = async (r, o) => { asked.push(abs(r)); return site(abs(r), o); };
   const self = { location: new URL('sw.js', APP), addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, clients: { claim() {} } };
-  vm.runInNewContext(src, { self, caches, fetch: get, URL, Response, setTimeout, console });
+  const start = () => vm.runInNewContext(src, { self, caches, fetch: get, URL, Response, setTimeout, console }); start(); // the browser may stop the worker and start it again at any moment: what is kept stays, its memory does not
   const run = (k) => { let p; on[k]({ waitUntil: (x) => { p = x; } }); return p; };
-  return { boxes, asked, lost, install: async () => { await run('install'); await run('activate'); },
+  return { boxes, asked, lost, restart: start, install: async () => { await run('install'); await run('activate'); },
     ask: async (url, o = {}) => { let p; on.fetch({ request: { url: abs(url), method: 'GET', mode: 'cors', ...o }, respondWith: (x) => { p = x; }, waitUntil() {} }); const r = p ? await p : await get(url); await new Promise((d) => setTimeout(d, 5)); return r; } };
 }
 const page = (v) => (u) => new Response(`${bare(u).slice(APP.length) || 'page'} ${v}`); // every file says which version it is from
@@ -84,6 +84,11 @@ test('a second window opening while the first is still loading does not mix vers
   const { p, now } = phoneOn(siteAt('v1')); await p.install(); now.site = siteAt('v2', { name: 'fuel-next' });
   assert.match(await (await p.ask('./', nav)).text(), /v2$/); now.site = () => new Promise(() => {}); p.ask('./', nav); await new Promise((r) => setTimeout(r, 10)); // the second one has asked and has no answer yet
   assert.match(await (await p.ask('app.js')).text(), /v2$/);
+});
+test('the worker is stopped and started again while the app is loading: still one version', async () => { // Chromium does this to the old worker as soon as a new one is ready
+  const { p, now } = phoneOn(siteAt('v1')); await p.install(); now.site = siteAt('v2', { name: 'fuel-next' });
+  assert.match(await (await p.ask('./', nav)).text(), /v2$/); p.restart(); assert.match(await (await p.ask('app.js')).text(), /v2$/); assert.match(await (await p.ask('data/recipes.json')).text(), /v2$/);
+  now.site = () => { throw new TypeError('no signal'); }; assert.match(await (await p.ask('./', nav)).text(), /v1$/); p.restart(); assert.match(await (await p.ask('app.js')).text(), /v1$/); // and the other way round
 });
 test('nobody is stuck on an old version when VERSION was not bumped, or a file was dropped', async () => {
   const { p, now } = phoneOn(siteAt('v1')); await p.install(); now.site = siteAt('v2'); assert.equal(await openApp(p), 'v2');
