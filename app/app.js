@@ -118,8 +118,8 @@ function cleanState(o) {
 function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
 // What only says where this phone is or has been (the week on screen, tips seen, the count of opens, its code for mates) is kept, and goes up with the next edit, but is not an edit. Nor is an empty list, made ready by opening a page.
 const edits = () => { const { updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, pwSeen, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, mate, ...rest } = syncable(); return JSON.stringify(rest, (k, v) => (v && typeof v === 'object' && !Object.keys(v).length ? undefined : v)); };
-let lastEdits = edits();
-function saveHere(now = edits()) { lastEdits = now; const why = savePhone(KEY, S); if (why !== cannotSave) { cannotSave = why; drawCannotSave(); } } // housekeeping the app does by itself: it does not make this phone's copy the newest one
+let lastEdits = edits(), kept = null; try { kept = localStorage.getItem(KEY); } catch {} // kept: what this tab last read or wrote
+function saveHere(now = edits()) { lastEdits = now; const why = savePhone(KEY, S); if (!why) kept = localStorage.getItem(KEY); if (why !== cannotSave) { cannotSave = why; drawCannotSave(); } } // housekeeping the app does by itself: it does not make this phone's copy the newest one
 function save(tick) { // save(true): a tick on the shopping list. It is an edit, but not a change to the plan (S.planEdit)
   carryOn(); // basics that follow a change into next week go with it: found out later, by looking at next week, they would count as an edit of their own
   const now = edits(), edited = now !== lastEdits;
@@ -129,6 +129,15 @@ function save(tick) { // save(true): a tick on the shopping list. It is an edit,
 // The phone would not save (full, or the browser blocks it): one box at the top of the page until it saves again or they tap OK. Told once, then left alone.
 let cannotSave = '', cannotSaveSeen = false;
 function drawCannotSave() { document.getElementById('cannotsave')?.remove(); if (cannotSave && !cannotSaveSeen) document.getElementById('view').insertAdjacentHTML('afterbegin', `<div class="bad-box" id="cannotsave">${cannotSaveText(cannotSave, !!cloud.user)}<br><button class="btn ghost" data-action="cannot-save-ok" style="margin-top:8px">OK</button></div>`); }
+// FU£L open twice (two tabs, or a tab and the home-screen icon): each holds the whole plan, so this one takes what the other has saved before it saves anything itself. Only its own place on screen stays.
+function takeOtherTab() {
+  let raw = null, o; try { raw = localStorage.getItem(KEY); if (!raw || raw === kept) return; o = cleanState(JSON.parse(raw)); } catch { return; }
+  const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, prevTab, activeWeek, weeks } = S; for (const k of Object.keys(S)) delete S[k];
+  Object.assign(S, baseState(), o, { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, prevTab, activeWeek: o.weeks?.[activeWeek] ? activeWeek : o.activeWeek }); kept = raw;
+  for (const [k, w] of Object.entries(weeks)) if (S.weeks[k]) { for (const x of Object.keys(w)) delete w[x]; S.weeks[k] = Object.assign(w, S.weeks[k]); } // the same week, for a question that is still on screen about it
+  bustCaches(); setupWeeks(() => {}); lastEdits = edits(); planAdd = null; hideUndo(); applyTheme(); if (document.hidden || !document.activeElement?.matches('input, textarea')) render(); // nothing is written here, or two tabs would answer each other for ever
+  if (S.settings.onboarded && introOpen()) closeIntro();
+}
 
 // ---------- the free first week, and who can use the app ----------
 // Everyone gets every feature free: no account, no card. Since v86 the clock starts at the first PLANNED week (7+ meals), not at
@@ -137,7 +146,7 @@ function drawCannotSave() { document.getElementById('cannotsave')?.remove(); if 
 // it 14 days (S.trial.days, from growth.js codeKind). Saves from before v86 keep S.stepPlanned as their planAt; the old end
 // (first open + 7 days) still counts if it is later, so nobody's free week got shorter.
 const TRIAL_DAYS = 7;
-function trialStart() { if (!S.trial?.start) { S.trial = { start: new Date().toISOString() }; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } return S.trial.start; }
+function trialStart() { if (!S.trial?.start) { S.trial = { start: new Date().toISOString() }; saveHere(lastEdits); } return S.trial.start; }
 const trialPlanAt = () => S.trial?.planAt || S.stepPlanned || null;
 function trialEnd() {
   const t = S.trial || {}; const e = trialEndFor({ planAt: trialPlanAt(), planWeek: t.planWeek || null, days: t.days || TRIAL_DAYS }); if (!e) return null;
@@ -190,7 +199,7 @@ function notePlanned() {
   const key = Object.keys(S.weeks || {}).sort().find((k) => Object.values(S.weeks[k].portions || {}).reduce((t, n) => t + n, 0) >= 7);
   if (!key) return;
   S.stepPlanned = new Date().toISOString(); S.trial = { ...(S.trial || {}), planAt: S.stepPlanned, planWeek: key }; track('planned');
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  saveHere(lastEdits);
   refreshTrialPill();
 }
 
@@ -479,7 +488,7 @@ async function boot() {
   const v = document.getElementById('view');
   v.addEventListener('click', onAction); v.addEventListener('change', onChange); v.addEventListener('input', onInput);
   // Shop's "Where can I save?" fold: its switches are only worked out once it is opened. 'toggle' doesn't bubble, hence capture; the equality test stops the redrawn, already-open fold looping.
-  v.addEventListener('toggle', (e) => { if (e.target.classList?.contains('pantry-rest') && !S.pantrySearch && !!S.pantryRestOpen !== e.target.open) { S.pantryRestOpen = e.target.open; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } }, true); // this device only, so no cloud push
+  v.addEventListener('toggle', (e) => { if (e.target.classList?.contains('pantry-rest') && !S.pantrySearch && !!S.pantryRestOpen !== e.target.open) { S.pantryRestOpen = e.target.open; saveHere(lastEdits); } }, true); // this device only, so no cloud push
   v.addEventListener('toggle', (e) => { if (e.target.id !== 'savefold' || e.target.open === saveOpen) return; saveOpen = e.target.open; if (saveOpen) render(); }, true);
   v.addEventListener('toggle', (e) => { if (e.target.id === 'pricefold') priceOpen = e.target.open; else if (e.target.id === 'trolleyfold') trolleyOpen = e.target.open; }, true);
   v.addEventListener('pointerdown', onDragStart);
@@ -511,8 +520,10 @@ async function boot() {
   initCloud();
   growthReady().then((ok) => { GROWTH_OK = ok; if (!ok) return; if (S.tab === 'settings') render(); const g = document.getElementById('gate'); if (!g.hidden) { g.dataset.key = ''; gateScreen(); } if (S.mate?.code && !hasAccess()) refreshMates(); }); // a mate may have planned their week since last time
   // Coming back from Stripe: re-check access without a manual refresh, and keep checking for a minute after a Buy tap.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { recheckAccess(false); rollWeeks(); syncOnFocus(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { takeOtherTab(); recheckAccess(false); rollWeeks(); syncOnFocus(); } });
   window.addEventListener('focus', () => recheckAccess(false));
+  window.addEventListener('storage', (e) => { if (e.key !== KEY) return; if (e.newValue) takeOtherTab(); else location.reload(); }); // saved, or wiped, in another tab
+  window.addEventListener('pageshow', takeOtherTab); // Safari and Chrome can bring back a page that heard nothing meanwhile
   setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
   setInterval(newMonday, 60000);
   if (isNative()) applyReminders(false);

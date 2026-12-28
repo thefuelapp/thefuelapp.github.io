@@ -232,4 +232,5 @@ export async function noteActive() {
   try { if (localStorage.getItem('fuel:active') === day) return; const { error } = await cloud.client.from('user_state').update({ updated_at: new Date().toISOString() }).eq('user_id', cloud.user.id); if (!error) localStorage.setItem('fuel:active', day); } catch {}
 }
 // Back in signal: read what could not be read, send what could not be sent.
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === 'fuel:common') common = null; }); // another tab on this phone has been in touch with the account: its note is the newer one
 if (typeof window !== 'undefined') window.addEventListener('online', () => { if (cloud.user && (unsent || !maySend())) { sendFor = null; lookAgain(0); } });
