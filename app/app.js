@@ -529,7 +529,7 @@ async function syncOnSignIn() {
   const since = S.owner === uid && unsure(remote?.data) ? agreed() || opened : null, ours = S.owner === uid && !S.signedOutEdits && !since; S.owner = uid; if (!ours) S.signedOutEdits = 1; // until it is settled below: a restart asks again
   if (remote === false) { save(); return; }
   const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w?.portions || {}).length) || !!st?.customRecipes?.length;
-  let useRemote = (remote?.data?.updatedAt || '') > (S.updatedAt || ''), pick = null; const met = since?.at && !since.first; // they had agreed before: whichever plan stays, ticks count from both
+  let useRemote = (remote?.data?.updatedAt || '') > (S.updatedAt || ''), pick = null; const met = since?.at && !since.first; // they had agreed before
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
   if (remote?.data && !ours && (met || (planned(remote.data) && planned(S)))) {
@@ -544,7 +544,8 @@ async function syncOnSignIn() {
   if (remote?.data && !ours && !useRemote) S.planEdit = S.updatedAt = stampAfter(remote.data.updatedAt); // the plan that stays is the newest, for the other phone too
   S.signedOutEdits = false;
   const logs = remote?.data && !ours && !pick ? [useRemote ? S : remote.data, useRemote ? remote.data : S].flatMap((x) => (Array.isArray(x.weights) ? x.weights : [])).filter((x) => x?.date) : [];
-  if (remote?.data && (ours || (met && !useRemote))) settle(remote.data, 'Synced from your account'); else if (useRemote) applyRemote(remote.data, 'Synced from your account', since); // with what was ticked here since this version was opened
+  // This phone was already this person's (since): whichever plan stays, ticks count from both.
+  if (remote?.data && (ours || (since && !useRemote))) settle(remote.data, 'Synced from your account'); else if (useRemote) applyRemote(remote.data, 'Synced from your account', since); // with what was ticked here since this version was opened
   { const all = Object.values(Object.fromEntries(logs.map((x) => [x.date, x]))); if (all.length > (S.weights || []).length) S.weights = all.sort((a, b) => (a.date < b.date ? -1 : 1)); } // nobody was asked: weigh-ins from both are kept
   settled(uid, remote);
 }
