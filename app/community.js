@@ -49,7 +49,7 @@ export function lockIn(x) {
   let on = null, me = null, today = '', who; // on: null = not known yet, false = not installed
   let feed = [], more = false, board = null, state = 'idle', all = false, busy = false, sent = '', waiting = null, next = null, comp = null, turn = 0, asking = null;
   const helpers = (o = {}) => ({ esc, ic, now: Date.now(), recipe: x.recipe, photo: x.photo, ...o });
-  async function call(fn, args) { const { data, error, status } = await inTime(x.cloud.client.rpc(fn, args)); if (error) throw Object.assign(new Error('Check your signal and try again.'), { code: error.code, status, detail: error.message }); return data; }
+  async function call(fn, args) { const { data, error, status } = await inTime(x.cloud.client.rpc(fn, args)); if (error) throw Object.assign(new Error(status === 401 ? 'You have been signed out. Sign in and try again.' : 'Check your signal and try again.'), { code: error.code, status, detail: error.message }); return data; }
   const draw = () => { if (here()) x.render(); };
   const now = () => today || x.today(), left = () => days(now(), CHALLENGE.starts); // the server's date once it has answered
   // Signing up can go through an account form, and an email link can reload the page: a note on this phone brings the person back to where they were.
@@ -174,6 +174,7 @@ export function lockIn(x) {
     const t = document.getElementById('lk-text'); if (t) t.oninput = () => { comp.text = t.value; document.getElementById('lk-left').textContent = `${t.value.length}/${MAX}`; };
   }
   async function send(form) {
+    if (!x.cloud.user) { waiting = () => enter(() => compose(comp?.kind || 'plan')); x.accountSheet('signin', 'You have been signed out. Sign in to post: your words are kept.'); return; } // signing out on another phone does it here too
     const btn = form.querySelector('[type=submit]'); if (btn.disabled) return; const label = btn.textContent, { kind } = comp, p = kinds()[kind].post, body = comp.text.trim(); btn.disabled = true; btn.textContent = 'Posting…';
     try { const plan = kind === 'plan' ? await x.plans.makeLink(x.W(), me.name) : null;
       const r = await call('community_post', { p_kind: kind, p_body: body || null, p_plan_id: plan, p_streak_weeks: kind === 'streak' ? p.streak_weeks : null, p_week_spend: kind === 'budget' ? p.week_spend : null, p_budget: kind === 'budget' ? p.budget : null });
