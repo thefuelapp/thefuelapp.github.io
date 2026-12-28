@@ -10,6 +10,7 @@ export async function openApp(state = {}, stand = {}) {
   const page = { document: new Proxy({ getElementById: el, querySelector: () => null, querySelectorAll: () => [] }, { get: (t, k) => t[k] || any }), window: any, navigator: any, location: { search: '', protocol: 'https:', hostname: 'app.test' }, matchMedia: () => ({ matches: false }), fetch: () => new Promise(() => {}),
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } };
   globalThis.document = page.document; globalThis.localStorage = page.localStorage; // the other modules read these straight
+  globalThis.fetch = stand.fetch || page.fetch; // and this: a test must never reach the real server
   const scope = new Proxy({ ...page, ...mods, ...stand }, { has: (t, k) => k in t || !(k in globalThis), get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : any) });
   const run = new Function('scope', `with (scope) { ${src.replace(/^import .+$/gm, '').replace(/^boot\(\);.*$/m, '')}\n return (code) => eval(code); }`)(scope);
   run('(i, r, a) => { DATA.bundled = i; DATA.recipes = r; DATA.allergens = a; layPrices([]); setupWeeks(); }')(json('ingredients.json').items, json('recipes.json').items, json('allergens.json').items);
