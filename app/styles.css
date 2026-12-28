@@ -177,7 +177,7 @@ a { color: var(--accent); font-weight: 700; }
 .stepper button:disabled { opacity: .35; }
 
 .cell.lifted { outline: 3px solid var(--accent); outline-offset: -3px; transform: scale(1.06); box-shadow: 0 8px 20px transparent; z-index: 2; }
-#hint { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -20px); background: var(--ink); color: var(--bg); padding: 8.5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 30; white-space: nowrap; }
+#hint { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -20px); background: var(--ink); color: var(--bg); padding: 8.5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 55; /* above every screen and sheet: a message is never drawn behind one */ white-space: nowrap; }
 #hint.on { opacity: 1; transform: translate(-50%, 0); }
 @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet-inner { animation: sheetUp .18s ease-out; }
