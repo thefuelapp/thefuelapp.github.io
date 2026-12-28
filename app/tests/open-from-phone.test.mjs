@@ -51,6 +51,10 @@ test('everyone else waits for the server', () => {
   waits('no name anywhere', () => { store.set(SESSION, '{"refresh_token":"r"}'); store.set('fuel:plan', '{"plan":"lifetime"}'); }, null);
 });
 test('a plan confirmed nine days ago still opens: someone who only comes back on Sundays never waits', () => { phone({ plan: { at: Date.now() - 9 * 86400000 } }); assert.equal(C.openFromPhone(A, 'v1'), true); });
+test('the server confirming the plan is what starts the ten days again', async () => {
+  phone({ plan: { at: Date.now() - 30 * 86400000 } }); assert.equal(C.openFromPhone(A, 'v1'), false); await C.initCloud(); assert.equal(C.openFromPhone(A, 'v1'), true);
+  phone({ plan: { at: Date.now() - 30 * 86400000 } }); server({ row: async () => ({ data: null, error: { message: 'HTTP 500' } }) }); await C.initCloud(); assert.equal(C.openFromPhone(A, 'v1'), false, 'no answer is not a yes');
+});
 test('let in early: nothing goes up until the account has been read, and then it does', async () => {
   phone(); C.openFromPhone(A, 'v1'); await C.initCloud(); assert.equal(C.cloud.early, true);
   C.pushStateSoon(() => ({ updatedAt: 'v2' })); await new Promise((r) => setTimeout(r, 1700)); assert.equal(sent.length, 0);
