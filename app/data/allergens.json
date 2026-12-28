@@ -105,7 +105,6 @@
   "cheese_portions": ["milk"],
   "cheddar_mozzarella": ["milk"],
   "protein_bar": ["gluten", "milk", "nuts", "peanuts"],
-  "peri_peri": ["eggs"],
-  "smoked_paprika": ["milk"]
+  "peri_peri": ["eggs"]
  }
 }
