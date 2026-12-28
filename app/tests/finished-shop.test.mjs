@@ -30,7 +30,7 @@ test('on the last days, with little left on the list, a tick elsewhere or a new 
 });
 test('something added after the shop counts once it is in the trolley, and Home sends you back for it', async () => {
   for (const at of ['2026-12-28T12:00', FRI]) { const { app, paid } = await later(at); loo(app); near(log(app), paid); assert.match(app.run('homeTop(W())'), /1 to get/); tick(app, 'custom_loo_roll'); near(log(app), paid + 4.5); assert.doesNotMatch(app.run('homeTop(W())'), /to get/);
-    app.week().extras[0].qty = 2; app.run('shopDone(W())'); near(log(app), paid + 9); tick(app, 'custom_loo_roll', false); near(log(app), paid); }
+    app.week().extras[0].qty = 2; app.run('shopDone(W())'); near(log(app), paid + 4.5); assert.match(app.run('homeTop(W())'), /1 to get/); tick(app, 'custom_loo_roll'); near(log(app), paid + 9); tick(app, 'custom_loo_roll', false); near(log(app), paid); }
 });
 test('a line put back comes off, and ticked again it costs what it did, even days later', async () => {
   const { app, paid } = await later(FRI), l = T(app).lines.find((x) => x.id.startsWith('chicken')); tick(app, l.id, false); assert.ok(log(app) < paid); assert.match(app.run('homeTop(W())'), /1 to get/); tick(app, l.id); near(log(app), paid);

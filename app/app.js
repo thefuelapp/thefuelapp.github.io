@@ -613,11 +613,11 @@ function homeTop(w) {
   const recipes = REC(), ing = ING();
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length > 0;
   const T = planned ? shopTotals(w) : null; const c = T ? T.chosen : null; const lines = c ? c.lines : []; // every line on the list, basics included, so Home and Shop count the same
-  const ticked = c ? lines.filter((l) => w.ticks[`${c.shop}:${l.id}`]).length : 0;
+  const ticked = c ? lines.filter((l) => l.got).length : 0;
   const rs = planned ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true }), recipes) : null;
   const cookGone = planned && cookDate(w, S.activeWeek) < todayISO();
   const due = checkinWeeks();
-  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: !!w.done && !(T?.byShop[w.done.shop]?.lines || []).some((l) => !w.ticks[`${w.done.shop}:${l.id}`]) }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w)) }];
+  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: !!w.done && !(T?.byShop[w.done.shop]?.lines || []).some((l) => !l.got) }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w)) }];
   const left = steps.filter((x) => !x.done).length; const now = steps.findIndex((x) => !x.done);
   const chips = `<div class="hsteps">${steps.map((x, i) => `${i ? '<i></i>' : ''}<button class="${x.done ? 'done' : i === now ? 'now' : ''}" data-action="go-tab" data-to="${x.k}">${x.word}${x.done ? ic('check', 14) : ''}</button>`).join('')}<span>${left ? `${left} to go` : 'All done'}</span></div>`;
   let next = null;
@@ -1127,6 +1127,9 @@ function shopTotals(w, { recipes = REC(), all = false, thigh = S.settings.prefer
     b.weekly = P.round2(b.comparable - b.stock);
     b.elsewhereWeek = P.round2(b.notSold.filter((m) => !isStock(m.id)).reduce((t, m) => t + cheapestElsewhere(m.id, b.shop), 0));
   }
+  // got = in the trolley. A tick covers what the week took when it was ticked (w.bought, see noteBought): swap in a meal that needs more and the line opens again, with only the extra to get (more).
+  const takes = Object.keys(w.bought || {}).length ? weekTakes(w, thigh) : null;
+  for (const b of ranked) for (const l of b.lines) { const k = `${b.shop}:${l.id}`, c = w.bought?.[k]; l.got = !!w.ticks?.[k]; if (!l.got || !c) continue; const t = takes(l.id), extra = (t.meals - c.meals) * c.per + t.own - c.own - c.spare; if (extra > 0.001) { l.got = false; l.more = P.basketAt(b.shop, { [l.id]: Math.min(l.need, extra) }, ING()).lines[0] || l; } }
   ranked.sort((a, b) => (a.unpriced.length - b.unpriced.length) || (a.comparable - b.comparable));
   return { ...sn, ranked, byShop, cheapestElsewhere, isStock, best: ranked[0] || null, chosen: byShop[shopFor(w)] || ranked[0] || null };
 }
@@ -1363,29 +1366,29 @@ function renderShop() {
   // v99: one short line per item (what it is, then the pack to pick up), the whole row is the tick, and a ticked line leaves the list for
   // "In the trolley" at the end, so the list gets shorter as you shop. Basics sit in their aisles with everything else.
   const tickKey = (l) => `${chosen.shop}:${l.id}`; const left = Object.fromEntries(leftovers(T).map((x) => [x.id, x]));
-  const lineHtml = (l) => {
-    const k = tickKey(l); const done = !!w.ticks[k];
+  const lineHtml = (line) => {
+    const l = line.more || line, k = tickKey(l), done = line.got;
     const shelfName = l.pack.name.replace(/\s*\((?!\d+\s?(g|ml|kg|l)\b)[^)]*\)/g, '').trim(); // drop notes like "(Aldi has no natural skyr)" but keep sizes like "(580g)"
     const what = (ingById(l.id)?.name || shelfName).replace(/\s*\([^)]*\)/g, '').trim();
     const size = (shelfName.match(/\d+(?:\.\d+)?\s?(?:kg|g|ml|l|cl)\b|\d+\s?(?:pack|pk)\b/gi) || []).pop() || ''; // the pack size leads the second line, where a long shelf name would otherwise cut it off
-    return `<label class="line ${done ? 'done' : ''}"><input type="checkbox" data-tick="${k}" data-what="${esc(what)}" ${done ? 'checked' : ''}><span class="grow"><span class="name">${l.n > 1 ? `<b class="n">${l.n} ×</b> ` : ''}${esc(what)}</span><span class="sub">${esc(size ? `${size} · ${shelfName.replace(size, '').replace(/\s{2,}/g, ' ').trim()}` : shelfName)}</span>${left[l.id] && !done ? `<span class="sub leaves">Leaves about ${P.about(left[l.id].leftover, l.unit)}</span>` : ''}</span>${reportsOn() ? `<button type="button" class="cost pricebtn" data-action="price-wrong" data-id="${l.id}" aria-label="${P.gbp(l.cost)}. Price wrong?">${P.gbp(l.cost)}</button>` : `<span class="cost">${P.gbp(l.cost)}</span>`}</label>`;
+    return `<label class="line ${done ? 'done' : ''}"><input type="checkbox" data-tick="${k}" data-what="${esc(what)}" ${done ? 'checked' : ''}><span class="grow"><span class="name">${l.n > 1 ? `<b class="n">${l.n} ×</b> ` : ''}${esc(what)}</span><span class="sub">${esc(size ? `${size} · ${shelfName.replace(size, '').replace(/\s{2,}/g, ' ').trim()}` : shelfName)}</span>${line.more ? '<span class="sub leaves">More, on top of what you ticked</span>' : left[l.id] && !done ? `<span class="sub leaves">Leaves about ${P.about(left[l.id].leftover, l.unit)}</span>` : ''}</span>${reportsOn() ? `<button type="button" class="cost pricebtn" data-action="price-wrong" data-id="${l.id}" aria-label="${P.gbp(l.cost)}. Price wrong?">${P.gbp(l.cost)}</button>` : `<span class="cost">${P.gbp(l.cost)}</span>`}</label>`;
   };
   // grouped by aisle so the list reads top to bottom as you walk the shop
   const aisleHtml = (ls) => { const groups = {}; for (const l of ls) (groups[aisleOf(ingById(l.id))] ||= []).push(l); return AISLES.filter(([k]) => groups[k]).map(([k, label]) => `<h4 class="aisle">${label}<span>${groups[k].length}</span></h4>${groups[k].map(lineHtml).join('')}`).join(''); };
   const weekLines = chosen.lines.filter((l) => !isStock(l.id));
-  const toGet = chosen.lines.filter((l) => !w.ticks[tickKey(l)]), got = chosen.lines.filter((l) => w.ticks[tickKey(l)]);
+  const toGet = chosen.lines.filter((l) => !l.got), got = chosen.lines.filter((l) => l.got);
   const lines = aisleHtml(toGet);
   const trolleyHtml = got.length ? `<details class="trolley" id="trolleyfold" ${trolleyOpen ? 'open' : ''}><summary>In the trolley <span>${got.length}</span><i>Tap one to put it back</i></summary>${got.map(lineHtml).join('')}</details>` : '';
   const aisleGroups = {}; for (const l of weekLines) (aisleGroups[aisleOf(ingById(l.id))] ||= []).push(l);
   const breakdown = AISLES.filter(([k]) => aisleGroups[k]).map(([k, label]) => `${label.split(',')[0].split(' &')[0]} ${P.gbp(P.round2(aisleGroups[k].reduce((t, l) => t + l.cost, 0)))}`).concat(chosen.stock ? [`Stock-ups ${P.gbp(chosen.stock)}`] : [], chosen.elsewhereWeek ? [`From another shop ${P.gbp(chosen.elsewhereWeek)}`] : []).join(' · '); // adds up to the one total, so it lives under "Why £X?" and not beside the big number
   const extraRows = extras(w).map((e) => { const it = ingById(e.id); const l = chosen.lines.find((x) => x.id === e.id); return `<div class="line"><span class="grow"><span class="name">${esc(it.name)}</span><span class="sub">${e.scope === 'week' ? 'this week only' : 'every week'}${l ? ` · ${esc(l.pack.name.replace(/\s*\([^)]*\)/g, ''))}` : ' · no price at this shop'}</span></span><button class="chip" data-action="extra-qty" data-id="${e.id}" data-scope="${e.scope}">${P.fmtQty(e.qty, it.unit)}${it.unit === 'each' ? (e.qty === 1 ? ' piece' : ' pieces') : ''}</button><span class="cost">${l ? P.gbp(l.cost) : '—'}</span><button class="btn ghost small" data-action="extra-remove" data-id="${e.id}" data-scope="${e.scope}" aria-label="Remove">×</button></div>`; }).join('');
   const extrasCard = extraRows ? `<h2>Extras</h2><div class="card">${extraRows}</div>` : '';
-  const complete = chosen.lines.length > 0 && chosen.lines.every((l) => w.ticks[`${chosen.shop}:${l.id}`]);
+  const complete = chosen.lines.length > 0 && chosen.lines.every((l) => l.got);
   const paid = S.spendLog?.[S.activeWeek] || w.done || { total: chosen.comparable, shop: chosen.shop }; // what was logged, not today's price of the days left
   const doneBox = complete ? `<div class="done-box"><b>Shop done ✓</b> ${P.gbp(paid.total)} at ${P.SHOP_NAMES[paid.shop]}${w.done?.date ? ` on ${fmtDate(w.done.date)}` : ''}. Logged under Settings → Money.</div>` : '';
   const notSold = chosen.notSold.map((m) => esc(m.name.replace(/\s*\([^)]*\)/g, ''))); const unpriced = chosen.unpriced.map((m) => esc(m.name));
   const missing = (notSold.length ? `<div class="warn-box">Not sold at ${P.SHOP_NAMES[chosen.shop]}: ${notSold.join(', ')}. Pick ${notSold.length > 1 ? 'them' : 'it'} up elsewhere; the price above already counts ${notSold.length > 1 ? 'them' : 'it'}.</div>` : '') + (unpriced.length ? `<div class="warn-box">No ${P.SHOP_NAMES[chosen.shop]} price on file for: ${unpriced.join(', ')}.${chosen.shop === 'lidl' ? ' Lidl publishes no prices online.' : ''}</div>` : '');
-  const done = chosen.lines.filter((l) => !isStock(l.id) && w.ticks[`${chosen.shop}:${l.id}`]).length; const weekCount = chosen.lines.filter((l) => !isStock(l.id)).length;
+  const done = chosen.lines.filter((l) => !isStock(l.id) && l.got).length; const weekCount = chosen.lines.filter((l) => !isStock(l.id)).length;
   // item-by-item, folded away
   const ids = Object.keys(needs).filter((id) => ingById(id));
   const SHORT = { ...P.SHOP_NAMES, sainsburys: 'Sains' };
@@ -1583,19 +1586,35 @@ const TIPS = {
   pantry: { title: 'How Pantry works', items: [`The top list is only what this week's meals need. The rest of your cupboard is folded away underneath.`, 'Only got some? Type how much. Something needs eating? Tap <b>Use up</b>, or add a use-by date.'] },
 };
 function tipCard(key) { if (S.tips && S.tips[key]) return ''; const t = TIPS[key]; return `<div class="card tipcard"><h3>${t.title}</h3><ol class="tips">${t.items.map((i) => `<li>${i}</li>`).join('')}</ol><button class="btn small" data-action="tip-done" data-tip="${key}">Got it</button></div>`; }
+// What the whole week takes of one thing. meals: days gone included and at the recipes' own sizes, so eating a meal or a new target does not change it, only a change of plan does. own: extras, less what is in the Pantry.
+function weekTakes(w, thigh, whole = true) {
+  const sn = shopNeeds(w, RAW(), thigh, whole);
+  return (id) => { const extra = extras(w).reduce((t, e) => t + (e.id === id ? e.qty : 0), 0), have = sn.pantryFor[id]; return { meals: (sn.needsAll[id] || 0) - extra, own: extra - (typeof have === 'number' ? have : 0) }; };
+}
+// Remember what each new tick covers: that amount, and what is spare in the packs. per turns the recipes' sizes into this person's.
+// A line that had opened again and is ticked now covers the new amount, and a finished shop pays for the extra.
+function noteBought(w) {
+  const chosen = shopTotals(w).chosen, all = weekTakes(w), left = weekTakes(w, undefined, false); w.bought ||= {};
+  for (const k of Object.keys(w.bought)) if (!w.ticks[k]) delete w.bought[k];
+  for (const l of chosen?.lines || []) {
+    const k = `${chosen.shop}:${l.id}`, had = w.bought[k]; if (!w.ticks[k] || (had && !had.again)) continue;
+    if (l.more && w.done?.shop === chosen.shop && w.done.got?.[l.id]) w.done.got[l.id] += l.more.cost;
+    const x = l.more || l, now = left(l.id); w.bought[k] = { ...all(l.id), per: now.meals > 0 ? (l.need - now.own) / now.meals : 1, spare: x.n * x.pack.size - x.need };
+  }
+}
 // Every line at the chosen shop ticked? Then the shop is done: the total is logged for Settings → Money.
 // From then on it is money spent: the days going by, new targets or a tick at another shop never price it again. Only that shop's own trolley does.
 // done.got is what each line cost when it went in, so something bought there since is added and something put back comes off. done.rest is the part with no line (not sold there, bought elsewhere).
 function shopDone(w) {
-  const T = shopTotals(w), b = T.chosen, key = S.activeWeek, on = (shop, id) => w.ticks[`${shop}:${id}`];
-  const all = b && b.lines.length > 0 && b.lines.every((l) => on(b.shop, l.id));
+  noteBought(w); const T = shopTotals(w), b = T.chosen, key = S.activeWeek, on = (shop, id) => w.ticks[`${shop}:${id}`];
+  const all = b && b.lines.length > 0 && b.lines.every((l) => l.got);
   S.spendLog ||= {}; const typed = S.spendLog[key]?.source === 'till', log = (d) => { if (!typed) S.spendLog[key] = { ...S.spendLog[key], shop: d.shop, total: d.total, weekly: d.weekly, date: d.date, budget: S.settings.budget }; }; // a receipt typed at the check-in is what was really paid
   const sum = (d, week, all) => Object.entries(d.got).reduce((t, [id, cost]) => t + ((all || on(d.shop, id)) && !(week && T.isStock(id)) ? cost : 0), 0);
   const start = (d, lines) => { d.got = Object.fromEntries(lines.map((l) => [l.id, l.cost])); d.rest = { total: d.total - sum(d, false, true), weekly: d.weekly - sum(d, true, true) }; return d; };
   const d = w.done, lines = (d && T.byShop[d.shop]?.lines) || [];
   if (d && !d.got) start(d, lines.filter((l) => on(d.shop, l.id) !== undefined)); // finished before this was kept (false = in it, and put back just now)
   if (d && Object.entries(w.ticks).some(([k, yes]) => yes && k.startsWith(`${d.shop}:`)) && Object.keys(d.got).every((id) => on(d.shop, id) !== undefined)) { // not all put back, and not a cleared week
-    for (const l of lines.filter((x) => on(d.shop, x.id))) if (!(l.id in d.got) || extras(w).some((e) => e.id === l.id && e.qty === T.rawNeeds[l.id])) d.got[l.id] = l.cost; // new in the trolley, or an extra whose amount was changed
+    for (const l of lines.filter((x) => x.got)) if (!(l.id in d.got) || extras(w).some((e) => e.id === l.id && e.qty === T.rawNeeds[l.id])) d.got[l.id] = l.cost; // new in the trolley, or an extra whose amount was changed
     d.total = P.round2(d.rest.total + sum(d)); d.weekly = P.round2(d.rest.weekly + sum(d, true)); log(d); return all;
   }
   if (d) { delete w.done; if (!typed) delete S.spendLog[key]; }
@@ -1605,7 +1624,7 @@ function shopDone(w) {
 // Plain-text version of the chosen shop's list, for sharing or pasting into an online basket.
 function shopListText() {
   const w = W(); const b = shopTotals(w).chosen;
-  const line = (l) => `${w.ticks[`${b.shop}:${l.id}`] ? '☑' : '☐'} ${l.n > 1 ? `${l.n} × ` : ''}${l.pack.name.replace(/\s*\([^)]*\)/g, '')} — ${P.gbp(l.cost)}`;
+  const line = (x) => { const l = x.more || x; return `${x.got ? '☑' : '☐'} ${l.n > 1 ? `${l.n} × ` : ''}${l.pack.name.replace(/\s*\([^)]*\)/g, '')} — ${P.gbp(l.cost)}`; };
   const grouped = (ls) => { const g = {}; for (const l of ls) (g[aisleOf(ingById(l.id))] ||= []).push(l); return AISLES.filter(([k]) => g[k]).map(([k, label]) => `${label.toUpperCase()}\n${g[k].map(line).join('\n')}`).join('\n\n'); };
   const weekLs = b.lines.filter((l) => !ingById(l.id)?.staple), stockLs = b.lines.filter((l) => ingById(l.id)?.staple);
   return `Fuel shop, ${weekLabel(S.activeWeek).toLowerCase()} at ${P.SHOP_NAMES[b.shop]}: ${P.gbp(b.comparable)}\n\n${grouped(weekLs)}${stockLs.length ? `\n\nSTOCK UP (lasts weeks, included in the price above)\n${stockLs.map(line).join('\n')}` : ''}${b.notSold.length ? `\n\nNOT SOLD AT ${P.SHOP_NAMES[b.shop].toUpperCase()} (get elsewhere, about ${P.gbp(b.elsewhere)}, included in the price above)\n${b.notSold.map((m) => `☐ ${m.name}`).join('\n')}` : ''}\n\nMade with Fuel · fuel app`;
@@ -2637,6 +2656,7 @@ function onTweakChange(e) {
 }
 function onChange(e) {
   const t = e.target; const w = W();
+  if (t.dataset.tick && w.bought?.[t.dataset.tick]) w.bought[t.dataset.tick].again = t.checked; // a line that had opened again: see noteBought
   if (t.dataset.pick) {
     const r = recById(t.dataset.pick);
     const room = P.roomFor(r, P.freeSlots(w.grid, w.days));
