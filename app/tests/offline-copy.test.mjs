@@ -133,7 +133,7 @@ test('the list of kept files has every file the app needs to start', () => {
 
 // ---------- a line that is there but lets nothing through ----------
 const never = () => new Promise(() => {}), tick = () => new Promise((r) => setTimeout(r, 15));
-test('nothing gets through: the kept copy opens after about three seconds, the library and the font with it', async () => {
+test('nothing gets through: the kept copy opens after about three seconds, the library and the font with it', { timeout: 5000 }, async () => {
   const lib = 'https://cdn.jsdelivr.net/npm/thing@1/+esm', font = 'https://fonts.googleapis.com/css2?family=x';
   for (const stuck of [/./, /app\.js/, /sw\.js/]) { const { p, now } = phoneOn(siteAt('v1')); await p.install(); await p.ask(lib); await p.ask(font); await p.ask('img/meals/curry.jpg');
     now.site = (u) => (stuck.test(u) ? never() : siteAt('v2', { name: 'fuel-next' })(u)); let page = null; p.ask('./', nav).then((r) => r.text()).then((x) => { page = x; });
@@ -141,12 +141,12 @@ test('nothing gets through: the kept copy opens after about three seconds, the l
     now.site = never; const got = []; for (const f of ['app.js', 'data/recipes.json', lib, font]) p.ask(f).then(() => got.push(f)); await tick(); p.pass(0); await tick(); assert.deepEqual(got.sort(), ['app.js', 'data/recipes.json', lib, font].sort(), 'no second wait for these');
     let photo = false; p.ask('img/meals/curry.jpg').then(() => { photo = true; }); await tick(); p.pass(3000); await tick(); assert.ok(photo); }
 });
-test('files that arrive after the wait never replace the copy the app is running from', async () => {
+test('files that arrive after the wait never replace the copy the app is running from', { timeout: 5000 }, async () => {
   const { p, now } = phoneOn(siteAt('v1')); await p.install(); const late = []; now.site = (u) => new Promise((r) => { late.push(() => r(siteAt('v2')(u))); });
   const page = p.ask('./', nav); await tick(); p.pass(3000); assert.match(await (await page).text(), /v1$/);
   for (let i = 0; i < 3; i++) { late.splice(0).forEach((f) => f()); await tick(); } assert.match(await (await p.ask('planner.js')).text(), /v1$/);
 });
-test('a first visit on a slow line is never cut short: there is no copy to fall back on', async () => {
+test('a first visit on a slow line is never cut short: there is no copy to fall back on', { timeout: 5000 }, async () => {
   let go; const p = phone((u) => new Promise((r) => { go = () => r(siteAt('v1')(u)); })); let page = null; p.ask('about-this.html', nav).then(async (r) => { page = await r.text(); });
   await tick(); p.pass(60000); await tick(); assert.equal(page, null); go(); await tick(); assert.match(page, /v1$/);
 });
