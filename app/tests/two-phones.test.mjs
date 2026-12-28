@@ -7,6 +7,7 @@ const line = (a) => cut(a, '\n');
 const src = [line('function baseState()'), cut('function isShop(x)', '\n// ---------- the free first week'), line('function mondayOf('), line('function addDays('), cut('function carryStaples(', '\nfunction portionsFromGrid('), line('let openNoted'), cut('function noteOpen()', '\n// The prices everything'), line('function rollWeeks()'),
   cut('// On any sign-in (at boot', '\n// The 1 and 2 on the tab bar'), cut('function askChoice(', '\nconst AISLES'), line('function openSheet('), line('function closeSheet('), line('function dismissSheet(')].join('\n');
 
+const clean = new Function('P', 'M', `${line('function baseState()')}\n${cut('function isShop(x)', '\nfunction syncable()')}\nreturn cleanState;`)(P, M); // what the app does with a stored copy when it opens
 let now = 0, timers = [], ids = 0, made = 0; const START = Date.parse('2026-12-29T09:00:00Z'), WEEK = '2026-12-28'; // a Tuesday, and its Monday
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
 async function wait(ms) { const end = now + ms; for (;;) { await settle(); timers.sort((a, b) => a.at - b.at || a.id - b.id); if (!timers.length || timers[0].at > end) break; const t = timers.shift(); now = Math.max(now, t.at); t.f(); } now = end; await settle(); }
@@ -15,12 +16,13 @@ const at = (min) => new Date(START + min * 60000).toISOString();
 const plan = (o = {}) => ({ updatedAt: at(-60), owner: 'me', monFirst: true, library: [], coreSeen: [], settings: { onboarded: true, budget: 50, avoid: [], weight: 85, goal: 'build', kcalTarget: 2500 }, weeks: { [WEEK]: { portions: { chilli: 4 }, ticks: {}, cookDay: 6, days: Array(7).fill(true) } }, activeWeek: WEEK, tab: 'home', customRecipes: [], customIngredients: [], ...o });
 
 /** The account's row, and what has been written to it. fail: reads and writes fail (no signal); keeps: then the website's offline copy answers a read with the last answer this phone got, however old; refuse: 503 on reads; down: uploads get this answer (500, 429 …); strict: false = a server that does not take a conditional write */
-function server(data) { now = START; timers = []; return { row: data ? { user_id: 'me', data: structuredClone(data), updated_at: data.updatedAt } : null, writes: 0, fail: false, refuse: false, down: 0, reads: 0, strict: true, slow: 40 }; }
+const jsonb = (v) => (Array.isArray(v) ? v.map(jsonb) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map((k) => [k, jsonb(v[k])])) : v); // the database does not keep the order things were written in
+function server(data) { now = START; timers = []; return { row: data ? { user_id: 'me', data: jsonb(structuredClone(data)), updated_at: data.updatedAt } : null, writes: 0, fail: false, refuse: false, down: 0, reads: 0, strict: true, slow: 40 }; }
 function clientFor(sv, ph) {
   const net = (act) => new Promise((ok) => later(() => { if (sv.fail || ph.off) return ok({ data: null, error: { message: 'Failed to fetch' }, status: 0 }); const r = act(); later(() => ok(sv.noAnswer ? { data: null, error: { message: 'Failed to fetch' }, status: 0 } : r), sv.slow); }, sv.slow));
   const up = (p) => { sv.sent = (sv.sent || 0) + 1; sv.now = (sv.now || 0) + 1; sv.most = Math.max(sv.most || 0, sv.now); return p.finally(() => { sv.now--; }); };
   const no = () => ({ data: null, error: { message: `the server says ${sv.down}` }, status: sv.down });
-  const put = (x) => { sv.writes++; sv.row = { user_id: 'me', ...sv.row, ...x }; };
+  const put = (x) => { sv.writes++; sv.row = { user_id: 'me', ...sv.row, ...x, ...(x.data ? { data: jsonb(x.data) } : {}) }; };
   return { from: () => ({
     select: () => { const live = () => (sv.reads++, sv.refuse ? { data: null, error: { message: 'Service unavailable' }, status: 503 } : { data: (ph.kept = structuredClone(sv.row)), error: null, status: 200 });
       const q = { eq: () => q, abortSignal: () => q, maybeSingle: () => (sv.fail && sv.keeps && ph.kept ? Promise.resolve({ data: structuredClone(ph.kept), error: null, status: 200 }) : net(live)) }; return q; },
@@ -38,7 +40,7 @@ function phone(sv, stored, { signedIn = true, clock = 0, uid = 'me' } = {}) {
       localStorage: { getItem: (k) => store.get(key(k)) ?? null, setItem: (k, v) => { if (run.dead) return; if (ph.full && k === 'fuel:v1') throw new Error('QuotaExceeded'); store.set(key(k), String(v)); }, removeItem: (k) => { if (!run.dead) store.delete(key(k)); } } };
     globalThis[id] = env;
     const C = await import('data:text/javascript;base64,' + Buffer.from(`const { setTimeout, clearTimeout, Date, navigator, window, localStorage } = globalThis.${id};\n` + read('cloud.js').replace(/from '\.\//g, `from '${root.href}`)).toString('base64'));
-    const S = (ph.S = { ...{ tab: 'home', weeks: {}, customRecipes: [], customIngredients: [], settings: { avoid: [] } }, ...JSON.parse(store.get('fuel:v1') || '{}') }), els = { sheet: { hidden: true }, 'sheet-inner': { style: {}, innerHTML: '' }, view: { insertAdjacentHTML() {} } }; ph.sheet = els;
+    const S = (ph.S = { ...{ tab: 'home', weeks: {}, customRecipes: [], customIngredients: [], settings: { avoid: [] } }, ...clean(JSON.parse(store.get('fuel:v1') || '{}')) }), els = { sheet: { hidden: true }, 'sheet-inner': { style: {}, innerHTML: '' }, view: { insertAdjacentHTML() {} } }; ph.sheet = els;
     const iso = (d) => d.toISOString().slice(0, 10), x = { ...env, ...C, S, P, M, document: { getElementById: (i) => els[i] || null, visibilityState: 'visible' }, KEY: 'fuel:v1', APP_VERSION: 'v', iso, todayISO: () => iso(new D()), RAW: () => [], REC: () => [], ingById: () => null, isStandalone: () => false, notePlanned() {}, bustCaches() {}, applyTheme() {}, render() {}, hideUndo() {}, shopDone() {},
       W: () => S.weeks[S.activeWeek], introOpen: () => false, closeIntro() {}, ensureIntro() {}, CM: { id: null }, cookGot: new Set(), fmtDate: (d) => d, esc: (s) => String(s), LOCK: { closed() {}, dismissed() {} }, addAvoidText() {}, cannotSaveText: () => '', savePhone: (k, s) => { try { env.localStorage.setItem(k, JSON.stringify(s)); return ''; } catch { return 'full'; } }, // the last three are only used once #15 and #85 are in
       toast: (t) => ph.said.push(t) };
@@ -172,4 +174,74 @@ test('a phone with no room left to save does not put its old copy back', async (
 });
 test('an account with nothing saved gets this phone’s plan, and “used today” is noted once a day', async () => {
   const sv = server(null), a = phone(sv, plan()); await a.open(6000); assert.equal(sv.row?.data.settings.budget, 50); await a.open(); await a.back(); assert.equal(sv.used, 1); now += 864e5; await a.back(); assert.equal(sv.used, 2);
+});
+
+// ---- what each phone changed is kept, piece by piece ----
+const eats = (st) => [...(st.settings.avoid || []), ...(st.settings.avoidText || []), ...(st.settings.allergens || [])].sort().join(), avoids = (o) => ({ ...plan().settings, ...o });
+const recipe = (id, o = {}) => ({ id, name: id, slots: ['dinner'], ingredients: [], method: [], ...o }), food = (id) => ({ id, name: id, unit: 'g', category: 'other', store: 'cupboard', protein: 0, packs: [] });
+const NEXT = '2027-01-04', edit = (p, f) => { f(p.S); p.app.save(); }, told = (p, re) => p.said.filter((t) => re.test(t)).length, CLASH = /^Both your devices changed the same part/;
+const which = (l) => (l || []).map((x) => x.id || x.date).sort().join();
+/** Both phones have synced; then `off` goes without signal, both change things (the first one given changes first), and the signal comes back. */
+async function apart(first, then, { data = plan(), offFirst = true } = {}) {
+  for (const w of Object.values(data.weeks)) w.grid ||= Array.from({ length: 7 }, () => ({})); // as the app saves it
+  const sv = server(data), a = phone(sv, data), b = phone(sv, data); await a.open(); await b.open(); a.off = true;
+  if (offFirst) { edit(a, first); await wait(3 * 3600e3); edit(b, then); } else { edit(b, first); await wait(3 * 3600e3); edit(a, then); }
+  await wait(9000); a.off = false; a.signal(); await wait(20000); await b.back(9000); await a.back(9000); return { sv, a, b, all: [a.S, a.stored(), b.S, b.stored(), sv.row.data] };
+}
+const mineOf = (n) => (S) => { S.settings.allergens = [...(S.settings.allergens || []), n === 1 ? 'nuts' : 'milk']; S.settings.avoid = [...S.settings.avoid, n === 1 ? 'pork' : 'fish']; S.settings.avoidText = [...(S.settings.avoidText || []), n === 1 ? 'olives' : 'capers']; S.customRecipes.push(recipe(`own_${n}`)); S.customIngredients.push(food(`food_${n}`));
+  (S.weights ||= []).push({ date: `2026-12-2${n}`, kg: 80 + n }); (S.spendLog ||= {})[`2026-12-${n === 1 ? 14 : 21}`] = { total: 30 + n }; (S.checkins ||= {})[`2026-12-${n === 1 ? 14 : 21}`] = { out: n }; if (n === 1) S.settings.goal = 'lose'; else S.settings.budget = 36; };
+test('changes made on two phones hours apart: allergens, foods to leave out, own recipes and foods, weigh-ins, spending and check-ins stay from both, whichever was last', async () => {
+  for (const offFirst of [true, false]) { const { all, a, b } = await apart(mineOf(1), mineOf(2), { offFirst });
+    for (const st of all) { assert.equal(eats(st), 'capers,fish,milk,nuts,olives,pork'); assert.equal(which(st.customRecipes), 'own_1,own_2'); assert.equal(which(st.customIngredients), 'food_1,food_2'); assert.equal(which(st.weights), '2026-12-21,2026-12-22'); assert.deepEqual(Object.values(st.spendLog).map((x) => x.total).sort(), [31, 32]); assert.deepEqual(Object.values(st.checkins).map((x) => x.out).sort(), [1, 2]); assert.equal(st.settings.budget, 36); assert.equal(st.settings.goal, 'lose'); }
+    for (const p of [a, b]) { assert.equal(told(p, CLASH), 0, 'nothing was lost, so nothing is said'); assert.ok(!p.asked); } }
+});
+test('what was taken away on one phone stays away, and what the other phone changed meanwhile comes back rather than being lost', async () => {
+  const data = plan({ customRecipes: [recipe('old'), recipe('both')], weights: [{ date: '2026-12-20', kg: 84 }], settings: avoids({ allergens: ['nuts'], avoid: ['pork'], avoidText: ['olives'] }) });
+  const away = (S) => { S.settings.allergens = []; S.settings.avoid = []; S.settings.avoidText = []; S.customRecipes = []; S.weights = []; }, other = (S) => { S.settings.budget = 36; S.customRecipes.find((r) => r.id === 'both').name = 'Better'; S.settings.avoid.push('fish'); };
+  for (const [first, then, offFirst] of [[away, other, true], [away, other, false], [other, away, true], [other, away, false]]) { const { all } = await apart(first, then, { data, offFirst });
+    for (const st of all) { assert.equal(eats(st), 'fish'); assert.deepEqual(st.customRecipes.map((r) => r.name), ['Better']); assert.equal(which(st.weights), ''); assert.equal(st.settings.budget, 36); } }
+});
+test('both phones change the same week: the newer one stays whole, and the phone that lost its change is told once, in one line', async () => {
+  const meals = (o) => (S) => { S.weeks[WEEK].portions = o; };
+  for (const offFirst of [true, false]) { const { all, a, b } = await apart(meals({ curry: 2 }), meals({ stew: 6 }), { offFirst }), [loser, winner] = offFirst ? [a, b] : [b, a];
+    for (const st of all) assert.deepEqual(st.weeks[WEEK].portions, { stew: 6 }); assert.equal(told(loser, CLASH), 1, 'the phone that lost something'); assert.equal(told(winner, CLASH), 0, 'the phone that did not');
+    await loser.back(5000); await loser.open(); await winner.open(); assert.equal(told(loser, CLASH), 1); assert.equal(told(winner, CLASH), 0); }
+  const { all, a, b } = await apart((S) => { S.weeks[NEXT].portions = { curry: 2 }; }, meals({ stew: 6 })); for (const st of all) { assert.deepEqual(st.weeks[NEXT].portions, { curry: 2 }, 'the other week'); assert.deepEqual(st.weeks[WEEK].portions, { stew: 6 }); } assert.equal(told(a, CLASH) + told(b, CLASH), 0);
+});
+test('a first weigh-in, first spending or colour set with no signal reaches the account and the other phone, although the other phone changed the plan since', async () => {
+  const { all } = await apart((S) => { S.weights = [{ date: '2026-12-29', kg: 81 }]; S.spendLog = { '2026-12-21': { total: 33 } }; S.look = 'pine'; }, (S) => { S.weeks[WEEK].portions.stew = 2; });
+  for (const st of all) { assert.equal(which(st.weights), '2026-12-29'); assert.equal(st.spendLog['2026-12-21'].total, 33); assert.equal(st.look, 'pine'); assert.deepEqual(st.weeks[WEEK].portions, { chilli: 4, stew: 2 }); }
+});
+test('a meal planned on one phone keeps its recipe when the other phone deletes it meanwhile', async () => {
+  const data = plan({ customRecipes: [recipe('mine', { ingredients: [{ id: 'my_oats', qty: 5 }] })], customIngredients: [food('my_oats')] });
+  for (const offFirst of [true, false]) { const plans = (S) => { S.weeks[NEXT].portions = { mine: 2 }; }, deletes = (S) => { S.customRecipes = []; S.customIngredients = []; }; const { all } = await apart(offFirst ? plans : deletes, offFirst ? deletes : plans, { data, offFirst });
+    for (const st of all) { assert.deepEqual(st.weeks[NEXT].portions, { mine: 2 }); assert.equal(which(st.customRecipes), 'mine'); assert.equal(which(st.customIngredients), 'my_oats'); } }
+});
+test('ticks on both phones, one on a week the other one changes: the plan and all ticks stay, and nobody is told anything was lost', async () => {
+  const { all, a, b } = await apart((S) => { S.weeks[WEEK].ticks.beef = true; }, (S) => { S.weeks[WEEK].ticks.milk = true; S.weeks[WEEK].portions = { stew: 6 }; });
+  for (const st of all) { assert.deepEqual(st.weeks[WEEK].portions, { stew: 6 }); assert.ok(st.weeks[WEEK].ticks.beef && st.weeks[WEEK].ticks.milk); } assert.equal(told(a, CLASH) + told(b, CLASH), 0);
+});
+test('a phone whose clock is a week ahead does not take this week away from the other one', async () => {
+  const sv = server(plan()), a = phone(sv, plan()), fast = phone(sv, plan(), { clock: 14 * 1440 }); await a.open(); await fast.open(); fast.budget(33); await wait(5000); a.tick('beef'); await a.back(9000); assert.deepEqual(a.S.weeks[WEEK]?.portions, { chilli: 4 }); assert.ok(a.has('beef')); assert.equal(a.S.settings.budget, 33);
+});
+// From #126: foods to leave out are never lost at sign-in or between two phones.
+test('foods to leave out that were just entered on a new phone stay when it takes the account’s planned week', async () => {
+  for (const [o, want] of [[{ avoid: ['eggs'] }, 'eggs,pork'], [{ avoidText: ['tuna'] }, 'pork,tuna'], [{ allergens: ['fish'] }, 'fish,pork']]) {
+    const sv = server(plan({ settings: avoids({ avoid: ['pork'], budget: 35 }) })), n = phone(sv, plan({ owner: undefined, weeks: {}, settings: avoids(o) }), { signedIn: false });
+    await n.open(); n.budget(21); n.signIn(); await wait(5000); assert.ok(!n.asks()); assert.equal(n.S.settings.budget, 35, 'the account’s plan is on the phone');
+    for (const st of [n.S, n.stored(), sv.row.data]) assert.equal(eats(st), want);
+  }
+});
+test('two plans and one to pick: foods to leave out stay from both, whichever is picked', async () => {
+  for (const pick of ['account', 'phone']) {
+    const sv = server(plan({ settings: avoids({ allergens: ['nuts'], budget: 35 }) })), n = phone(sv, plan({ owner: undefined, settings: avoids({ avoidText: ['tuna'] }) }), { signedIn: false });
+    await n.open(); n.budget(21); n.signIn(); await wait(500); assert.ok(n.asks()); await n.pick(pick); await wait(5000); assert.equal(n.S.settings.budget, pick === 'phone' ? 21 : 35);
+    for (const st of [n.S, n.stored(), sv.row.data]) assert.equal(eats(st), 'nuts,tuna', pick);
+  }
+});
+test('two phones: a food entered on each at the same time stays on both, and one taken off again stays off', async () => {
+  const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); b.off = true;
+  b.S.settings.avoid = ['eggs']; b.app.save(); await wait(60000); a.S.settings.allergens = ['fish']; a.app.save(); await wait(5000); b.off = false; await b.back(); await wait(5000); await a.back(); await wait(5000);
+  for (const st of [a.S, b.S, sv.row.data]) assert.equal(eats(st), 'eggs,fish');
+  await wait(60000); a.S.settings.avoid = []; a.app.save(); await wait(5000); await b.back(); await wait(5000); await a.back(); await wait(5000); for (const st of [a.S, b.S, sv.row.data]) assert.equal(eats(st), 'fish', 'a food that was taken off came back');
 });
