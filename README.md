@@ -17,24 +17,16 @@ is archived as `~/Projects/fuel-app-ARCHIVED`. Never run that script again, and 
 **Merging to `main` = live.** GitHub Pages serves `main` as it is, with no build step, within a minute or two.
 
 1. Work on a branch. Never commit straight to `main`.
-2. If the app changed, bump `APP_VERSION` in `app/app.js` and add a `WHATS_NEW` line. There is no version to bump in `app/sw.js`.
-3. A new file the app opens with (a script, a data file, a font) goes in the `FILES` list in `app/sw.js`: one line. The tests say so if a script or data file is missing.
-4. `npm run stamp`, last, and commit the `app/release.txt` it writes. After a merge that touched `app/`, run it again.
-5. `npm run check` (every app script parses, the site's files are present, the stamp is current, the tests pass).
-6. Open a pull request. GitHub runs the same check and the database tests on it (`.github/workflows/tests.yml`). Merging it is the deploy.
+2. If the app changed, bump `APP_VERSION` in `app/app.js` and `VERSION` in `app/sw.js` (the service worker only fetches new files when its version changes).
+3. `npm run check` (every app script parses, the site's files are present, the tests pass).
+4. Open a pull request. GitHub runs the same check and the database tests on it (`.github/workflows/tests.yml`). Merging it is the deploy.
 
-**How an update reaches people.** The app opens from the copy on the phone and looks for a newer one behind it, so a merge shows on the
-*second* open after it, not the first. If the stamp was forgotten nothing breaks: a phone then waits until it has seen the same files twice,
-half an hour apart, so the update shows on the third open or later. People who never close the app get it when they next open it afresh.
-Prices and recipes are files in the app, so they follow the same rule. The iPhone app has no service worker and is not affected.
-
-### If the kept copy ever goes wrong
-
-- **A bad version went out:** revert it on GitHub (and `npm run stamp`). It travels like any other update.
-- **The keeping itself is at fault:** `cp scripts/sw-off.js app/sw.js`, then merge that. On its next open each phone throws the kept copy away, and
-  from the open after that everything comes from the network. The app then does not open without signal. To turn it back on, put `app/sw.js` back.
-- **One person's phone:** closing every Fuel tab and opening it twice with signal is enough. Failing that, clear the site's data in the browser,
-  which also clears a plan that was never saved to an account.
+**On a weak signal** the app opens from a whole copy of itself kept on the phone. Opening it always asks the site first, and a new version is
+used at once. Only when the site has not begun to answer within two seconds, a new version takes more than ten to arrive, or there is no signal, does the
+copy open instead, and then the newer version is there the next time. For up to 25 minutes after a merge a phone may keep opening its old copy if the site's files do not yet
+belong together. Nothing has to be run or remembered for any of this, except that a new file the app opens with goes in `ASSETS` in
+`app/sw.js` (the tests say so). To take it out, press Revert on its pull request: phones clear the copies themselves the next time they
+open the app with signal.
 
 Two things the old script did on every deploy now have to be done by hand when they matter:
 
@@ -64,8 +56,6 @@ may ever be committed: see "Secrets" below.
 | `tools/shots/`, `tools/compact/` | Screenshot / screen-recording scripts (need Playwright) and a CSS density experiment. |
 | `serve.mjs` | Local dev server for `app/`: `npm run serve` → http://localhost:8765 |
 | `scripts/check.sh` | The pre-merge check (`npm run check`). |
-| `app/sw.js`, `app/release.txt`, `scripts/stamp.mjs` | The copy of the app kept on the phone, and the fingerprint that tells a whole release from a half-delivered one. |
-| `scripts/sw-off.js` | The off switch for it. See "If the kept copy ever goes wrong". |
 | `.github/workflows/tests.yml` | Runs that check and the database tests on every pull request. |
 | `SETUP-CLOUD.md` | The original Supabase set-up guide, kept as history. |
 | `IOS-APP-STORE.md` | Where the App Store work stands. |
@@ -73,7 +63,7 @@ may ever be committed: see "Secrets" below.
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 92 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 95 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
