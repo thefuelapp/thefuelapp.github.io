@@ -10,7 +10,7 @@ function phone(state = PLAN, { hears = true } = {}) {
     const t = { heard: {}, reloads: 0, emit: (type, e = {}) => { for (const f of t.heard[type] || []) f(e); } }; tabs.push(t);
     const localStorage = { getItem: (k) => store.get(k) ?? null, removeItem: (k) => { if (store.delete(k)) tell(t, k, null); }, setItem: (k, v) => { if (ph.full) throw new Error('QuotaExceededError'); if (store.get(k) === String(v)) return; store.set(k, String(v)); if (k === 'fuel:v1') ph.writes++; tell(t, k, String(v)); } };
     const location = Object.assign(new URL('http://localhost/app/'), { reload: () => { t.reloads++; } });
-    t.app = await openApp({ at: AT, swap: { localStorage, location, window: { addEventListener: (type, f) => { (t.heard[type] ||= []).push(f); }, matchMedia: () => ({ matches: false, addEventListener() {} }) } } });
+    t.app = await openApp({ at: AT, swap: { localStorage, location, savePhone: (k, s) => { try { localStorage.setItem(k, JSON.stringify(s)); return ''; } catch { return 'full'; } }, window: { addEventListener: (type, f) => { (t.heard[type] ||= []).push(f); }, matchMedia: () => ({ matches: false, addEventListener() {} }) } } });
     t.S = t.app.S; t.week = () => t.S.weeks[MON]; t.save = (fn) => { fn(t.S); t.app.run('save()'); return new Promise((r) => setTimeout(r, 5)); }; return t;
   };
   ph.saved = () => JSON.parse(store.get('fuel:v1')); return ph;
