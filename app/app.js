@@ -468,6 +468,7 @@ async function boot() {
   const couldReport = reportsOn(); fetchPrices().then((rows) => { if (rows?.length || reportsOn() !== couldReport) { layPrices(cachedRows()); if (document.getElementById('sheet').hidden && !document.activeElement?.matches('input, textarea')) render(); } }).catch(() => {}); // after the first draw, and never in the way of it
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
+  try { const at = JSON.parse(sessionStorage.getItem('fuel:pw')); sessionStorage.removeItem('fuel:pw'); if (at && tiered() && !premium()) { PW.plan = at.plan; paywall(at.why); } } catch {} // back from the Terms or Privacy, which were opened from the paywall
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
     const gated = gateScreen();
@@ -1837,7 +1838,7 @@ function closePaywall() { const el = document.getElementById('paywall'); el.hidd
 // What is really on offer: the plans the App Store answered with, or the website plans that have a checkout link.
 function offerNow() {
   const all = plansNow(), plans = Object.fromEntries(Object.entries(all).filter(([k]) => iapWanted() || webLink(k)));
-  if (!plans[PW.plan]) PW.plan = plans.yearly ? 'yearly' : plans.monthly ? 'monthly' : 'yearly';
+  if (!plans[PW.plan]) PW.plan = plans.yearly ? 'yearly' : plans.monthly ? 'monthly' : PW.plan; // still loading: the choice stands
   return { plans, sel: PW.plan, f: plans[PW.plan], trial: plans[PW.plan] ? trialNow(PW.plan) : 0 };
 }
 const trialNow = (k) => (iapWanted() ? iapTrialDays(k) : 0); // the website's free week comes before any of this, with no card
@@ -1866,7 +1867,7 @@ function renderPaywall() {
     ${web ? webCta('pwcta') : `<button class="pwcta" data-action="pw-buy" ${f && iapReady() && !PW.busy ? '' : 'disabled'}>${PW.busy ? 'One moment…' : cta}</button>
     <p class="pwline">${line}</p>${fine ? `<p class="pwfine">${fine}</p>` : ''}`}
     ${iapMock() ? '<p class="pwmock">Test build: nothing is charged.</p>' : ''}
-    <p class="pwlinks">${web ? `<button data-action="gate-refresh">I've paid, refresh</button>` : '<button data-action="iap-restore">Restore purchases</button>'}<span>·</span><a href="terms.html">Terms</a><span>·</span><a href="privacy.html">Privacy</a></p></div>`;
+    <p class="pwlinks">${web ? `<button data-action="gate-refresh">I've paid, refresh</button>` : '<button data-action="iap-restore">Restore purchases</button>'}<span>·</span><a href="terms.html" data-action="pw-read">Terms</a><span>·</span><a href="privacy.html" data-action="pw-read">Privacy</a></p></div>`;
   el.hidden = false; el.scrollTop = was;
 }
 async function pwBuy(el) {
@@ -2512,6 +2513,7 @@ function onAction(e) {
   else if (a === 'pw-close') { closePaywall(); }
   else if (a === 'pw-buy' || a === 'iap-buy') { pwBuy(el); }
   else if (a === 'paywall') { paywall(el.dataset.why || ''); }
+  else if (a === 'pw-read') { try { sessionStorage.setItem('fuel:pw', JSON.stringify({ why: PW.why, plan: PW.plan })); } catch {} } // a page of its own: coming back starts the app again
   else if (a === 'web-manage') { if (/^iap:/.test(cloud.planSource || '')) window.open(iapManageURL(), '_blank'); else if (CONFIG.BILLING_PORTAL_URL) window.open(CONFIG.BILLING_PORTAL_URL, '_blank', 'noopener'); else location.href = 'support.html'; }
   else if (a === 'iap-manage') { if (iapMock()) toast('Test build. In the real app this opens your Apple subscriptions, where you can cancel.', 4500); else window.open(iapManageURL(), '_blank'); }
   else if (a === 'mock-act') { mockAction(el.dataset.kind).then(() => { render(); refreshSet(); toast({ cancel: 'Test: it will not renew', end: 'Test: jumped to the end of the period', reset: 'Test: purchases forgotten (a fresh Apple ID)' }[el.dataset.kind] || 'Done', 3000); }); }
