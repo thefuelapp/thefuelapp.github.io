@@ -20,19 +20,24 @@ test('what changed while signed out is not lost when a second account is made: i
   const p = await usedByOne(); p.budget(66); await p.signIn('two'); assert.equal(p.rows.one.data.settings.budget, 30);
   p.signOut(); await p.signIn('one'); assert.match(p.sheet(), /both have a plan/); assert.equal(p.S.settings.budget, 66, 'the £66 is gone'); await p.pick('phone'); await p.send(); assert.equal(p.rows.one.data.settings.budget, 66); assert.deepEqual(meals(p.rows.one.data), ['sundried-chicken']); assert.equal(p.aside(), null, 'nothing is left behind');
 });
-test('the second account never sees or stores the first one’s plan', async () => {
-  const p = await usedByOne(); p.budget(66); await p.signIn('two'); await p.send();
+test('a second account starts with its own plan, and saves only that', async () => {
+  const p = await usedByOne(); p.budget(66); await p.signIn('two'); p.S.settings.onboarded = true; p.budget(40); await p.send(); // through the set-up, with something of their own to save
   for (const st of [p.S, p.app.saved(), p.rows.two.data]) { assert.deepEqual(meals(st), []); assert.notEqual(st.settings.budget, 66); assert.equal(st.owner, 'two'); } assert.doesNotMatch(JSON.stringify(p.rows.two), /sundried-chicken/);
 });
 test('the account sheet says so before, not "nothing is lost"', async () => {
   const p = await usedByOne(); p.app.run("accountSheet('signup')"); assert.doesNotMatch(p.sheet(), /nothing is lost/); assert.match(p.sheet(), /belongs to the account that was signed in here before/); assert.match(p.sheet(), /different account starts with its own plan/);
   const fresh = await phone(); fresh.app.run("accountSheet('signup')"); assert.match(fresh.sheet(), /nothing is lost/); assert.doesNotMatch(fresh.sheet(), /belongs/); // a plan no account has yet does go along
 });
+test('just updated: changes the version before never sent are kept as well', async () => { // nothing was noted by the old version, so it cannot be known that the account has them
+  const old = { ...PLAN, owner: 'one', updatedAt: '2026-12-30T10:00:00.000Z', settings: { ...PLAN.settings, budget: 66 } }, p = await phone(old, { one: { user_id: 'one', data: { ...PLAN, owner: 'one' } } });
+  await p.signIn('two'); assert.ok(p.aside(), 'dropped'); assert.notEqual(p.S.settings.budget, 66); p.signOut(); await p.signIn('one'); if (p.sheet()) await p.pick('phone'); await p.send();
+  assert.equal(p.S.settings.budget, 66); assert.equal(p.rows.one.data.settings.budget, 66); assert.deepEqual(meals(p.rows.one.data), ['sundried-chicken']); assert.equal(p.aside(), null);
+});
 test('nothing is put aside when the first account has everything, and it is not asked anything when it comes back', async () => {
   const p = await usedByOne(); await p.signIn('two'); assert.equal(p.aside(), null); p.signOut(); await p.signIn('one'); assert.equal(p.sheet(), ''); assert.equal(p.S.settings.budget, 30); assert.deepEqual(meals(p.S), ['sundried-chicken']);
 });
-test('both people keep their own: each gets back what they changed', async () => {
+test('two accounts in turn: the changes made signed out are kept for each', async () => {
   const p = await usedByOne(); p.budget(66); await p.signIn('two'); p.S.settings.onboarded = true; p.S.weeks[MON].portions = { chilli: 4 }; p.budget(40); await p.send(); p.signOut(); p.budget(41); await p.signIn('one'); await p.pick('phone'); await p.send(); p.signOut(); await p.signIn('two');
   assert.equal(p.S.settings.budget, 41); assert.deepEqual(meals(p.S), ['chilli']); await p.pick('phone'); await p.send(); assert.equal(p.rows.two.data.settings.budget, 41); assert.equal(p.rows.one.data.settings.budget, 66);
 });
-test('a phone that is cleared keeps nothing of anybody', async () => { const p = await usedByOne(); p.budget(66); await p.signIn('two'); assert.ok(p.aside()); p.app.run('firstNote({})'); assert.equal(p.aside(), null); });
+test('a phone that is cleared keeps nothing put aside', async () => { const p = await usedByOne(); p.budget(66); await p.signIn('two'); assert.ok(p.aside()); p.app.run('firstNote({})'); assert.equal(p.aside(), null); });
