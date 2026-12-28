@@ -1794,7 +1794,7 @@ function authFormHtml(mode, dark) {
 }
 let HARD_OK = false; // "Delete my account" only shows once the server can do it (supabase/hardening.sql)
 let hardAsk = null;
-function hardeningReady() { hardAsk ||= cloud.client.rpc('fuel_hardening').then(({ data, error }) => !error && !!data?.ok, () => false); return hardAsk; }
+function hardeningReady() { hardAsk ||= cloud.client.rpc('fuel_hardening').then(({ data, error }) => (error ? !(error.code === 'PGRST202' || /could not find the function/i.test(error.message || '')) : !!data?.ok), () => true); return hardAsk; } // only a server that says it cannot do it hides the row: a check that failed does not
 function newPassSheet() {
   openSheet(`<h3>Choose a new password</h3><p class="small muted" style="margin:0 0 12px">For ${esc(cloud.user?.email || 'your account')}.</p><form id="newpass-form"><input class="big field" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="New password (8+ characters)" style="width:100%;font-size:18px;text-align:left"><button class="btn block" type="submit" style="margin-top:10px">Save password</button><div id="newpass-msg" class="signin-msg" hidden></div></form>`);
 }
@@ -2557,7 +2557,7 @@ function onAction(e) {
     ask('Delete your account? Your saved plan and your access are removed for good. This cannot be undone.', 'Delete my account', true).then(async (ok) => {
       if (!ok) return; toast('Deleting…', 8000);
       try { await deleteAccount(); try { localStorage.removeItem(KEY); localStorage.removeItem('fuel:mate'); } catch {} location.reload(); }
-      catch (err) { toast(err?.notInstalled ? 'Deleting from inside the app is not switched on yet. Message us (More → Help and contact) and we will delete your account for you.' : 'Could not delete the account just now. Check your signal and try again.', err?.notInstalled ? 8000 : 4500); }
+      catch (err) { toast(err?.notInstalled ? 'Deleting from inside the app is not switched on yet. Message us (More → Help and contact) and we will delete your account for you.' : err?.noAnswer ? 'No answer, so we cannot tell if your account was deleted. When you have signal, tap Delete my account again.' : 'Could not delete the account just now. Check your signal and try again.', err?.notInstalled || err?.noAnswer ? 8000 : 4500); }
     });
   }
   else if (a === 'gate-refresh') { recheckAccess(true); }
