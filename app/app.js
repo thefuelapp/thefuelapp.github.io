@@ -115,10 +115,11 @@ function cleanState(o) {
 }
 function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
 // What only says where this phone is or has been (the week on screen, tips seen, the count of opens) is kept, and goes up with the next edit, but is not an edit.
-const edits = () => { const { updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, pwSeen, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest } = syncable(); return JSON.stringify(rest); };
+const edits = () => { const { updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, pwSeen, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest } = syncable(); return JSON.stringify(rest, (k, v) => (v && typeof v === 'object' && !Object.keys(v).length ? undefined : v)); }; // an empty list made ready by opening a page is not an edit either
 let lastEdits = edits();
 function saveHere(now = edits()) { lastEdits = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } // housekeeping the app does by itself: it does not make this phone's copy the newest one
 function save(tick) { // save(true): a tick on the shopping list. It is an edit, but not a change to the plan (S.planEdit)
+  carryOn(); // basics that follow a change into next week go with it: found out later, by looking at next week, they would count as an edit of their own
   const now = edits(), edited = now !== lastEdits;
   if (edited) { const last = S.updatedAt; S.updatedAt = stampAfter(last); S.planEdit = tick === true ? S.planEdit || last : S.updatedAt; if (cloud.enabled && !cloud.user && !signedInHere() && S.settings?.onboarded) S.signedOutEdits = 1; } // used on sign-in: this phone was changed signed out, so ask before replacing its plan
   saveHere(now); if (edited) pushStateSoon(syncable); notePlanned();
@@ -367,6 +368,7 @@ function carryStaples(from, to) {
   for (const id of Object.keys(had)) if (now[id] === undefined) { if (to.pantry[id] === had[id]) delete to.pantry[id]; delete had[id]; }
 }
 function carryOn() {
+  if (!S.thisMon || !DATA.bundled) return; // opening: the foods are not here yet
   const last = S.weeks[addDays(S.thisMon, -7)], now = S.weeks[S.thisMon], begun = !now?.carried && (Object.keys(now?.pantry || {}).length || Object.values(now?.ticks || {}).some(Boolean)); // begun = already under way when this arrived: left as it is
   if (!begun) carryStaples(last, now); carryStaples(now, S.weeks[S.nextMon]);
 }
@@ -551,7 +553,7 @@ function settle(theirs, msg) {
   const had = agreed() || { at: S.updatedAt || '', ticks: ticksOf(S), first: true }, news = had.first ? theirs.updatedAt > had.at : theirs.updatedAt !== had.at && !had.sent.includes(theirs.updatedAt);
   if ((S.updatedAt || '') < (had.at || '')) return applyRemote(theirs, msg); // this phone could not store what it had last (no room left)
   if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
-  const any = news && addTicks(S.weeks, ticksOf(theirs), had); agree(theirs.updatedAt, ticksOf(theirs)); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); save(true); if (any) { shopDone(W()); render(); }
+  const any = news && addTicks(S.weeks, ticksOf(theirs), had); agree(theirs.updatedAt, ticksOf(theirs)); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); if (any) shopDone(W()); save(true); if (any) render(); // what the ticks finish is saved with them
 }
 // Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code, the tips and news already read) stays.
 function applyRemote(data, msg, had) {

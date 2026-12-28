@@ -15,7 +15,7 @@ test('shop on Monday: next week does not ask for the same basics, that evening o
   const later = await again(app, '2027-01-04T08:00'); assert.deepEqual(basics(later, NEXT), []);
 });
 test('the app closed since Monday’s shop and opened a week on: carried, and into the week after too', async () => {
-  const app = await openApp({ at: '2026-12-28T12:00', state: state() }); shop(app, MON); const had = JSON.parse(JSON.stringify(app.S)); had.weeks[NEXT].pantry = {}; // nothing had looked at next week yet
+  const app = await openApp({ at: '2026-12-28T12:00', state: state() }); shop(app, MON); const had = JSON.parse(JSON.stringify(app.S)); had.weeks[NEXT].pantry = {}; delete had.weeks[NEXT].carried; // as a version before this one left it
   const b = await openApp({ at: '2027-01-04T08:00', state: had }); assert.deepEqual(basics(b, NEXT), []); b.S.weeks[THIRD].grid = structuredClone(b.S.weeks[NEXT].grid); b.S.weeks[THIRD].portions = { ...b.S.weeks[NEXT].portions }; b.S.weeks[THIRD].shop = 'aldi'; assert.deepEqual(basics(b, THIRD), []);
 });
 test('"Need it" next week stays needed, and a tick taken off this week is asked for again', async () => {
