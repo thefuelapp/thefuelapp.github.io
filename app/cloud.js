@@ -8,9 +8,22 @@ export const cloud = { enabled: !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_K
 // reached, so the answer is kept here and only cleared when the server says there is no plan, or on sign-out.
 const PLAN_KEY = 'fuel:plan';
 function cachedPlan(uid) {
-  try { const c = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); if (!c || !c.plan || (uid && c.uid !== uid)) return null; if (c.expires && new Date(c.expires) <= new Date()) return null; return c; } catch { return null; }
+  try { const c = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null'); if (!c || !c.plan || c.uid !== uid) return null; if (c.expires && !(new Date(c.expires) > new Date())) return null; return c; } catch { return null; }
 }
 function cachePlan(c) { try { if (c) localStorage.setItem(PLAN_KEY, JSON.stringify(c)); else localStorage.removeItem(PLAN_KEY); } catch {} }
+
+// Whose sign-in is saved on this phone, read from where the Supabase library keeps it (initCloud tells it to use this name, which is also the
+// one it picks by itself). There before the library has loaded; the library deletes it on sign-out and when the server refuses the sign-in,
+// and keeps it when there was simply no answer. If an update of the library ever stores it in another shape, everyone just waits for the server.
+const SESSION_KEY = `sb-${CONFIG.SUPABASE_URL.split('//').pop().split('.')[0]}-auth-token`;
+function savedUid() { try { const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return (s?.refresh_token && s.user?.id) || null; } catch { return null; } }
+// Someone who has paid gets straight in on the last answer this phone had, if the sign-in, the plan and the meals on the phone (owner) are all
+// the same person's. The server is still asked every time, and the door comes down if it says no.
+export function openFromPhone(owner) {
+  const uid = savedUid(), c = uid && uid === owner ? cachedPlan(uid) : null;
+  if (c) { cloud.plan = c.plan; cloud.planExpires = c.expires || null; }
+  return !!c;
+}
 
 let onChange = () => {};
 export function onCloudChange(fn) { onChange = fn; }
@@ -20,17 +33,18 @@ export async function initCloud() {
   if (!cloud.enabled) return;
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
-    cloud.client = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    cloud.client = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: SESSION_KEY } });
     const { data } = await cloud.client.auth.getSession();
     await applySession(data.session);
     cloud.client.auth.onAuthStateChange((evt, session) => { if (evt === 'PASSWORD_RECOVERY') cloud.recovery = true; applySession(session); }); // a reset link signs you in: the app then asks for the new password
     set({ status: cloud.user ? 'signed-in' : 'signed-out' });
-  } catch (e) { const c = cachedPlan(); if (c) { cloud.plan = c.plan; cloud.planExpires = c.expires || null; } set({ status: 'error', error: e.message }); } // offline at start-up: a plan this phone already had still opens
+  } catch (e) { set({ status: 'error', error: e.message }); } // offline at start-up: what openFromPhone opened stays open
 }
 
 async function applySession(session) {
   cloud.user = session?.user || null;
-  if (cloud.user) await loadEntitlement(); else { cloud.plan = null; cloud.planExpires = null; }
+  if (cloud.user) await loadEntitlement();
+  else if (!savedUid()) { cloud.plan = null; cloud.planExpires = null; } // signed out. Still saved means it only could not be renewed (no signal): the library tries again, and what was open stays open
   set({ status: cloud.user ? 'signed-in' : 'signed-out' });
 }
 
