@@ -2753,7 +2753,8 @@ function onInput(e) {
   else if (t.dataset.planSearch !== undefined) { S.planSearch = t.value; const pick = document.getElementById('plan-pick'); if (pick) pick.innerHTML = planPickHtml(); else render(); }
   else if (t.dataset.extraSearch !== undefined) { const tmp = document.createElement('div'); tmp.innerHTML = extrasSheet(t.value); document.getElementById('extra-list').innerHTML = tmp.querySelector('#extra-list').innerHTML; }
 }
-function refreshCard(fn) { const v = document.getElementById('view'); const card = v.querySelector('.card'); if (card) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); card.innerHTML = tmp.querySelector('.card').innerHTML; } }
+// Redraw the cards and leave the rest alone, so the search box keeps its keyboard. All of them: your recipes come after the meal ideas when those are open.
+function refreshCard(fn) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); const made = tmp.querySelectorAll('.card'); document.getElementById('view').querySelectorAll('.card').forEach((c, i) => { if (made[i]) c.innerHTML = made[i].innerHTML; }); }
 // The id of a recipe or food typed in by hand: the same name is the same one, typed over. Two different names never share an id, even with no a to z in them.
 function ownId(name, list) {
   const same = list.find((x) => (x.name || '').toLowerCase() === name.toLowerCase()); if (same) return same.id;
