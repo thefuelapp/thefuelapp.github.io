@@ -1610,7 +1610,7 @@ function checkinStart(key) {
     const t = tubNow(w, key, i, sl), c = (tubs[rid] ||= { frozen: 0, old: false, eatBy: null }); if (t.frozen) c.frozen++; if (t.frozen ? i <= today : t.past) c.old = true; if (t.past) c.eatBy = t.eatBy; } });
   if (!Object.keys(planned).length) { toast('Nothing was planned that week'); return; }
   const c = shopTotals(w, { whole: true }).chosen; // the whole week's list: by Sunday the days still to come are nearly none
-  const last = S.checkins?.[key] || null; // done before: open with those answers, and take what they added back off before the new ones go on
+  const last = S.checkins?.[key] ? { ...S.checkins[key] } : null; // done before: open with those answers, and take what they added back off before the new ones go on
   if (last) last.tubs ||= Object.fromEntries(Object.entries(last.planned || {}).map(([rid, p]) => [rid, recById(rid)?.freezer ? Math.max(0, p - (last.eaten?.[rid] || 0)) : 0])); // saved before the tubs were kept: every uneaten portion that freezes became one
   CI = { week: key, step: 1, planned, eaten: { ...planned }, out: 0, till: w.done?.total ?? null, listPrice: c ? c.comparable : null, shop: w.done?.shop || c?.shop || 'aldi', shopName: c ? P.SHOP_NAMES[c.shop] : '', items: c ? c.lines.length : 0, portions: 'same', weight: '', left: checkinLeft(w), kept: {}, tubs, frozen: {}, last };
   if (last) Object.assign(CI, { eaten: Object.fromEntries(Object.entries(planned).map(([rid, p]) => [rid, Math.min(p, last.eaten?.[rid] ?? p)])), out: last.out || 0, till: last.till ?? null, shop: last.shop || CI.shop, portions: last.portions || 'same', weight: last.weight ?? '', kept: { ...S.weeks[checkinTarget()]?.rolled }, frozen: { ...last.tubs } });
