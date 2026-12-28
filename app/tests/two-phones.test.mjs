@@ -15,13 +15,13 @@ const later = (f, ms = 0) => { timers.push({ id: ++ids, at: now + ms, f }); retu
 const at = (min) => new Date(START + min * 60000).toISOString();
 const plan = (o = {}) => ({ updatedAt: at(-60), owner: 'me', monFirst: true, library: [], coreSeen: [], settings: { onboarded: true, budget: 50, avoid: [], weight: 85, goal: 'build', kcalTarget: 2500 }, weeks: { [WEEK]: { portions: { chilli: 4 }, ticks: {}, cookDay: 6, days: Array(7).fill(true) } }, activeWeek: WEEK, tab: 'home', customRecipes: [], customIngredients: [], ...o });
 
-/** The account's row, and what has been written to it. fail: reads and writes fail (no signal); keeps: then the website's offline copy answers a read with the last answer this phone got, however old; refuse: 503 on reads; down: uploads get this answer (500, 429 …); strict: false = a server that does not take a conditional write */
+/** The account's row, and what has been written to it. fail: reads and writes fail (no signal); keeps: then the website's offline copy answers a read with the last answer this phone got, however old; refuse: 503 on reads; down: uploads get this answer (500, 429 …), once: only the first one; strict: false = a server that does not take a conditional write */
 const jsonb = (v) => (Array.isArray(v) ? v.map(jsonb) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map((k) => [k, jsonb(v[k])])) : v); // the database does not keep the order things were written in
 function server(data) { now = START; timers = []; return { row: data ? { user_id: 'me', data: jsonb(structuredClone(data)), updated_at: data.updatedAt } : null, writes: 0, fail: false, refuse: false, down: 0, reads: 0, strict: true, slow: 40 }; }
 function clientFor(sv, ph) {
   const net = (act) => new Promise((ok) => later(() => { if (sv.fail || ph.off) return ok({ data: null, error: { message: 'Failed to fetch' }, status: 0 }); const r = act(); later(() => ok(sv.noAnswer ? { data: null, error: { message: 'Failed to fetch' }, status: 0 } : r), sv.slow); }, sv.slow));
   const up = (p) => { sv.sent = (sv.sent || 0) + 1; sv.now = (sv.now || 0) + 1; sv.most = Math.max(sv.most || 0, sv.now); return p.finally(() => { sv.now--; }); };
-  const no = () => ({ data: null, error: { message: `the server says ${sv.down}` }, status: sv.down });
+  const no = () => ({ data: null, error: { message: `the server says ${sv.down}` }, status: sv.once ? ((sv.once = 0), [sv.down, (sv.down = 0)][0]) : sv.down });
   const put = (x) => { sv.writes++; sv.row = { user_id: 'me', ...sv.row, ...x, ...(x.data ? { data: jsonb(x.data) } : {}) }; };
   return { from: () => ({
     select: () => { const live = () => (sv.reads++, sv.refuse ? { data: null, error: { message: 'Service unavailable' }, status: 503 } : { data: (ph.kept = structuredClone(sv.row)), error: null, status: 200 });
@@ -87,8 +87,8 @@ test('straight after an update, with no signal, what is ticked still counts afte
   a.off = false; await a.open(); assert.equal(ticks(sv), 'beef,milk'); assert.equal(a.S.settings.budget, 39);
 });
 test('a phone with a slow clock can still change the plan', async () => {
-  const sv = server(plan()), a = phone(sv, plan()), slow = phone(sv, plan(), { clock: -20 }); await a.open(); await slow.open(); a.budget(40); await wait(5000); await slow.back(); assert.equal(slow.S.settings.budget, 40);
-  slow.budget(30); await wait(5000); assert.equal(sv.row.data.settings.budget, 30); await a.back(); assert.equal(a.S.settings.budget, 30);
+  const sv = server(plan()), a = phone(sv, plan()), slow = phone(sv, plan(), { clock: -20 }); await a.open(); await slow.open(); a.budget(40); await wait(5000); await slow.back(); assert.equal(slow.S.settings.budget, 40); const last = sv.row.data.updatedAt;
+  slow.budget(30); await wait(5000); assert.ok(sv.row.data.updatedAt > last, 'older versions go by this time'); assert.equal(sv.row.data.settings.budget, 30); await a.back(); assert.equal(a.S.settings.budget, 30);
 });
 test('two phones shopping at once: every tick from both stays, and a tick never undoes the other phone’s change to the plan', async () => {
   const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open();
@@ -98,6 +98,10 @@ test('two phones shopping at once: every tick from both stays, and a tick never 
 test('ticks made with no signal stay when the other phone saves twice before they have gone up', async () => {
   const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); a.off = true; a.tick('beef'); a.tick('rice'); b.tick('milk'); await wait(5000); b.budget(36); await wait(1000);
   a.off = false; a.signal(); await wait(9000); await a.back(); await b.back(); assert.equal(ticks(sv), 'beef,milk,rice'); for (const p of [a, b]) { assert.ok(p.has('beef') && p.has('rice') && p.has('milk')); assert.equal(p.S.settings.budget, 36); }
+});
+test('both changed the same week: a tick made later does not make the older plan the newer one', async () => {
+  const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); b.off = true; b.S.weeks[WEEK].portions = { stew: 2 }; b.app.save(); await wait(60000); a.S.weeks[WEEK].portions = { curry: 3 }; a.app.save(); await wait(60000); b.tick('milk'); await wait(3000);
+  b.off = false; b.signal(); await wait(9000); await a.back(); for (const st of [a.S, b.S, sv.row.data]) { assert.deepEqual(st.weeks[WEEK].portions, { curry: 3 }); assert.ok(st.weeks[WEEK].ticks.milk); }
 });
 test('an upload that arrived while its answer was lost is not taken for the other phone’s', async () => {
   const sv = server(plan()), a = phone(sv, plan()); await a.open(); sv.noAnswer = true; a.tick('beef'); await wait(1700); sv.noAnswer = false; a.tick('beef', false); await wait(9000); assert.equal(ticks(sv), ''); assert.ok(!a.has('beef'));
@@ -115,6 +119,9 @@ test('one upload turned down for a passing reason does not make this phone write
   for (const [code, again] of [[429, true], [408, true], [403, false]]) { const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); sv.down = code; a.tick('beef'); await wait(1700); sv.down = 0;
     if (again) { await wait(9000); assert.equal(ticks(sv), 'beef', `${code}: not tried again by itself`); await b.back(); }
     b.budget(38); b.tick('milk'); await wait(3000); a.tick('rice'); await wait(9000); assert.equal(sv.row.data.settings.budget, 38, `${code}: overwritten`); assert.equal(ticks(sv), 'beef,milk,rice'); assert.equal(a.S.settings.budget, 38); }
+});
+test('one refusal, and the next upload would work: it is not sent again without looking first', async () => {
+  for (const code of [429, 408, 403, 409]) { const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); b.budget(38); await wait(3000); Object.assign(sv, { down: code, once: 1 }); a.tick('beef'); await wait(9000); a.tick('rice'); await wait(9000); assert.equal(sv.row.data.settings.budget, 38, `${code}: overwritten`); assert.equal(ticks(sv), 'beef,rice'); }
 });
 test('a server that turns everything down for a while (400) is not taken for one that does not know the condition', async () => {
   const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); sv.down = 400; a.tick('beef'); await wait(9000); sv.down = 0; b.budget(38); await wait(3000); a.tick('rice'); await wait(9000); assert.equal(sv.row.data.settings.budget, 38, 'overwritten'); assert.equal(ticks(sv), 'beef,rice');
@@ -154,7 +161,7 @@ test('a new sign-in starts from an empty plan until the account has loaded, and 
 test('the plan that was there is back, with its unsent changes, when its owner signs in before the other account has loaded', async () => {
   const other = server(plan({ owner: 'you' })), sv = server(plan()), a = phone(sv, plan()); other.row.user_id = 'you'; await a.open(); a.off = true; a.budget(61); await wait(3000); a.off = false; a.signOut(); other.fail = true; const as = (s, id) => { a.store.set('auth-token', '{}'); Object.assign(a.C.cloud, { client: clientFor(s, a), user: { id } }); a.app.syncOnSignIn(); };
   as(other, 'you'); await wait(5000); assert.equal(a.S.settings.budget, 50); a.signOut(); await wait(1000); as(sv, 'me'); await wait(9000); assert.ok(!a.asks()); assert.equal(a.S.settings.budget, 61); assert.equal(sv.row.data.settings.budget, 61); assert.ok(!aside(a)); assert.equal(other.writes, 0);
-  a.signOut(); as(other, 'you'); await wait(3000); a.kill(); a.store.delete('fuel:v1'); await a.open(1000); assert.ok(!aside(a), 'kept on a phone that was cleared');
+  a.signOut(); as(other, 'you'); await wait(3000); assert.ok(aside(a)); a.signOut(); a.kill(); a.store.delete('fuel:v1'); await a.open(1000); assert.ok(!aside(a), 'kept on a phone that was cleared');
 });
 for (const [how, away] of [['Cancel', (n) => n.pick('')], ['a tap outside the question', async (n) => { n.app.dismissSheet(); await wait(3000); }]]) test(`${how} leaves both plans as they are, and sends nothing until one is picked`, async () => {
   const mine = plan({ owner: undefined, settings: { ...plan().settings, budget: 20 } }), sv = server(plan({ settings: { ...plan().settings, budget: 35 } })), n = phone(sv, mine, { signedIn: false }); await n.open(); n.budget(21); n.signIn(); await wait(500);
@@ -278,6 +285,9 @@ test('first open after an update: nothing is asked when no planned week would be
     const next = { ...plan().weeks[WEEK], portions: { curry: 2 }, grid: Array.from({ length: 7 }, () => ({})) }, sv = server(plan({ ...week(theirs), updatedAt: at(-30), settings: avoids({ allergens: ['nuts'] }) })); sv.row.data.weeks[NEXT] = next;
     const a = phone(sv, plan({ ...week(mine), updatedAt: at(mineAt) })); await a.open(9000); assert.ok(!a.asks()); for (const st of [a.S, sv.row.data]) { assert.deepEqual(st.weeks[WEEK].portions, want); assert.deepEqual(st.weeks[NEXT].portions, { curry: 2 }); assert.equal(eats(st), 'nuts'); }
     assert.equal(told(a, /from both your devices were kept/), mineAt === -10 ? 1 : 0, 'only said when it cannot be known'); await a.open(); assert.ok(!a.asks()); assert.equal(told(a, /from both your devices were kept/), mineAt === -10 ? 1 : 0); }
+});
+test('first open after an update: a difference in a week that is over is not asked about', async () => {
+  const OLD = '2026-12-21', old = (o) => ({ weeks: { [OLD]: { ...plan().weeks[WEEK], portions: o }, [WEEK]: plan().weeks[WEEK] } }); for (const min of [-5, -30]) { const sv = server(plan({ ...old({ stew: 6 }), updatedAt: at(min) })), a = phone(sv, plan({ ...old({ curry: 2 }), updatedAt: at(-10) })); await a.open(); assert.ok(!a.asks()); }
 });
 test('first open after an update: ticks the older version could not send stay, and one the other phone took off stays off', async () => {
   const sv = server(plan({ ...week({ chilli: 4, stew: 2 }, { ticks: { milk: true, eggs: false } }), updatedAt: at(-5) })), a = phone(sv, plan({ ...week({ chilli: 4 }, { ticks: { beef: true, eggs: true } }), updatedAt: at(-10) })); await a.open(9000);
