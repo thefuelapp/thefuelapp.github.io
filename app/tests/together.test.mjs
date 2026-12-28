@@ -47,3 +47,10 @@ for (const [name, where] of [['the plan', (s) => s], ['the settings', (s) => s.s
     fill(where(by === 'here' ? app.S : theirs), 2); (by === 'here' ? theirs : app.S).settings.budget = 44; Object.assign(theirs, { updatedAt: t, planEdit: t }); app.run('save')(); app.run('settle')(theirs, '');
     assert.equal(filled(where(app.S)), filled(fill({}, 2)), at); assert.equal(filled(where(app.saved())), filled(fill({}, 2)), `${at}, stored`); assert.equal(app.S.settings.budget, 44, at); assert.deepEqual(app.S.replaced || [], [], at); }
 });
+
+// A backup has its own list of what it holds, so a fix that gives the plan a new field has to add it there too. Left out on purpose: how the weeks are counted and the first set-up belong to the phone, and useByOld is only there to undo a wrong clock.
+test('every field the app keeps in the plan is in a backup', async () => {
+  const { planOf } = await import('../cloud.js'), src = (await import('node:fs')).readFileSync(new URL('../app.js', import.meta.url), 'utf8'), app = await openApp({ at: '2026-12-29T12:00', state: state() });
+  const written = [...src.matchAll(/(?<![\w.$])S\.([a-zA-Z]+)(?=(?:\??\.?\[[^\]]+\])? ?(?:\|\||\?\?)?=(?!=))/g)].map((m) => m[1]), plan = Object.keys(planOf(Object.fromEntries([...written, ...Object.keys(app.S)].map((k) => [k, 1])))); assert.ok(plan.includes('spendLog') && plan.includes('weights'));
+  assert.deepEqual(plan.filter((k) => ![...app.run('BACKUP'), 'monFirst', 'setupFirst', 'useByOld'].includes(k)), []);
+});
