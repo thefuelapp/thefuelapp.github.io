@@ -4,7 +4,8 @@
 # deploying taken out. It never commits, pushes or touches git: merging to main on GitHub is the only deploy.
 #   1. every app script must parse as a module (`node --check file.js` alone does NOT catch this: it must be checked as .mjs)
 #   2. the files the live site cannot do without must exist and not be empty
-#   3. the logic tests must pass
+#   3. app/release.txt must match the app's files (npm run stamp writes it)
+#   4. the logic tests must pass
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/app"
@@ -19,5 +20,6 @@ for f in index.html sw.js .nojekyll site/index.html app/index.html app/app.js ap
   [ -e "$ROOT/$f" ] || { echo "CHECK FAILED: $f is missing"; exit 1; }
   case "$f" in .nojekyll) ;; *) [ -s "$ROOT/$f" ] || { echo "CHECK FAILED: $f is empty"; exit 1; } ;; esac
 done
+node "$ROOT/scripts/stamp.mjs" --check || { echo "CHECK FAILED: app/release.txt is out of date. Run:  npm run stamp  and commit app/release.txt"; exit 1; }
 (cd "$SRC" && node --test tests/*.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the logic tests fail (run: cd app && node --test tests/*.mjs)"; exit 1; }
 echo "check passed: scripts parse, site files present, tests pass"

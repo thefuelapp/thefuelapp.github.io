@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'app'), out = join(root, 'ios-web');
-const SKIP = new Set(['tests', 'sw.js', 'owner.html', 'partner.html', 'creator-terms.html', 'prices.html']);
+const SKIP = new Set(['tests', 'sw.js', 'release.txt', 'owner.html', 'partner.html', 'creator-terms.html', 'prices.html']);
 if (!existsSync(join(src, 'index.html'))) { console.error('app/index.html is missing'); process.exit(1); }
 rmSync(out, { recursive: true, force: true });
 cpSync(src, out, { recursive: true, filter: (f) => { const rel = relative(src, f); return !rel || !SKIP.has(rel.split(sep)[0]) && !rel.endsWith('.DS_Store'); } });
