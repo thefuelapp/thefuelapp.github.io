@@ -527,10 +527,11 @@ async function syncOnSignIn() {
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
   if (remote?.data && planned(remote.data) && planned(S) && !ours) {
+    syncLater(3000); // closed without an answer, or another sheet opened over it: it is asked again, and nothing goes up until then
     const pick = await askChoice('This phone and your account both have a plan. Which do you want?', [
       { value: 'account', label: 'The one saved to my account', sub: remote.data.updatedAt ? `Last changed ${fmtDate(remote.data.updatedAt.slice(0, 10))}` : '' },
       { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }], true);
-    if (cloud.user?.id !== uid) return; if (!pick) return syncLater(3000); // closed without an answer: it is asked again, and nothing goes up until then
+    if (cloud.user?.id !== uid || !pick) return; clearTimeout(syncAgain); syncAt = 0;
     useRemote = pick !== 'phone';
   } else if (remote?.data && !ours && planned(remote.data) !== planned(S)) useRemote = !planned(S); // only one of them has anything to keep
   if (remote?.data && !ours && !useRemote) S.planEdit = S.updatedAt = stampAfter(remote.data.updatedAt); // the plan that stays is the newest, for the other phone too
@@ -548,7 +549,7 @@ async function syncOnFocus() {
   if (!cloud.user || Date.now() - lastPull < 3000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
   lastPull = Date.now(); syncTries = 0; noteActive(); if (!maySend() || !agreed()?.at) return syncOnSignIn(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
-  if (inUse()) return;
+  if (inUse()) return syncLater(3000);
   settle(remote.data, 'Updated from your other device'); pushStateSoon(syncable);
 }
 
