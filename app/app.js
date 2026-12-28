@@ -1590,13 +1590,13 @@ function shopDone(w) {
   const T = shopTotals(w), b = T.chosen, key = S.activeWeek, on = (shop, id) => w.ticks[`${shop}:${id}`];
   const all = b && b.lines.length > 0 && b.lines.every((l) => on(b.shop, l.id));
   S.spendLog ||= {}; const typed = S.spendLog[key]?.source === 'till', log = (d) => { if (!typed) S.spendLog[key] = { ...S.spendLog[key], shop: d.shop, total: d.total, weekly: d.weekly, date: d.date, budget: S.settings.budget }; }; // a receipt typed at the check-in is what was really paid
-  const inTrolley = (d, week) => Object.entries(d.got).reduce((t, [id, cost]) => t + (on(d.shop, id) && !(week && T.isStock(id)) ? cost : 0), 0);
-  const start = (d, lines) => { d.got = Object.fromEntries(lines.map((l) => [l.id, l.cost])); d.rest = { total: d.total - inTrolley(d), weekly: d.weekly - inTrolley(d, true) }; return d; };
-  const d = w.done, there = d ? (T.byShop[d.shop]?.lines || []).filter((l) => on(d.shop, l.id)) : [];
-  if (d && !d.got) start(d, there); // finished before this was kept
+  const sum = (d, week, all) => Object.entries(d.got).reduce((t, [id, cost]) => t + ((all || on(d.shop, id)) && !(week && T.isStock(id)) ? cost : 0), 0);
+  const start = (d, lines) => { d.got = Object.fromEntries(lines.map((l) => [l.id, l.cost])); d.rest = { total: d.total - sum(d, false, true), weekly: d.weekly - sum(d, true, true) }; return d; };
+  const d = w.done, lines = (d && T.byShop[d.shop]?.lines) || [];
+  if (d && !d.got) start(d, lines.filter((l) => on(d.shop, l.id) !== undefined)); // finished before this was kept (false = in it, and put back just now)
   if (d && Object.entries(w.ticks).some(([k, yes]) => yes && k.startsWith(`${d.shop}:`)) && Object.keys(d.got).every((id) => on(d.shop, id) !== undefined)) { // not all put back, and not a cleared week
-    for (const l of there) if (!(l.id in d.got) || extras(w).some((e) => e.id === l.id && e.qty === T.rawNeeds[l.id])) d.got[l.id] = l.cost; // new in the trolley, or an extra whose amount was changed
-    d.total = P.round2(d.rest.total + inTrolley(d)); d.weekly = P.round2(d.rest.weekly + inTrolley(d, true)); log(d); return all;
+    for (const l of lines.filter((x) => on(d.shop, x.id))) if (!(l.id in d.got) || extras(w).some((e) => e.id === l.id && e.qty === T.rawNeeds[l.id])) d.got[l.id] = l.cost; // new in the trolley, or an extra whose amount was changed
+    d.total = P.round2(d.rest.total + sum(d)); d.weekly = P.round2(d.rest.weekly + sum(d, true)); log(d); return all;
   }
   if (d) { delete w.done; if (!typed) delete S.spendLog[key]; }
   if (all) { w.done = start({ shop: b.shop, total: b.comparable, weekly: b.weekly, date: iso(new Date()) }, b.lines); log(w.done); toast(`Shop done: ${P.gbp(b.comparable)} at ${P.SHOP_NAMES[b.shop]}`); }

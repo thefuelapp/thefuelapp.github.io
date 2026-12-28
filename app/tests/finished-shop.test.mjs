@@ -44,4 +44,5 @@ test('a week cleared and shopped again is priced afresh', async () => {
 });
 test('a shop finished before this update keeps its price too', async () => {
   const { app, paid } = await later(FRI); delete app.week().done.got; delete app.week().done.rest; app.run('setTargets(2000, 150)'); near(log(app), paid); loo(app); tick(app, 'custom_loo_roll'); near(log(app), paid + 4.5);
+  const b = (await done()).a, l = T(b).lines[0]; delete b.week().done.got; delete b.week().done.rest; tick(b, l.id, false); near(log(b), paid - l.cost, 'put back first'); tick(b, l.id); near(log(b), paid);
 });
