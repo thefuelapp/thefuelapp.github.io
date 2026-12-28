@@ -120,6 +120,13 @@ export async function deleteAccount() {
   await signOut();
 }
 
+// A subscription is with Stripe or Apple, not with this account, so deleting the account does not stop the payments. What to say first, or '' when nothing carries on.
+export function paymentsCarryOn({ planSource }, store = null) {
+  const web = /^stripe:sub_/.test(planSource || ''), apple = store ? store.renews !== false : /^iap:/.test(planSource || '');
+  return [web && 'Your website subscription does not stop with your account: the payments carry on until you cancel. If you have not cancelled yet, do that first on the website: Settings → Manage or cancel.',
+    apple && 'Your subscription is with Apple, and Apple keeps charging until you cancel. If you have not cancelled yet, do that first: iPhone Settings → your name → Subscriptions.'].filter(Boolean).join(' ');
+}
+
 async function loadEntitlement() {
   const uid = cloud.user.id;
   const { data, error } = await cloud.client.from('entitlements').select('plan, expires_at, source').eq('user_id', uid).maybeSingle();
