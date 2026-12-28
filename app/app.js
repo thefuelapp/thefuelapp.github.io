@@ -2675,7 +2675,8 @@ function onInput(e) {
   else if (t.dataset.planSearch !== undefined) { S.planSearch = t.value; const pick = document.getElementById('plan-pick'); if (pick) pick.innerHTML = planPickHtml(); else render(); }
   else if (t.dataset.extraSearch !== undefined) { const tmp = document.createElement('div'); tmp.innerHTML = extrasSheet(t.value); document.getElementById('extra-list').innerHTML = tmp.querySelector('#extra-list').innerHTML; }
 }
-function refreshCard(fn) { const v = document.getElementById('view'); const card = v.querySelector('.card'); if (card) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); card.innerHTML = tmp.querySelector('.card').innerHTML; } }
+// Redraw the cards and leave the rest alone, so the search box keeps its keyboard. All of them: your recipes come after the meal ideas when those are open.
+function refreshCard(fn) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); const made = tmp.querySelectorAll('.card'); document.getElementById('view').querySelectorAll('.card').forEach((c, i) => { if (made[i]) c.innerHTML = made[i].innerHTML; }); }
 function onSubmit(e) {
   e.preventDefault();
   const f = e.target; const fd = new FormData(f);
