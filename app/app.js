@@ -2,7 +2,7 @@ import * as P from './planner.js';
 import { CONFIG } from './config.js';
 import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
-import { planWeek } from './autoplan.js';
+import { planWeek, poolFor, mainsIn } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
 import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, PRODUCTS } from './iap.js';
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
@@ -889,7 +889,7 @@ function renderPlan() {
     const start = !everPlanned()
       ? `<div class="card starthero" id="pick-head"><h3>Plan your week</h3><p class="small muted" style="margin:2px 0 12px">Your targets: <b>${st0.proteinTarget}g protein</b> a day · <b>${(st0.kcalTarget || 0).toLocaleString()} kcal</b> · <b>£${st0.budget}</b> a week</p><button class="btn block autoplanbtn" data-action="autoplan">Plan my week for me</button><p class="small muted" style="margin:8px 0 0">One tap fills your week to those targets and prices it at every supermarket we check. Swap any meal after.</p></div><h2 class="orpick">Or pick the meals yourself</h2>`
       : Object.values(w.portions).some((n) => n > 0) ? '' : `<div class="card pickhead" id="pick-head"><button class="btn block autoplanbtn" data-action="autoplan">Plan my week for me</button><p class="small muted" style="margin:8px 0 0">One tap fills the week to your targets and budget. Or add meals yourself below.</p></div>`;
-    pick = `${start}${tabs}${note}${mine.length ? tiles(mine) : '<p class="small muted">None in your list yet: see More ideas.</p>'}${hidden ? `<p class="small muted" style="margin-top:10px">${hidden} hidden because of what you don't eat (Settings).</p>` : ''}${noKit.length ? `<p class="small muted" style="margin-top:10px">${few ? 'The grey ones need' : `${noKit.length} hidden: ${noKit.length === 1 ? 'it needs' : 'they need'}`} something your kitchen does not have (Settings, My kitchen).</p>` : ''}${moreHtml}`;
+    pick = `${start}${tabs}${note}${mine.length ? tiles(mine) : `<p class="small muted">${!extraAll.length ? 'We have none yet that you eat and can cook.' : !isLocked() ? 'None in your list yet: see More ideas.' : `None of the free ones are meals you eat.${start && tab === 'breakfast' ? ' “Plan my week for me” picks others that are.' : ''}`}</p>`}${hidden ? `<p class="small muted" style="margin-top:10px">${hidden} hidden because of what you don't eat (Settings).</p>` : ''}${noKit.length ? `<p class="small muted" style="margin-top:10px">${few ? 'The grey ones need' : `${noKit.length} hidden: ${noKit.length === 1 ? 'it needs' : 'they need'}`} something your kitchen does not have (Settings, My kitchen).</p>` : ''}${moreHtml}`;
   }
   return `${titleRow('Plan', 1, !everPlanned() ? 'Plan your week first. Shop and Cook come next.' : planAdd ? 'Add meals to your week.' : '')}${weekSwitch()}<div id="plan-top">${planTop(w)}</div>
   <div id="plan-sug">${planSug(w)}</div>
@@ -1179,21 +1179,25 @@ function autoPlan(seed = 1, opts = {}) {
   toast('Planning your week…', 4000);
   setTimeout(() => {
     const raw = RAW(), learn = learnFromMeals(S.meals); // what the Sunday check-ins taught us: skipped-twice mains are left out, eaten-every-time ones get a nudge
-    const pool = raw.filter((r) => !r.slots.includes('snack') && canSuggest(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast') && (premium() || inLibrary(r.id))); // the free version plans from its own recipes
+    const eats = raw.filter((r) => !r.slots.includes('snack') && canSuggest(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast'));
+    const mine = poolFor(eats, (r) => inLibrary(r.id), liveDays(w).filter(Boolean).length), pool = premium() ? eats : mine; // the free version plans from its own recipes, and from others only for a kind of meal its own cannot fill
     const args = { P, ING: ING(), core: new Set(raw.filter((r) => r.core).map((r) => r.id)), liked: learn.liked, days: liveDays(w), cookDay: w.cookDay, kcal: S.settings.kcalTarget, protein: S.settings.proteinTarget, budget: S.settings.budget,
       pantry: w.pantry || {}, resolve: resolveFor(w), choiceOf: (id) => { const it = ingById(id); return it?.choices?.length ? chosenFor(w, it) : null; }, seed, differentFrom: before };
-    let r = planWeek({ ...args, pool: before ? pool : pool.filter((x) => inLibrary(x.id)) }); // "Try another week" draws on every recipe they eat, so it really is another week
+    let r = planWeek({ ...args, pool: before ? pool : mine }); // "Try another week" draws on every recipe they eat, so it really is another week
     if (!r || !r.ok) { const r2 = planWeek({ ...args, pool, seed: seed + 100 }); if (r2 && (!r || (r2.ok && !r.ok) || (!r.ok && r2.overBudget + r2.shortProtein < r.overBudget + r.shortProtein))) r = r2; } // widen to every recipe they eat
     hideHint();
-    if (!r) { toast('Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', 3500); return; }
+    if (!r) { const n = mainsIn(eats); toast(n < 4 ? `Only ${n} of our lunches and dinners are ones you eat and can cook, too few for a week. Take something off your list in Settings to bring more back.` : 'Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', n < 4 ? 6000 : 3500); return; }
+    const extra = isLocked() ? Object.keys(r.portions).filter((id) => !inLibrary(id)) : [];
     for (const id of Object.keys(r.portions)) if (S.library && !S.library.includes(id)) S.library.push(id);
     w.portions = { ...r.portions }; w.overflow = []; relayout(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
     const changed = [...(opts.changed || [])]; const nm = (id) => shortName(recById(id)).toLowerCase();
+    if (r.noBreakfast) changed.push('Breakfasts are left empty: we have none yet that you eat and can cook.');
+    if (extra.length) changed.push(`Added ${extra.map((id) => recById(id).name).join(', ')} from the full library: too few of the free recipes are ones you eat.`);
     const kept = Object.keys(r.portions).filter((id) => learn.liked.has(id)); if (kept.length) changed.push(`Kept ${kept.map(nm).join(', ')}: eaten every time.`);
     const dropped = [...learn.dropped].filter((id) => inLibrary(id) && recById(id)); if (dropped.length) changed.push(`Left out ${dropped.map(nm).join(', ')}: skipped twice. Still in your list if you want it back.`);
     const tubs = Object.values(S.tubs || {}).reduce((t, n) => t + n, 0); if (tubs) changed.push(`${tubs} freezer tub${tubs > 1 ? 's' : ''} to use first: tap an empty slot in the week.`);
     if (seed > 1) changed.push('A different week from the last one.');
-    autoPlanSheet(r, seed, { changed });
+    autoPlanSheet(r, seed, { changed, noBreakfast: r.noBreakfast });
   }, 40);
 }
 const NUM_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one'];
@@ -1204,8 +1208,8 @@ async function autoPlanSheet(r, seed, extra = {}) {
   const food = c.weekly, stock = c.stock, shop = P.SHOP_NAMES[c.shop];
   const notes = [];
   if (food > S.settings.budget + 0.004) notes.push(`£${S.settings.budget} is tight for ${st.filled} high-protein meals, so this is the cheapest sensible week FU£L could find.`);
-  if (st.avg < S.settings.proteinTarget) notes.push(`It comes to ${S.settings.proteinTarget - st.avg}g a day under your protein target. A snack closes the gap.`);
-  if (S.settings.kcalTarget && st.avgKcal < S.settings.kcalTarget * 0.93) notes.push(`It comes to ${st.avgKcal.toLocaleString()} kcal a day against your ${S.settings.kcalTarget.toLocaleString()}: meals stay in line with the recipes, so a snack or two fills the rest.`);
+  if (st.avg < S.settings.proteinTarget) notes.push(`It comes to ${S.settings.proteinTarget - st.avg}g a day under your protein target. ${extra.noBreakfast ? 'Your own breakfast helps close' : 'A snack closes'} the gap.`);
+  if (S.settings.kcalTarget && st.avgKcal < S.settings.kcalTarget * 0.93) notes.push(`It comes to ${st.avgKcal.toLocaleString()} kcal a day against your ${S.settings.kcalTarget.toLocaleString()}: meals stay in line with the recipes, so ${extra.noBreakfast ? 'your own breakfast and a snack fill' : 'a snack or two fills'} the rest.`);
   const T = shopTotals(w); const under = S.settings.budget - food;
   const shops = T.ranked.filter((x) => x.lines.length).map((x) => `<div class="${x === T.best ? 'best' : ''}"><b>${esc(P.SHOP_NAMES[x.shop])}</b>${x === T.best ? '<em>Cheapest</em>' : ''}<span>${P.gbp(x.weekly)}</span></div>`).join('');
   const img = `<p class="lit">${numWord(st.filled)} meal${st.filled === 1 ? '' : 's'}. <b>${st.avg}g</b> of protein a day. <b>${P.gbp(food)}</b> at ${esc(shop)}${under > 0.004 ? `, <b>${P.gbp(under)}</b> under your budget` : ''}.</p><div class="shoprows onp">${shops}</div>`;
