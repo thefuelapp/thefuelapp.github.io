@@ -374,7 +374,8 @@ function setupWeeks() {
   }
   // migrate v1 single-week state
   if (S.portions) { S.weeks[thisMon] = { portions: S.portions, grid: S.grid, overflow: S.overflow || [], cookDay: S.cookDay || 0, ticks: S.ticks || {} }; delete S.portions; delete S.grid; delete S.overflow; delete S.cookDay; delete S.ticks; }
-  { const keepFrom = addDays(thisMon, -7); for (const k of Object.keys(S.weeks)) if (k < keepFrom) delete S.weeks[k]; } // last week stays one more week, for the Sunday check-in
+  // Last week stays one more week, for the Sunday check-in. The four planned weeks before it stay too, out of sight: a phone whose clock is wrong for a while must not lose this week's plan.
+  { const keepFrom = addDays(thisMon, -7), old = Object.keys(S.weeks).filter((k) => k < keepFrom), keep = old.filter((k) => Object.values(S.weeks[k].portions || {}).some((n) => n > 0)).sort().slice(-4); for (const k of old) if (!keep.includes(k)) delete S.weeks[k]; }
   if (!S.weeks[thisMon]) { const w = blankWeek(); const t = (new Date().getDay() + 6) % 7; for (let i = 0; i < t; i++) w.days[i] = false; w.cookDay = t; S.weeks[thisMon] = w; } // first open mid-week: the days already gone are off, and the cook is today (not the Sunday that has gone)
   if (!S.weeks[nextMon]) { S.weeks[nextMon] = blankWeek(); carryStaples(S.weeks[thisMon], S.weeks[nextMon]); }
   // First open late in the week (Fri/Sat): the week worth planning is the one that starts on Sunday.
@@ -597,7 +598,7 @@ function render(opts = {}) {
 // One point per week for the spend chart: a till total from a check-in or a ticked-off shop counts as real (filled); a planned week's list price is hollow.
 function spendSeries() {
   const log = S.spendLog || {}; const pts = [];
-  for (const k of [...new Set([...Object.keys(log), ...Object.keys(S.weeks)])].sort()) {
+  for (const k of [...new Set([...Object.keys(log), ...Object.keys(S.weeks).filter((x) => x >= addDays(S.thisMon, -7))])].sort()) {
     const v = log[k];
     if (v && v.total > 0) { pts.push({ key: k, total: v.weekly ?? v.total, kind: v.source === 'till' ? 'till' : 'shop', meals: v.meals || 0 }); continue; }
     const wk = S.weeks[k]; if (!wk || !wk.grid || !Object.values(wk.portions || {}).some((n) => n > 0)) continue;
@@ -1515,7 +1516,7 @@ async function pastCell(w, day, slot) {
 // CI is the check-in under way; nothing is saved until the last tap. S.checkins[week], S.meals (eaten/skipped per recipe), S.weights,
 // S.spendLog (the till total) and S.tubs (uneaten portions that freeze) are what it leaves behind.
 let CI = null;
-function checkinWeeks() { const t = (new Date().getDay() + 6) % 7; return Object.keys(S.weeks).filter((k) => k <= S.thisMon && checkinDue({ weekKey: k, thisMon: S.thisMon, todayIdx: t, planned: Object.values(S.weeks[k].portions || {}).some((n) => n > 0), hasCheckin: !!(S.checkins || {})[k] })).sort(); }
+function checkinWeeks() { const t = (new Date().getDay() + 6) % 7; return Object.keys(S.weeks).filter((k) => k <= S.thisMon && k >= addDays(S.thisMon, -7) && checkinDue({ weekKey: k, thisMon: S.thisMon, todayIdx: t, planned: Object.values(S.weeks[k].portions || {}).some((n) => n > 0), hasCheckin: !!(S.checkins || {})[k] })).sort(); }
 function checkinStart(key) {
   const w = S.weeks[key]; if (!w) { toast('Nothing to check in'); return; } if (!w.grid) relayout(w);
   const planned = {}; w.grid.forEach((d) => { for (const sl of P.SLOTS) { const v = d[sl]; const rid = P.isRecipeCell(v) ? v : P.isTub(v) ? P.tubRecipe(v) : null; if (rid && recById(rid)) planned[rid] = (planned[rid] || 0) + 1; } });
