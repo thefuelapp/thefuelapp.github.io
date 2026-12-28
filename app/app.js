@@ -621,11 +621,12 @@ function homeTop(w) {
   const left = steps.filter((x) => !x.done).length; const now = steps.findIndex((x) => !x.done);
   const chips = `<div class="hsteps">${steps.map((x, i) => `${i ? '<i></i>' : ''}<button class="${x.done ? 'done' : i === now ? 'now' : ''}" data-action="go-tab" data-to="${x.k}">${x.word}${x.done ? ic('check', 14) : ''}</button>`).join('')}<span>${left ? `${left} to go` : 'All done'}</span></div>`;
   let next = null;
-  if (due.length && !isLocked()) next = { eye: 'Sunday check-in', title: due[0] === S.thisMon ? 'Check in on this week' : `Check in on ${fmtDate(due[0])}`, sub: LOCK.late(due[0]) ? 'Too late for January points' : 'Under a minute', attrs: `data-action="checkin-start" data-week="${due[0]}"` };
+  if (due.length && !isLocked()) next = { eye: 'Sunday check-in', title: due[0] === S.thisMon ? 'Check in on this week' : `Check in on ${fmtDate(due[0])}`, sub: 'Under a minute', attrs: `data-action="checkin-start" data-week="${due[0]}"` };
   else if (!planned) next = null;
   else if (now === 1) next = { eye: 'Next · step 2 of 3', title: c && lines.length ? `Shop at ${esc(P.SHOP_NAMES[c.shop])}` : 'Shop', sub: c && lines.length ? `${lines.length - ticked} to get${ticked ? ` · ${ticked} in the trolley` : ''}` : 'Your list is ready', attrs: 'data-action="go-tab" data-to="shop"' };
   else if (now === 2) next = { eye: 'Next · step 3 of 3', title: `Cook ${cookShort(w)}${cookGone ? ' · gone' : ''}`, sub: rs && rs.list.length ? `${rs.list.length} recipe${rs.list.length === 1 ? '' : 's'} · ${rs.minutes} min` : 'Nothing to batch cook', attrs: 'data-action="go-tab" data-to="cook"' };
   else if (S.activeWeek === S.thisMon) next = { eye: 'Week sorted', title: 'Plan next week', sub: weekLocked(S.nextMon) ? 'Opens on Friday, or now with Premium' : `${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}`, attrs: `data-action="go-tab" data-to="plan" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}` };
+  if (!isLocked() && LOCK.late(due[0])) next.sub = 'Too late for January points';
   const nextHtml = next ? `<button class="nextrow" ${next.attrs}><span class="grow"><small>${next.eye}</small><b>${next.title}</b><span>${next.sub}</span></span><i>${ic('go', 20)}</i></button><div class="pline"><i style="width:${Math.round(((3 - left) / 3) * 100)}%"></i></div>` : '';
   const nxt = S.weeks[S.nextMon]; const nextPlanned = Object.values(nxt?.portions || {}).some((n) => n > 0);
   const nudge = S.activeWeek === S.thisMon && todayIdx() >= 5 && !nextPlanned && now !== -1 ? `<button class="hlink" data-action="go-tab" data-to="plan" data-week="${S.nextMon}">Next week is not planned yet${ic('go', 14)}</button>` : '';

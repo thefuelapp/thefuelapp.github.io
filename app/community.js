@@ -209,9 +209,10 @@ export function lockIn(x) {
 
   return { refresh, page, homeCard,
     fromAddress() { if (!wantsChallenge(location.search)) return; try { const u = new URL(location.href); u.searchParams.delete('challenge'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch {} signup(); },
-    closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, late: (week) => on === true && joined() && phase(now()) === 'final' && CHALLENGE.weeks.includes(week), signedIn: () => !!x.cloud.user,
+    closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, signedIn: () => !!x.cloud.user,
     opened() { if (on === true && x.cloud.user) load(); else refresh(); },
     async checkedIn() { if (on === true && (await sync())) { try { await loadBoard(); } catch {} if (S.tab === 'home' || here()) x.render(); } },
+    late: (week) => on === true && joined() && phase(now()) === 'final' && CHALLENGE.weeks.includes(week), // a check-in that can no longer earn January points
     submit(form, fd) {
       if (form.id === 'lk-post') send(form); else if (form.id === 'lk-report') sendReport(form, fd);
       else if (form.id === 'lk-rules') { const btn = form.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true;
