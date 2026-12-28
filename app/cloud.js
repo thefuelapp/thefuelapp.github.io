@@ -95,10 +95,12 @@ export async function resetPassword(email) {
 }
 export async function redeemCode(code) {
   const { data, error } = await cloud.client.rpc('redeem_code', { p_code: code });
-  if (error) throw error;
-  if (!data?.ok) throw new Error(data?.error || 'Code not accepted');
-  await loadEntitlement(); set({ status: 'signed-in' });
-  return data;
+  await loadEntitlement();
+  // The answer can get lost after the server has taken the code. Then the account has it, and a second go would say "used up": so look at the account before saying no.
+  const has = cloud.plan && (cloud.planSource || '').toUpperCase() === `CODE:${code.trim().toUpperCase()}`;
+  if (!data?.ok && !has) throw error && !/fetch|network|load failed/i.test(error.message || '') ? error : new Error(error ? 'No answer from FU£L. Check your signal, then try the code again.' : data?.error || 'Code not accepted');
+  set({ status: 'signed-in' });
+  return data?.ok ? data : { ok: true, plan: cloud.plan, expires_at: cloud.planExpires };
 }
 let lostPass = null; // sent, but the answer never came: if the next try is told "same password", the first one did work
 export async function updatePassword(password) {
