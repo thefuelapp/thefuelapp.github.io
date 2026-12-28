@@ -2607,16 +2607,18 @@ function moveGhost(x, y) {
   if (ok) { under.classList.add('over'); drag.over = under; } else drag.over = null;
   autoScroll(y);
 }
-// Dragging near the top or bottom edge scrolls the page so the whole week is reachable.
+// Dragging near the top or bottom edge scrolls the page so the whole week is reachable. A meal lifted right by an edge does not: only once the finger moves on towards that edge, or has been away from it.
 function autoScroll(y) {
   const v = document.getElementById('view'); const r = v.getBoundingClientRect();
-  drag.scrollDir = y < r.top + 72 ? -1 : y > r.bottom - 72 ? 1 : 0;
+  const top = y < r.top + 72, bottom = y > r.bottom - 72; if (!top && !bottom) drag.from = null;
+  drag.scrollDir = top && (drag.from == null || y < drag.from - 8) ? -1 : bottom && (drag.from == null || y > drag.from + 8) ? 1 : 0;
   if (drag.scrollDir && !drag.raf) {
     const step = () => { if (!drag.active || !drag.scrollDir) { drag.raf = null; return; } v.scrollTop += drag.scrollDir * 9; moveGhost(drag.lx, drag.ly); drag.raf = requestAnimationFrame(step); };
     drag.raf = requestAnimationFrame(step);
   }
 }
 function startGhost(e) {
+  drag.from = e.clientY; // where the finger was when the meal lifted (autoScroll)
   document.querySelectorAll('.cell.ghost').forEach((x) => x.remove());
   const g = drag.src.cloneNode(true); g.classList.add('ghost'); g.style.width = drag.src.offsetWidth + 'px'; g.style.height = drag.src.offsetHeight + 'px';
   document.body.appendChild(g); drag.ghost = g; drag.src.classList.add('lifted'); document.getElementById('view').classList.add('dragging');
