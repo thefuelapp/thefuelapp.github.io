@@ -215,6 +215,7 @@ export function lockIn(x) {
     opened() { if (on === true && x.cloud.user) load(); else refresh(); },
     back() { if (on !== true || today === x.today()) return; if (x.cloud.user) load(); else newDay().then(() => { if (['home', 'more'].includes(S.tab)) x.render(); }, () => {}); }, // on screen again
     async checkedIn() { if (on === true && (await sync())) { try { await loadBoard(); } catch {} if (S.tab === 'home' || here()) x.render(); } },
+    late: (week) => on === true && joined() && phase(now()) === 'final' && CHALLENGE.weeks.includes(week), // a check-in that can no longer earn January points
     submit(form, fd) {
       if (form.id === 'lk-post') send(form); else if (form.id === 'lk-report') sendReport(form, fd);
       else if (form.id === 'lk-rules') { const btn = form.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true;
