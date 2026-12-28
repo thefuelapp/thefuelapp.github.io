@@ -39,6 +39,7 @@ may ever be committed: see "Secrets" below.
 | `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `data/` the recipes, ingredients and dated price table, `tests/` the logic tests. |
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 27 Nov 2026 with the public key: `growth.sql` is on the live project; `growth-2.sql` and `hardening.sql` are **not** (their functions answer 404). |
+| `supabase/speed.sql` | **Optional, and not on the live project yet.** Faster versions of the three functions behind `app/owner.html` and `app/partner.html`; the numbers are the same. It only matters once there are tens of thousands of visitors. Run it after `owner-dashboard.sql` and `growth.sql` (before or after `growth-2.sql` and `hardening.sql` makes no difference), and again if `owner-dashboard.sql` or `growth.sql` is ever re-run. Safe to run again. |
 | `supabase/functions/payment-webhook/` | The deployed Stripe webhook: a paid checkout becomes a row in `entitlements`; a full refund removes it. |
 | `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase. Not deployed. |
 | `supabase/tests/` | Tests for the SQL on a real Postgres in Node (PGlite). How to run them is below. |
@@ -63,6 +64,7 @@ mkdir -p /tmp/pg && (cd /tmp/pg && npm i @electric-sql/pglite@0.3)
 export PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js
 node supabase/tests/growth.test.mjs      # expect: 41 passed, 0 failed
 node supabase/tests/hardening.test.mjs   # expect: 28 passed, 0 failed
+node supabase/tests/speed.test.mjs       # expect: 270 passed, 0 failed (about 10 seconds)
 ```
 
 ## Secrets: where they live (none are in this repo)
