@@ -489,7 +489,8 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { recheckAccess(false); rollWeeks(); syncOnFocus(); } });
   window.addEventListener('focus', () => recheckAccess(false));
   setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
-  if (isNative()) { applyReminders(false); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyReminders(false); }); } // a cook may have gone since the app was last open
+  if (isNative()) applyReminders(false);
+  if (isNative()) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyReminders(false); }); // a cook may have gone since the app was last open
   if ('serviceWorker' in navigator && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 // A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks) and whenever the app is brought back.
