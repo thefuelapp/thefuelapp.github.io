@@ -637,7 +637,7 @@ function homeTop(w) {
 function homeMenu(w) {
   const items = Object.entries(P.gridCounts(w.grid)).filter(([id, n]) => n > 0 && recById(id)).sort((a, b) => b[1] - a[1]);
   if (!items.length) return '';
-  return `<div class="hmenu-h"><h2>On the menu</h2><span>Tap one to cook it</span></div><div class="hmenu">${items.map(([id, n]) => { const r = recById(id); return `<button class="hmeal" data-action="cook-open" data-id="${id}" aria-label="${esc(r.name)}: open on Cook">${photoImg(r)}<span class="mt-scrim"></span><b class="mt-cnt">×${n}</b><span class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${r.cookMinutes ? `${r.cookMinutes} min` : 'No cooking'}</span></span></button>`; }).join('')}</div>`;
+  return `<div class="hmenu-h"><h2>On the menu</h2><span>Tap one to cook it</span></div><div class="hmenu">${items.map(([id, n]) => { const r = recById(id); return `<button class="hmeal" data-action="cook-open" data-id="${id}" aria-label="${esc(r.name)}: open on Cook">${photoImg(r)}<span class="mt-scrim"></span><b class="mt-cnt">×${n}</b><span class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${r.cookMinutes ? `${r.cookMinutes} min` : 'No cooking'}</span>${hasTag(r)}</span></button>`; }).join('')}</div>`;
 }
 // v107: what adds up over the weeks. Worked out from the check-ins every time, never trusted from a stored number.
 const streakNow = () => M.streakFor(S, S.thisMon);
@@ -724,6 +724,9 @@ const needs = (r) => M.needsText(M.missingKit(r, M.kitOf(S.settings))); // "Need
 const canCook = (r) => !M.missingKit(r, M.kitOf(S.settings)).length;
 const canSuggest = (r) => !isAvoided(r) && canCook(r);
 const allergenWords = (list) => list.map((a) => M.ALLERGENS[a].toLowerCase()).join(', ');
+// A meal you planned (or open) that has one of your allergens: a tag beside its name in a list, a line of its own on its page.
+const hasTag = (r) => (flagged(r).length ? `<span class="badge warn">has ${allergenWords(flagged(r))}</span>` : '');
+const hasNote = (r) => (flagged(r).length ? `<div class="warn-box"><b>Has ${allergenWords(flagged(r))}.</b> That is on your allergen list.</div>` : '');
 function isAvoided(r) {
   if (flagged(r).length) return true;
   const av = avoidedIds(); if (av.size > 0 && r.ingredients.some((x) => av.has(x.id))) return true;
@@ -994,10 +997,10 @@ function renderCook() {
   const dayRow = `<button class="tapr ${gone ? 'gone' : ''}" data-action="cookday-sheet"><span class="grow"><b>Cook day</b><span>${cookShort(w)}${gone ? ' · gone' : ''}</span></span><em>Change</em></button>`;
   const facts = (x) => `${x.portions} portion${x.portions > 1 ? 's' : ''} · ${x.recipe.cookMinutes} min`;
   const next = todo[0]; const pos = (x) => rs.list.indexOf(x) + 1;
-  const hero = next ? `<div class="ckhero" data-cook="${next.recipe.id}"><button class="ckhero-open" data-action="cook-view" data-id="${next.recipe.id}" aria-label="${esc(next.recipe.name)}: open the recipe">${photoImg(next.recipe)}<span class="mt-scrim"></span><span class="ck-n">${pos(next)} of ${rs.list.length}</span><span class="mt-txt"><small>${todo.length === rs.list.length ? 'Start here' : 'Up next'}</small><b class="mt-name">${esc(next.recipe.name)}</b><span>${facts(next)} · ${esc(next.recipe.equipment.join(', '))}</span></span></button><button class="btn block" data-action="cm-open" data-id="${next.recipe.id}">Start cooking</button></div>` : '';
+  const hero = next ? `<div class="ckhero" data-cook="${next.recipe.id}"><button class="ckhero-open" data-action="cook-view" data-id="${next.recipe.id}" aria-label="${esc(next.recipe.name)}: open the recipe">${photoImg(next.recipe)}<span class="mt-scrim"></span><span class="ck-n">${pos(next)} of ${rs.list.length}</span><span class="mt-txt"><small>${todo.length === rs.list.length ? 'Start here' : 'Up next'}</small><b class="mt-name">${esc(next.recipe.name)}</b><span>${facts(next)} · ${esc(next.recipe.equipment.join(', '))}</span>${hasTag(next.recipe)}</span></button><button class="btn block" data-action="cm-open" data-id="${next.recipe.id}">Start cooking</button></div>` : '';
   const rest = rs.list.filter((x) => x !== next);
-  const tiles = rest.length ? `<div class="ckgrid">${rest.map((x) => `<button class="cktile ${ck[x.recipe.id] ? 'cooked' : ''}" data-action="cook-view" data-id="${x.recipe.id}" data-cook="${x.recipe.id}">${photoImg(x.recipe)}<span class="mt-scrim"></span><span class="ck-n">${ck[x.recipe.id] ? `${ic('check', 14)}Cooked` : pos(x)}</span><span class="mt-txt"><b class="mt-name">${esc(x.recipe.name)}</b><span>${facts(x)}</span></span></button>`).join('')}</div>` : '';
-  const freshRows = fresh.length ? `<h2>Made fresh, not batched</h2><div class="gl">${fresh.map((g) => `<button class="gr" data-action="cook-view" data-id="${g.recipe.id}" data-cookfresh="${g.recipe.id}">${photoImg(g.recipe, 'thumb')}<span class="gr-l">${esc(g.recipe.name)}<small>${g.portions} portion${g.portions > 1 ? 's' : ''} · ${g.days.length ? `on ${g.days.join(', ')}` : `${g.recipe.slots[0]}, a few minutes each`}</small></span>${ic('right', 16)}</button>`).join('')}</div>` : '';
+  const tiles = rest.length ? `<div class="ckgrid">${rest.map((x) => `<button class="cktile ${ck[x.recipe.id] ? 'cooked' : ''}" data-action="cook-view" data-id="${x.recipe.id}" data-cook="${x.recipe.id}">${photoImg(x.recipe)}<span class="mt-scrim"></span><span class="ck-n">${ck[x.recipe.id] ? `${ic('check', 14)}Cooked` : pos(x)}</span><span class="mt-txt"><b class="mt-name">${esc(x.recipe.name)}</b><span>${facts(x)}</span>${hasTag(x.recipe)}</span></button>`).join('')}</div>` : '';
+  const freshRows = fresh.length ? `<h2>Made fresh, not batched</h2><div class="gl">${fresh.map((g) => `<button class="gr" data-action="cook-view" data-id="${g.recipe.id}" data-cookfresh="${g.recipe.id}">${photoImg(g.recipe, 'thumb')}<span class="gr-l">${esc(g.recipe.name)}<small>${g.portions} portion${g.portions > 1 ? 's' : ''} · ${g.days.length ? `on ${g.days.join(', ')}` : `${g.recipe.slots[0]}, a few minutes each`}</small>${hasTag(g.recipe)}</span>${ic('right', 16)}</button>`).join('')}</div>` : '';
   const usesRice = rs.list.some(({ recipe: r }) => (r.ingredients || []).some((x) => /rice/.test(x.id || '')));
   const nextRow = S.activeWeek === S.thisMon
     ? `<button class="nextrow" data-action="go-tab" data-to="plan" data-week="${S.nextMon}"><span class="grow"><small>All boxed up?</small><b>Plan next week</b><span>${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}</span></span><i>${ic('go', 20)}</i></button>`
@@ -1019,7 +1022,7 @@ function cookPage(w, id, rs, fm, fresh) {
   const ingRows = scaled.map((x, i) => { const k = `${id}:${i}`; return `<label class="gr tickrow ${cookGot.has(k) ? 'done' : ''}"><input type="checkbox" data-cookgot="${k}" ${cookGot.has(k) ? 'checked' : ''}><span class="gr-l">${esc(x.name)}</span><span class="gr-v">${P.fmtQty(x.qty, x.unit)}</span></label>`; }).join('');
   const store = tp ? [tp.fridge.length ? ['Fridge', `${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.`] : null, tp.freezer.length ? ['Freezer', `${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.`] : null, REHEAT[r.reheat] ? ['Reheat', `${REHEAT[r.reheat]}.`] : null].filter(Boolean) : [];
   return `<div class="rp-hero">${photoImg(r)}<span class="mt-scrim"></span><button class="rp-back" data-action="cook-back" aria-label="Back to Cook">${ic('left', 20)}</button><div class="rp-t"><small>${eye}</small><h1>${esc(r.name)}</h1></div></div>
-  ${facts}${seg}
+  ${hasNote(r)}${facts}${seg}
   <h2>${batch ? `Get out, for ${n}` : 'Get out, for each portion'}</h2><div class="gl onp">${ingRows}</div>
   <h2>Method</h2><ol class="rp-steps">${r.method.map((m, i) => `<li><b>${i + 1}</b><p>${esc(m)}</p></li>`).join('')}</ol>
   ${r.notes ? `<p class="rp-note">${esc(r.notes)}</p>` : ''}
@@ -1670,7 +1673,7 @@ function recipeDetail(r) {
   const c = P.costPerPortion(r, ing);
   const ings = P.scaleIngredients(r, 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
   const lib = inLibrary(r.id);
-  return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>
+  return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>${hasNote(r)}
   <h2>Per portion${r.tweaked ? ' <span class="badge">edited by you</span>' : ''}</h2><div class="ing-list">${ings}</div>
   <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}"${lockAttr('swaps')}>Change the ingredients${lockMark()}</button>
   <h2>Method${r.tweakedMethod ? ' <span class="badge">adjusted for your changes</span>' : ''}</h2><ol class="steps">${r.method.map((m) => `<li>${esc(m)}</li>`).join('')}</ol>
