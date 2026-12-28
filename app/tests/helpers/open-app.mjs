@@ -3,7 +3,6 @@
 import fs from 'node:fs';
 const here = (f) => new URL('../../' + f, import.meta.url), json = (f) => JSON.parse(fs.readFileSync(here('data/' + f), 'utf8'));
 const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator || k === 'then' ? undefined : any), apply: () => any, construct: () => any, set: () => true });
-globalThis.fetch = async () => { throw new TypeError('offline'); }; // the app's other modules use this one: a test must never reach the real server
 export async function openApp(state = {}, stand = {}) {
   const src = fs.readFileSync(here('app.js'), 'utf8'), mods = {}, els = {}, store = new Map([['fuel:v1', JSON.stringify(state)]]);
   for (const [, names, from] of src.matchAll(/^import (.+) from '(.+)';$/gm)) { const m = await import(here(from)); const all = names.match(/^\* as (\w+)$/); if (all) mods[all[1]] = m; else for (const n of names.replace(/[{}]/g, '').split(',')) mods[n.trim()] = m[n.trim()]; }
