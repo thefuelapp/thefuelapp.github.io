@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import { isNative, WEB_APP_URL } from './native.js';
 
-export const cloud = { enabled: !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY), client: null, user: null, plan: null, planExpires: null, planSource: '', status: 'off', lastSync: null, error: null, recovery: false };
+export const cloud = { enabled: !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY), client: null, user: null, plan: null, planExpires: null, planSource: '', status: 'off', lastSync: null, error: null, recovery: false, tries: 0 }; // tries: how often in a row the account could not be read or written
 
 // The last plan the server confirmed for this phone. A paid plan must still open with no signal (in a shop) or when the server cannot be
 // reached, so the answer is kept here and only cleared when the server says there is no plan, or on sign-out.
@@ -146,14 +146,14 @@ export async function pushState(state) {
   if (!cloud.user || !cloud.client || cloud.user.id !== who) return; // signed out, or someone else signed in, while it waited
   if (!maySend() || (typeof navigator !== 'undefined' && navigator.onLine === false)) { unsent = true; return; } // not read yet, or no signal: it is saved on the phone and goes up later
   const uid = cloud.user.id, had = agreed(), at = state.updatedAt, ticks = ticksOf(state);
-  if (had?.at && at === had.at) { unsent = false; return; } // the account has this one
+  if (had?.at && at === had.at) { unsent = false; cloud.tries = 0; return; } // the account has this one
   if (had) note({ ...had, sent: [...had.sent, at].slice(-20) });
   const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), over = had?.at && !plain && had.at !== missed; // over: only written if the account still has the version this phone knows about
   since = Date.now(); const mine = sending = (over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row })).then((r) => r, (e) => ({ error: e })), { data, error, status } = await mine; if (sending === mine) sending = null;
   if (!cloud.user || cloud.user.id !== uid) return; // signed out, or someone else signed in, while it was sending
   if (over && error && status >= 400 && status < 500 && status !== 401) { plain = true; return pushState(state); } // a server that does not take the condition: as before
   if (over && !error && !data?.length) { missed = had.at; unsent = true; sendFor = null; lookAgain(0); return; } // the other phone was first: nothing was written, look again. (If the account still has that version, the condition does not work there: as before)
-  if (!error) { unsent = false; agree(at, ticks); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); return; }
+  if (!error) { unsent = false; cloud.tries = 0; agree(at, ticks); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); return; }
   unsent = true; if (!/fetch|network|load failed/i.test(error.message || '')) set({ status: 'error', error: error.message });
   if (!status || status >= 500) { sendFor = null; lookAgain(); } // no signal, or a server in trouble: tried again in a moment
 }
@@ -163,4 +163,4 @@ export async function noteActive() {
   try { if (localStorage.getItem('fuel:active') === day) return; const { error } = await cloud.client.from('user_state').update({ updated_at: new Date().toISOString() }).eq('user_id', cloud.user.id); if (!error) localStorage.setItem('fuel:active', day); } catch {}
 }
 // Back in signal: read what could not be read, send what could not be sent.
-if (typeof window !== 'undefined') window.addEventListener('online', () => { if (cloud.user && (unsent || !maySend())) { sendFor = null; lookAgain(0); } });
+if (typeof window !== 'undefined') window.addEventListener('online', () => { if (cloud.user && (unsent || !maySend())) { cloud.tries = 0; sendFor = null; lookAgain(0); } });

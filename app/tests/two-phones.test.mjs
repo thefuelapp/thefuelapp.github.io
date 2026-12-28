@@ -14,17 +14,18 @@ const later = (f, ms = 0) => { timers.push({ id: ++ids, at: now + ms, f }); retu
 const at = (min) => new Date(START + min * 60000).toISOString();
 const plan = (o = {}) => ({ updatedAt: at(-60), owner: 'me', monFirst: true, library: [], coreSeen: [], settings: { onboarded: true, budget: 50, avoid: [], weight: 85, goal: 'build', kcalTarget: 2500 }, weeks: { [WEEK]: { portions: { chilli: 4 }, ticks: {}, cookDay: 6, days: Array(7).fill(true) } }, activeWeek: WEEK, tab: 'home', customRecipes: [], customIngredients: [], ...o });
 
-/** The account's row, and what has been written to it. fail: reads and writes fail (no signal); keeps: then the website's offline copy answers a read with the last answer this phone got, however old; refuse: 500 on reads; strict: false = a server that does not take a conditional write */
-function server(data) { now = START; timers = []; return { row: data ? { user_id: 'me', data: structuredClone(data), updated_at: data.updatedAt } : null, writes: 0, fail: false, refuse: false, strict: true, slow: 40 }; }
+/** The account's row, and what has been written to it. fail: reads and writes fail (no signal); keeps: then the website's offline copy answers a read with the last answer this phone got, however old; refuse: 503 on reads; down: uploads get this answer (500, 429 …); strict: false = a server that does not take a conditional write */
+function server(data) { now = START; timers = []; return { row: data ? { user_id: 'me', data: structuredClone(data), updated_at: data.updatedAt } : null, writes: 0, fail: false, refuse: false, down: 0, reads: 0, strict: true, slow: 40 }; }
 function clientFor(sv, ph) {
   const net = (act) => new Promise((ok) => later(() => { if (sv.fail || ph.off) return ok({ data: null, error: { message: 'Failed to fetch' }, status: 0 }); const r = act(); later(() => ok(sv.noAnswer ? { data: null, error: { message: 'Failed to fetch' }, status: 0 } : r), sv.slow); }, sv.slow));
   const up = (p) => { sv.sent = (sv.sent || 0) + 1; sv.now = (sv.now || 0) + 1; sv.most = Math.max(sv.most || 0, sv.now); return p.finally(() => { sv.now--; }); };
+  const no = () => ({ data: null, error: { message: `the server says ${sv.down}` }, status: sv.down });
   const put = (x) => { sv.writes++; sv.row = { user_id: 'me', ...sv.row, ...x }; };
   return { from: () => ({
-    select: () => { const live = () => (sv.refuse ? { data: null, error: { message: 'Service unavailable' }, status: 503 } : { data: (ph.kept = structuredClone(sv.row)), error: null, status: 200 });
+    select: () => { const live = () => (sv.reads++, sv.refuse ? { data: null, error: { message: 'Service unavailable' }, status: 503 } : { data: (ph.kept = structuredClone(sv.row)), error: null, status: 200 });
       const q = { eq: () => q, abortSignal: () => q, maybeSingle: () => (sv.fail && sv.keeps && ph.kept ? Promise.resolve({ data: structuredClone(ph.kept), error: null, status: 200 }) : net(live)) }; return q; },
-    upsert: (x) => { const c = structuredClone(x); return up(net(() => { put(c); return { data: null, error: null, status: 201 }; })); },
-    update: (x) => { const c = structuredClone(x), is = {}; const q = { eq: (k, v) => { is[k] = v; return q; }, select: () => q, then: (a, b) => (c.data ? up : (p) => p)(net(() => { if (!c.data && !is['data->>updatedAt']) { sv.used = (sv.used || 0) + 1; return { data: null, error: null, status: 204 }; } if (!sv.strict) return { data: null, error: { message: 'not allowed' }, status: 405 }; const hit = sv.row && sv.row.data.updatedAt === is['data->>updatedAt']; if (hit) put(c); return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; })).then(a, b) }; return q; } }) };
+    upsert: (x) => { const c = structuredClone(x); return up(net(() => { if (sv.down) return no(); put(c); return { data: null, error: null, status: 201 }; })); },
+    update: (x) => { const c = structuredClone(x), is = {}; const q = { eq: (k, v) => { is[k] = v; return q; }, select: () => q, then: (a, b) => (c.data ? up : (p) => p)(net(() => { if (!c.data && !is['data->>updatedAt']) { sv.used = (sv.used || 0) + 1; return { data: null, error: null, status: 204 }; } if (sv.down) return no(); if (!sv.strict) return { data: null, error: { message: 'not allowed' }, status: 405 }; const hit = sv.row && sv.row.data.updatedAt === is['data->>updatedAt']; if (hit) put(c); return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; })).then(a, b) }; return q; } }) };
 }
 /** A phone: what is stored on it, and the app on it. clock: minutes its clock is out */
 function phone(sv, stored, { signedIn = true, clock = 0, uid = 'me' } = {}) {
@@ -118,6 +119,18 @@ test('a phone on an older version with a slow clock really can leave an older co
 test('when the account cannot be read nothing is sent over it, and it is tried again', async () => {
   for (const how of ['fail', 'refuse']) { const sv = server(plan({ updatedAt: at(-5), settings: { ...plan().settings, budget: 35 } })), b = phone(sv, plan({ updatedAt: at(-3000) })); sv[how] = true; await b.open(); b.tick('beef'); await wait(4000);
     sv[how] = false; await wait(200); assert.equal(sv.row.data.settings.budget, 35, `${how}: overwritten`); await wait(40000); assert.equal(sv.row.data.settings.budget, 35, `${how}: overwritten later`); assert.equal(b.S.settings.budget, 35); assert.equal(ticks(sv), 'beef'); }
+});
+test('while a server that can be read takes no uploads, a phone tries less and less often, and not in step with the others; then the change goes up by itself', async () => {
+  const first = [], times = [];
+  for (let i = 0; i < 4; i++) { const sv = server(plan()), a = phone(sv, plan()); await a.open(); sv.down = 500; a.budget(47); for (let m = 0; m < 60; m++) { const had = sv.sent || 0; await wait(60000); if (m >= 20) times[i] = (times[i] || '') + (sv.sent - had); }
+    assert.ok(sv.sent <= 40, `${sv.sent} uploads in an hour`); assert.ok(sv.sent >= 10, `gave up: ${sv.sent} uploads in an hour`); assert.ok(sv.reads <= 42, `${sv.reads} reads in an hour`); first.push(sv.sent); sv.down = 0; await wait(480000); assert.equal(sv.row.data.settings.budget, 47); }
+  assert.ok(new Set(times).size > 1, 'every phone comes back at the same moments');
+});
+test('while a phone waits to try again, a change, a signal that returns or coming back to the app tries at once; the waits stay long until an upload works', async () => {
+  for (const how of ['change', 'signal', 'return']) { const sv = server(plan()), a = phone(sv, plan()); await a.open(); sv.down = 500; a.budget(47); await wait(1800000); let had = sv.sent;
+    a.tick('beef'); await wait(5000); assert.equal(sv.sent, had + 1, 'a change tries once'); await wait(60000); assert.ok(sv.sent <= had + 2, `${how}: the waits began again`); sv.down = 0; had = sv.writes;
+    if (how === 'change') a.tick('rice'); else if (how === 'signal') a.signal(); else await a.back(0); await wait(5000); assert.equal(sv.writes, had + 1, `${how}: not tried at once`); assert.equal(sv.row.data.settings.budget, 47);
+    sv.down = 500; had = sv.sent; a.budget(48); await wait(20000); assert.ok(sv.sent >= had + 3, `${how}: after an upload that worked the waits are short again`); }
 });
 test('a new phone whose first read fails says so, keeps what is on it, and sends nothing until it has been read', async () => {
   const sv = server(plan({ settings: { ...plan().settings, budget: 35 } })), n = phone(sv, plan({ owner: undefined, settings: { ...plan().settings, budget: 20 } }), { signedIn: false }); await n.open(); sv.refuse = true; n.signIn(); await wait(9000);

@@ -121,7 +121,7 @@ function saveHere(now = edits()) { lastEdits = now; try { localStorage.setItem(K
 function save(tick) { // save(true): a tick on the shopping list. It is an edit, but not a change to the plan (S.planEdit)
   const now = edits(), edited = now !== lastEdits;
   if (edited) { const last = S.updatedAt; S.updatedAt = stampAfter(last); S.planEdit = tick === true ? S.planEdit || last : S.updatedAt; if (cloud.enabled && !cloud.user && !signedInHere() && S.settings?.onboarded) S.signedOutEdits = 1; } // used on sign-in: this phone was changed signed out, so ask before replacing its plan
-  saveHere(now); if (edited) pushStateSoon(syncable); notePlanned();
+  saveHere(now); if (edited) { pushStateSoon(syncable); if (syncAgain) syncLater(1500); } notePlanned(); // a change does not wait for the next try
 }
 
 // ---------- the free first week, and who can use the app ----------
@@ -527,7 +527,7 @@ async function recheckAccess(manual) {
 }
 
 // On any sign-in (at boot or from the gate): take the account's saved copy if it's newer, otherwise send this phone's copy up if it has changed.
-let syncedFor = null, syncAgain = null, syncTries = 0, putOff = false;
+let syncedFor = null, syncAgain = null, putOff = false;
 if (S.signedOutEdits === true && signedInHere()) S.signedOutEdits = false; // up to v110 every open set this, signed in or not
 firstNote(S);
 // The account has been read. If the other phone has been at it since they last agreed, the plan changed last stays, and ticks count from both.
@@ -547,13 +547,14 @@ function applyRemote(data, msg, had) {
   Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); const any = had && addTicks(S.weeks, here, had); if (any) shopsDone(any); save(true); render(); if (msg) toast(msg);
   if (S.settings.onboarded && introOpen()) closeIntro();
 }
-function syncLater(ms = Math.min(30000, 1000 * 2 ** syncTries++)) { clearTimeout(syncAgain); syncAgain = setTimeout(() => (putOff ? 0 : !document.getElementById('sheet').hidden || CM.id ? syncLater(3000) : syncOnSignIn()), ms); } // not while a sheet or the cooking steps are open
+// Trying again: after about 1 second, then 2, 4, 8 and so on up to about 5 minutes. No two phones wait the same time, so a server that was down does not get them all back at once.
+function syncLater(ms = Math.min(300000, 1000 * 2 ** cloud.tries++) * (0.5 + Math.random())) { clearTimeout(syncAgain); syncAgain = setTimeout(() => (syncAgain = null, putOff ? 0 : !document.getElementById('sheet').hidden || CM.id ? syncLater(3000) : syncOnSignIn()), ms); } // not while a sheet or the cooking steps are open
 onUnsent(syncLater);
 async function syncOnSignIn() {
-  clearTimeout(syncAgain); startSending(null); putOff = false;
+  clearTimeout(syncAgain); syncAgain = null; startSending(null); putOff = false;
   const remote = await pullState(); const uid = cloud.user?.id; if (!uid) return;
   const ours = S.owner === uid && !S.signedOutEdits, theirs = remote?.data;
-  if (remote === false) { if (!ours && !syncTries) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); syncLater(); return; } // not read: nothing on this phone or in the account is touched
+  if (remote === false) { if (!ours && !cloud.tries) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); syncLater(); return; } // not read: nothing on this phone or in the account is touched
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
   // account and never saved into it: the phone starts from that account's own copy, or from blank.
   if (S.owner && S.owner !== uid) {
@@ -575,13 +576,13 @@ async function syncOnSignIn() {
   } else if (theirs) applyRemote(planned(theirs) || !S.settings.onboarded ? theirs : bringOver(theirs, S), 'Synced from your account');
   settled(uid, theirs);
 }
-function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; syncTries = 0; agree(theirs?.updatedAt, ticksOf(theirs)); if (!theirs) S.updatedAt ||= stampAfter(); saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
+function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; agree(theirs?.updatedAt, ticksOf(theirs)); if (!theirs) S.updatedAt ||= stampAfter(); saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
 // Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most twice a minute,
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
 async function syncOnFocus() {
   if (!cloud.user || Date.now() - lastPull < 30000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
-  lastPull = Date.now(); syncTries = 0; noteActive(); if (!maySend()) return syncOnSignIn(); const uid = cloud.user.id;
+  lastPull = Date.now(); noteActive(); if (!maySend()) return syncOnSignIn(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
   if (!document.getElementById('sheet').hidden) return;
   settle(remote.data, 'Updated from your other device'); pushStateSoon(syncable);
