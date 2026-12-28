@@ -35,3 +35,6 @@ test('a check-in saved before this update is replaced too', async () => {
 test('done again days later, the same weight is not a new weigh-in', async () => {
   const app = await openApp({ at: '2027-01-01T18:00', state: state() }); checkin(app, { weight: 80.5 }); app.clock(SUN); checkin(app); assert.equal(app.S.weights.length, 1); checkin(app, { weight: 81 }); assert.deepEqual(app.S.weights.map((x) => x.kg), [81]);
 });
+test('only opening it changes nothing that is saved, also for a check-in from before this update', async () => {
+  const app = await openApp({ at: SUN, state: state() }); checkin(app, first); delete app.S.checkins[MON].tubs; const was = JSON.stringify(app.S.checkins); app.press('checkin-start', { week: MON }); app.press('close-sheet'); assert.equal(JSON.stringify(app.S.checkins), was);
+});
