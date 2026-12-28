@@ -2068,7 +2068,7 @@ function settingsSheet(kind) {
   return '';
 }
 function openSet(kind) { openSheet(settingsSheet(kind), () => { if (['settings', 'more'].includes(S.tab)) render(); }); setSheet = kind; if (kind === 'mates') refreshMates(); const f = document.querySelector('#sheet .numfield input'); if (f) { f.focus(); f.select?.(); } }
-function refreshSet() { if (!setSheet || document.getElementById('sheet').hidden) return false; const inner = document.getElementById('sheet-inner'), y = inner.scrollTop; inner.innerHTML = settingsSheet(setSheet); inner.scrollTop = y; return true; }
+function refreshSet() { if (!setSheet || document.getElementById('sheet').hidden) return false; addAvoidText('settings-avoid-text'); const inner = document.getElementById('sheet-inner'), y = inner.scrollTop; inner.innerHTML = settingsSheet(setSheet); inner.scrollTop = y; return true; }
 
 // ---------- sheet ----------
 // ---------- Install: Chrome/Edge (Android, desktop) hand us a native install prompt; iPhone Safari can only Add to Home Screen ----------
@@ -2160,6 +2160,7 @@ function introOpen() { return !document.getElementById('intro').hidden; }
 function ensureIntro() { if (!S.settings.onboarded && !introOpen()) { openIntro(); track('setup'); } }
 function openIntro() { INTRO.goal = S.settings.onboarded ? (S.settings.goal || null) : null; introStep(S.settings.onboarded ? 1 : 0); } // v100: a new person sees the welcome screen first
 function introStep(n) {
+  addAvoidText('intro-avoid-text'); // a food typed but not yet added counts: Next and Back used to drop it without a word
   INTRO.step = n;
   const el = document.getElementById('intro');
   const dots = n ? `<p class="istep">Step ${n} of 5${n < 5 ? ` · ${5 - n} to go` : ''}</p><div class="pline"><i style="width:${n * 20}%"></i></div>` : '';
@@ -2195,7 +2196,8 @@ document.getElementById('planview').addEventListener('click', onAction);
 document.getElementById('gate').addEventListener('submit', onSubmit);
 let sheetAfter = null; // run once when the sheet closes, however it closes (a settings sheet redraws the page behind it)
 function openSheet(html, after) { const s = document.getElementById('sheet'), inner = document.getElementById('sheet-inner'); inner.innerHTML = html; inner.style.transform = ''; inner.style.transition = ''; inner.scrollTop = 0; s.hidden = false; sheetAfter = after || null; if (!after) setSheet = null; }
-function closeSheet() { const s = document.getElementById('sheet'); const was = !s.hidden; s.hidden = true; LOCK.closed(); const f = sheetAfter; sheetAfter = null; setSheet = null; if (was && f) f(); }
+// A food still in the "Things you do not eat" box is added on the way out, as in set-up.
+function closeSheet() { const s = document.getElementById('sheet'); const was = !s.hidden; if (was) addAvoidText('settings-avoid-text'); s.hidden = true; LOCK.closed(); const f = sheetAfter; sheetAfter = null; setSheet = null; if (was && f) f(); }
 function dismissSheet() { closeSheet(); LOCK.dismissed(); if (S.pendingBuy) { S.pendingBuy = false; save(); } }
 document.getElementById('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') dismissSheet(); else onAction(e); });
 
