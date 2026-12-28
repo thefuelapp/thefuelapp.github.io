@@ -110,3 +110,17 @@ export function typedHides(recipe, means, { byId, resolve = (id) => id, allergen
   const ids = [...new Set((recipe.ingredients || []).flatMap(({ id }) => [id, resolve(id), ...(byId[id]?.choices || [])]))], names = [recipe.name, ...ids.map((id) => byId[id]?.name || id)].map(plain).join(' | ');
   return means.some((m) => m.words.some((w) => names.includes(w)) || ids.some((id) => m.groups.some((g) => groups[g]?.ids.includes(id)) || (allergens?.[id] || []).some((a) => m.allergens.includes(a))));
 }
+
+// ---------- meals planned before a food was ticked ----------
+const mealIn = (cell) => (typeof cell === 'string' && cell !== 'out' ? cell.replace(/^tub:/, '') : null); // a freezer tub is still that meal
+/** the meals (from day `from` on) and snacks in a week that `test` picks out, each once */
+export function plannedThat(week, test, from = 0) {
+  const meals = (week?.grid || []).slice(from).flatMap((d) => Object.values(d || {}).map(mealIn)), snacks = Object.keys(week?.snacks || {}).filter((id) => week.snacks[id] > 0);
+  return [...new Set([...meals, ...snacks])].filter((id) => id && test(id));
+}
+/** leaves their places in the week empty. Days before `from` stay as they were. Returns the freezer tubs it took out, one entry each, to go back in the freezer */
+export function takeOut(week, ids, from = 0) {
+  const tubs = []; (week.grid || []).forEach((d, i) => { for (const s of Object.keys(d)) { const id = mealIn(d[s]); if (i < from || !ids.includes(id)) continue; if (d[s] !== id) tubs.push(id); d[s] = null; delete week.fresh?.[`${i}-${s}`]; } });
+  for (const id of ids) delete week.snacks?.[id];
+  return tubs;
+}
