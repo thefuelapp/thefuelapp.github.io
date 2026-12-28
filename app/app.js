@@ -252,6 +252,7 @@ function resolveFor(w, thigh = S.settings.preferThigh) { // thigh can be passed 
   };
 }
 const recById = (id) => REC().find((r) => r.id === id);
+const asBought = (r) => { const res = resolveFor(W()); return { ...r, ingredients: r.ingredients.map((x) => ({ ...x, id: res(x.id) })) }; }; // the recipe with the milk and chicken Shop buys, for the lists people cook from
 // Ingredients the Pantry should list: everything used by the recipes in your library (after tweaks and the thigh switch),
 // the options behind any choice ingredient, plus anything already ticked or marked "use up" this week so nothing vanishes.
 // The rest of the catalogue stays as the price store for recipes added later.
@@ -1015,7 +1016,7 @@ function renderCook() {
 function cookPage(w, id, rs, fm, fresh) {
   const r = recById(id); const ing = ING(); const batch = rs.list.find((x) => x.recipe.id === id); const fr = fresh.find((x) => x.recipe.id === id);
   const n = batch ? batch.portions : 1; const mt = metaFor(r);
-  const scaled = P.scaleIngredients(r, n, ing); const tp = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
+  const scaled = P.scaleIngredients(asBought(r), n, ing); const tp = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
   const eye = batch ? `${rs.list.indexOf(batch) + 1} of ${rs.list.length} · ${cooked ? 'cooked' : `batch on ${P.DAYS[w.cookDay]}`}` : `Made fresh${fr && fr.days.length ? ` on ${fr.days.join(', ')}` : ''}`;
   const fact = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   const facts = batch ? `<div class="rp-facts">${fact(n, n === 1 ? 'portion' : 'portions')}${fact(r.cookMinutes, 'minutes')}${fact(tp.total, tp.total === 1 ? 'tub' : 'tubs')}</div>`
@@ -1052,7 +1053,7 @@ function cmRender() {
   const steps = cmSteps(r, w); const k = Math.min(CM.step, steps.length - 1); const stp = steps[k]; const last = k === steps.length - 1;
   const n = CM.n ||= (r.cookMinutes > 0 && weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id]) || 1; // a batch, or one portion of a meal made fresh, as its page says; kept until cook mode closes: midnight must not change the amounts half way through
   const low = stp.t.toLowerCase();
-  const need = stp.box ? [] : P.scaleIngredients(r, n, ING()).filter((x) => { const kw = keywordFor({ name: x.name }); return kw && low.includes(kw); });
+  const need = stp.box ? [] : P.scaleIngredients(asBought(r), n, ING()).filter((x, i) => { const kw = keywordFor(ingById(r.ingredients[i].id)); return kw && low.includes(kw); }); // found by the name the method uses
   const time = stp.box ? null : cmTime(stp.t); const run = CM.timer;
   const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${esc(run.what)} · tap to stop`}</small></button>`
     : time ? `<button class="cm-timer" data-action="cm-timer" data-mins="${time.mins}">${ic('clock', 18)}Start a ${time.label} timer</button>` : '';
@@ -1676,7 +1677,7 @@ function recipeDetail(r) {
   const ing = ING();
   const custom = S.customRecipes.some((c) => c.id === r.id);
   const c = P.costPerPortion(r, ing);
-  const ings = P.scaleIngredients(r, 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
+  const ings = P.scaleIngredients(asBought(r), 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
   const lib = inLibrary(r.id);
   return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>${hasNote(r)}
   <h2>Per portion${r.tweaked ? ' <span class="badge">edited by you</span>' : ''}</h2><div class="ing-list">${ings}</div>
