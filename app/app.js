@@ -1029,7 +1029,7 @@ function cmRender() {
   const low = stp.t.toLowerCase();
   const need = stp.box ? [] : P.scaleIngredients(r, n, ING()).filter((x) => { const kw = keywordFor({ name: x.name }); return kw && low.includes(kw); });
   const time = stp.box ? null : cmTime(stp.t); const run = CM.timer;
-  const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${run.id !== r.id ? `${esc(shortName(recById(run.id) || r))}, ` : ''}${esc(run.what)} · tap to stop`}</small></button>`
+  const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${run.id !== r.id ? `${esc(shortName(recById(run.id) || r))}, ` : ''}${esc(run.what)} · tap to stop`}</small></button>${run.quiet && !run.done ? '<p class="small" style="margin:-6px 0 16px">It only goes off while FU£L is open. To hear it with the phone locked, turn on notifications for FU£L in iPhone Settings.</p>' : ''}`
     : time ? `<button class="cm-timer" data-action="cm-timer" data-mins="${time.mins}">${ic('clock', 18)}Start a ${time.label} timer</button>` : '';
   el.innerHTML = `<div class="cm-photo">${photoImg(r)}<span class="cm-fade"></span></div>
     <div class="cm-top"><button data-action="cm-close" aria-label="Close cook mode">${ic('left', 18)}<span>${esc(r.name)}</span></button><em>${n} portion${n > 1 ? 's' : ''}</em></div>
@@ -1048,7 +1048,8 @@ function cmClose() { const el = document.getElementById('cookmode'); if (el) { e
 function cmTimerStop() { clearInterval(CM.tick); CM.tick = null; if (CM.timer) setTimerNote(0); CM.timer = null; }
 function cmTimerStart(mins) {
   cmTimerStop(); const r = recById(CM.id); CM.timer = { end: Date.now() + mins * 60000, id: CM.id, what: `Step ${CM.step + 1}`, done: false };
-  setTimerNote(CM.timer.end, r ? r.name : ''); // the iPhone app: it still goes off with the phone locked
+  const mine = CM.timer; // the iPhone app: it still goes off with the phone locked, unless notifications are off, and then the timer says so
+  setTimerNote(mine.end, r ? r.name : '').then((ok) => { if (ok || !isNative() || CM.timer !== mine) return; mine.quiet = true; if (CM.id) cmRender(); });
   CM.tick = setInterval(() => {
     const t = CM.timer; if (!t) return; const leftMs = t.end - Date.now(); const c = document.getElementById('cm-clock');
     if (leftMs <= 0 && !t.done) { t.done = true; clearInterval(CM.tick); CM.tick = null; haptic('warn'); navigator.vibrate?.([300, 150, 300, 150, 300]); cmBeep(); if (CM.id) cmRender(); else { CM.timer = null; toast(`${r ? r.name : 'Timer'}: time is up`, 5000); } return; }
