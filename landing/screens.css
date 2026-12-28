@@ -1,4 +1,4 @@
-/* The app's look on the day the front page's phone screens were saved (landing/*.html). Not the live app: that is app/styles.css. */
+/* The app's look on the day the front page's phones were saved, for visitors with JavaScript off. The same as the <style> in the first phone in index.html. Not the live app: that is app/styles.css. */
 :root {
   --bg: #fffbf2; --panel: #ffffff; --panel-2: #fff3d6; --line: #ffe3a3;
   --text: #1b1a2e; --muted: #6b6785;

@@ -1,27 +1,32 @@
-// The front page (index.html) and the saved phone screens it shows (landing/). Run from the root: node --test scripts/landing.test.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), L = path.join(ROOT, 'landing');
-const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), screens = fs.readdirSync(L).filter((f) => f.endsWith('.html')), read = (f) => fs.readFileSync(path.join(L, f), 'utf8');
-const APP = 'https://thefuelapp.github.io/app/';
+// The front page (index.html): what it weighs, what it depends on, and the two small scripts of its own. Run from the root: node --test scripts/landing.test.mjs
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), APP = 'https://thefuelapp.github.io/app/';
+const plain = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
+const phones = [...page.matchAll(/<iframe class="scr"[^>]*? srcdoc="([^"]*)"/g)].map((m) => plain(m[1])), STYLE = /<style>[^]*?<\/style>/;
 
-test('the front page stays light: screens and pictures are files of their own, not pasted into it', () => {
-  assert.ok(!/srcdoc=|;base64,/.test(page), 'a screen or a picture is pasted into index.html');
-  assert.ok(Buffer.byteLength(page) < 60000, `index.html is ${Buffer.byteLength(page)} bytes`);
+test('the page carries the phones\' stylesheet and the share card once each', () => {
+  assert.equal(phones.length, 9); assert.equal(phones.filter((t) => STYLE.test(t)).length, 1); assert.equal(page.match(/;base64,/g).length, 1);
+  const zipped = zlib.gzipSync(page).length; assert.ok(zipped < 130000, `index.html is ${zipped} bytes zipped`);
 });
 
-test('every file the page and its screens point at is there', () => {
-  const need = (from, dir, text) => { for (const m of text.matchAll(/(?:src|href|srcset)="([^"]+)"|url\(([^)]+)\)/g)) for (const u of (m[1] || m[2]).split(/,\s+/).map((x) => x.trim().split(' ')[0])) { if (/^(https?:|#|data:|mailto:)/.test(u)) continue; const f = path.join(dir, u); assert.ok(fs.existsSync(f) && fs.statSync(f).size, `${from} needs ${u}`); } };
-  need('index.html', ROOT, page); for (const f of [...screens, 'screens.css']) need(f, L, read(f));
-  assert.deepEqual([...page.matchAll(/<iframe[^>]* src="landing\/([^"]+)"/g)].map((m) => m[1]).sort(), screens.sort(), 'the page shows every screen once');
+test('every file of ours the page points at is there', () => {
+  const urls = [page, ...phones].flatMap((t) => [...t.matchAll(/(?:src|srcset|href)="(landing\/[^"]+)"/g)]).flatMap((m) => m[1].split(/,\s+/).map((u) => u.split(' ')[0]));
+  assert.deepEqual([...new Set(urls)].sort(), ['landing/screens.css', 'landing/sunday-tubs-1000.webp', 'landing/sunday-tubs-640.webp']); for (const u of urls) assert.ok(fs.statSync(path.join(ROOT, u)).size, u);
 });
 
-test('no stylesheet from another address can hold up the page or a screen', () => {
-  for (const [f, t] of [['index.html', page], ...screens.map((s) => [s, read(s)])]) for (const m of t.replace(/<noscript>.*?<\/noscript>/gs, '').matchAll(/<link rel="stylesheet"[^>]*href="https?:[^>]*>/g)) assert.match(m[0], /media="print" onload="this\.media='all'"/, f);
+test('no stylesheet from another address can hold up the page or a phone', () => {
+  for (const t of [page, ...phones]) { const links = [...t.replace(/<noscript>.*?<\/noscript>/gs, '').matchAll(/<link rel="stylesheet"[^>]*>/g)].filter((m) => /https?:/.test(m[0])); assert.equal(links.length, 1); assert.match(links[0][0], /media="print" onload="this\.media='all'"/); }
 });
 
-test('a screen opened on its own is harmless: not in search results, no scripts, nothing to submit or follow', () => {
-  for (const f of screens) { const t = read(f); assert.match(t, /<meta name="robots" content="noindex">/, f); assert.ok(!/<(script|form|a|iframe)[\s>]/.test(t), f); }
+// Eight phones copy the first one's <style> (look() in the page), so nothing has to be fetched. landing/screens.css is the same sheet for visitors with JavaScript off.
+const sheet = phones[0].match(STYLE)[0], look = page.match(/<script>\n[^\n]*\n(function look[^]*?)<\/script>/)[1];
+const dress = (srcdoc) => { const out = {}; const box = { document: { querySelector: (q) => (q === 'iframe.scr' ? { srcdoc } : null) } }; vm.runInNewContext(look, box); box.look({ head: { insertAdjacentHTML: (at, t) => { out[at] = t; } }, write: (t) => { out.write = t; } }); return out; };
+test('the other phones wear the first one\'s look, with or without JavaScript', () => {
+  assert.deepEqual(dress(phones[0]), { beforeend: sheet });
+  for (const t of phones.slice(1)) assert.match(t, /<script>parent\.look\(document\)<\/script><noscript><link rel="stylesheet" href="landing\/screens\.css"><\/noscript><\/head>/);
+  assert.equal(fs.readFileSync(path.join(ROOT, 'landing/screens.css'), 'utf8').replace(/^\/\*.*?\*\/\n/, '').trim(), sheet.slice(7, -8).trim(), 'landing/screens.css and the <style> in the first phone must stay the same');
 });
+test('if the copy cannot be made, a phone asks for the stylesheet instead', () => { for (const t of [undefined, '', 'no style here']) assert.deepEqual(dress(t), { write: '<link rel="stylesheet" href="landing/screens.css">' }); });
 
 // The page's own early script against app/growth.js, which has the last word: the same address on the same phone must give the same app links.
 const early = page.match(/<script>\n(\/\/ A friend's or a creator's code[\s\S]*?)<\/script>/)[1];

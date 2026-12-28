@@ -15,12 +15,9 @@ for f in "$SRC"/*.js; do
   node --check "$CHK/$n.mjs" || { echo "CHECK FAILED: $n.js has a syntax error"; rm -rf "$CHK"; exit 1; }
 done
 rm -rf "$CHK"
-for f in index.html sw.js .nojekyll site/index.html app/index.html app/app.js app/planner.js app/cloud.js app/growth.js app/autoplan.js app/insights.js app/config.js app/sw.js app/styles.css app/manifest.json app/data/recipes.json app/data/ingredients.json; do
+for f in index.html sw.js .nojekyll site/index.html landing/screens.css landing/sunday-tubs-640.webp landing/sunday-tubs-1000.webp app/index.html app/app.js app/planner.js app/cloud.js app/growth.js app/autoplan.js app/insights.js app/config.js app/sw.js app/styles.css app/manifest.json app/data/recipes.json app/data/ingredients.json; do
   [ -e "$ROOT/$f" ] || { echo "CHECK FAILED: $f is missing"; exit 1; }
   case "$f" in .nojekyll) ;; *) [ -s "$ROOT/$f" ] || { echo "CHECK FAILED: $f is empty"; exit 1; } ;; esac
-done
-for f in screen-planned.html screen-plan.html screen-shop.html screen-cook.html first-open-1-goal.html first-open-2-weight.html first-open-3-budget.html first-open-4-dislikes.html first-open-5-ready.html screens.css share-card.webp sunday-tubs-640.webp sunday-tubs-1000.webp; do
-  [ -s "$ROOT/landing/$f" ] || { echo "CHECK FAILED: landing/$f is missing or empty (the front page shows it)"; exit 1; }
 done
 (cd "$ROOT" && node --test scripts/landing.test.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the front page tests fail (run: node --test scripts/landing.test.mjs)"; exit 1; }
 (cd "$SRC" && node --test tests/*.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the logic tests fail (run: cd app && node --test tests/*.mjs)"; exit 1; }
