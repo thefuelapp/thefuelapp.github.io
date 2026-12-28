@@ -349,6 +349,8 @@ export function gridStats(grid, recipes, ingredients, extra = { protein: 0, kcal
 // ---------- storage ----------
 // Days between the cook and eating on day d. Sunday cooks happen the day before the week starts, so Mon = 1 … Sun = 7.
 export const cookAge = (d, cookDay) => (cookDay === 6 ? d + 1 : (d - cookDay + 7) % 7);
+// Eaten before the cook, so there is no tub for it: an earlier day of the week, or breakfast and lunch on the day itself (you cook "tonight"). The app makes those fresh (freshMap).
+export const beforeCook = (d, slot, cookDay) => cookDay !== 6 && (d < cookDay || (d === cookDay && slot !== 'dinner'));
 // cookDay: index into DAYS (0 = Monday, 6 = Sunday). Portions eaten within fridgeDays of cooking go in the fridge.
 export function tubPlan(recipe, grid, cookDay = 0, fresh = {}) {
   const days = [];
