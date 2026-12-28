@@ -72,9 +72,9 @@ await as('anon');
 await q(`select track('device-aaaa-0001', 'open', 'tt', null)`); const m1 = (await one(`select make_mate_code('device-aaaa-0001') as j`)).j; const m2 = (await one(`select make_mate_code('device-aaaa-0001') as j`)).j;
 expect('mate code made once', m1.ok && m1.code === m2.code, [m1, m2]);
 await db.exec('reset role'); expect('event written', (await q(`select 1 from events where anon = 'device-aaaa-0001'`)).length === 1);
-// the ceiling: 400 rows in a minute, then nothing more is written
-await db.exec(`insert into events (anon, step) select 'flood-' || lpad(g::text, 8, '0'), 'visit' from generate_series(1, 400) g`);
-await as('anon'); await q(`select track('device-bbbb-0002', 'open', null, null)`);
+// the ceiling: 6,000 rows in a minute, then an error and nothing more is written
+await db.exec(`insert into events (anon, step) select 'flood-' || lpad(g::text, 8, '0'), 'visit' from generate_series(1, 6000) g`);
+await as('anon'); let full = false; try { await q(`select track('device-bbbb-0002', 'open', null, null)`); } catch { full = true; } expect('past the ceiling the app is told', full);
 await db.exec('reset role'); expect('past the ceiling nothing is written', (await q(`select 1 from events where anon = 'device-bbbb-0002'`)).length === 0);
 
 // delete my account: everything of theirs goes, nobody else's
