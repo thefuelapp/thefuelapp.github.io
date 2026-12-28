@@ -33,8 +33,18 @@ test('an error for something that was never kept is passed on as it is', async (
   assert.equal((await p.ask('img/nothing.jpg')).status, 404);
   assert.equal([...p.boxes.values()].some((b) => [...b.keys()].some((u) => /nothing/.test(u))), false);
 });
-test('an error from another server is passed on, never swapped for an older answer', async () => {
-  let ok = true; const p = phone((u) => (u.startsWith(APP) ? page('v1')(u) : ok ? new Response('yes') : new Response('no', { status: 401 }))); await p.install();
-  await p.ask('https://server.test/thing'); ok = false;
-  assert.equal((await p.ask('https://server.test/thing')).status, 401);
+test('only the site\'s own files are kept, plus the one library and the font it uses', async () => {
+  const p = phone((u) => page('v1')(u)); await p.install();
+  const lib = 'https://cdn.jsdelivr.net/npm/thing@1/+esm', font = 'https://fonts.gstatic.com/s/manrope/v1/a.woff2';
+  for (const u of ['img/meals/curry.jpg', lib, font, 'https://server.test/thing?id=1']) await p.ask(u);
+  const kept = [...p.boxes.values()].flatMap((b) => [...b.keys()]);
+  assert.ok(kept.includes(abs('img/meals/curry.jpg')) && kept.includes(lib) && kept.includes(font));
+  assert.deepEqual(kept.filter((u) => u.startsWith('https://server.test/')), []);
+});
+test('what older versions kept is cleared when this one takes over', async () => {
+  const p = phone((u) => page('v1')(u)), other = 'https://server.test/thing?id=1';
+  const name = SW.match(/VERSION = '([^']+)'/)[1];
+  p.boxes.set('fuel-v103', new Map([[other, new Response('old')]])); p.boxes.set(name, new Map([[other, new Response('old')]])); // one from another version, one under this version's own name
+  await p.install();
+  assert.deepEqual([...p.boxes.keys()], [name]); assert.equal(p.boxes.get(name).has(other), false); assert.ok(p.boxes.get(name).has(abs('app.js')));
 });
