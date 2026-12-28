@@ -58,7 +58,7 @@ function phone(sv, stored, { signedIn = true, clock = 0, uid = 'me' } = {}) {
   ph.pick = async (v) => { ph.sheet['sheet-inner'].onclick({ target: { closest: () => ({ dataset: { dlg: v } }) } }); await wait(3000); };
   ph.has = (k) => !!ph.S.weeks[WEEK]?.ticks[k]; ph.stored = () => JSON.parse(store.get('fuel:v1')); ph.store = store; return ph;
 }
-const ticks = (sv) => Object.entries(sv.row.data.weeks[WEEK].ticks).filter(([, on]) => on).map(([k]) => k).sort().join();
+const aside = (p) => JSON.parse(p.store.get('fuel:aside') || 'null'), ticks = (sv) => Object.entries(sv.row.data.weeks[WEEK].ticks).filter(([, on]) => on).map(([k]) => k).sort().join();
 
 test('opening the app, coming back to it and moving about is not an edit: nothing is sent, nothing is asked', async () => {
   const sv = server(plan()), a = phone(sv, plan());
@@ -146,9 +146,15 @@ test('a new phone whose first read fails says so, keeps what is on it, and sends
   const sv = server(plan({ settings: { ...plan().settings, budget: 35 } })), n = phone(sv, plan({ owner: undefined, settings: { ...plan().settings, budget: 20 } }), { signedIn: false }); await n.open(); sv.refuse = true; n.signIn(); await wait(9000);
   assert.ok(n.said.some((t) => /has not loaded yet/.test(t))); assert.equal(n.S.settings.budget, 20); assert.equal(sv.writes, 0); sv.refuse = false; await wait(40000); assert.ok(n.asks()); assert.equal(sv.writes, 0);
 });
-test('someone else’s phone: a failed read neither wipes the plan on it nor touches the account', async () => {
-  const sv = server(plan({ settings: { ...plan().settings, budget: 35 } })), b = phone(sv, plan({ owner: 'other', settings: { ...plan().settings, budget: 99 } })); sv.fail = true; await b.open(); assert.equal(b.stored().settings.budget, 99, 'wiped'); assert.equal(b.stored().owner, 'other'); assert.equal(sv.writes, 0);
-  sv.fail = false; await wait(40000); assert.equal(b.S.owner, 'me'); assert.equal(b.S.settings.budget, 35); assert.equal(sv.row.data.settings.budget, 35);
+test('a new sign-in starts from an empty plan until the account has loaded, and a failed read touches neither the account nor the plan that was there', async () => {
+  const sv = server(plan({ settings: { ...plan().settings, budget: 35 } })), b = phone(sv, plan({ owner: 'other', settings: { ...plan().settings, budget: 99 } })); sv.fail = true; await b.open(); assert.equal(b.S.settings.budget, 50); assert.deepEqual(b.S.weeks[WEEK].portions, {}); assert.equal(aside(b)?.settings.budget, 99, 'dropped'); assert.equal(sv.writes, 0);
+  await b.open(); assert.equal(aside(b)?.settings.budget, 99, 'dropped at a restart'); b.S.customRecipes.push({ id: 'new_one', name: 'x', slots: ['dinner'], ingredients: [], method: [] }); b.app.save();
+  sv.fail = false; await wait(40000); assert.equal(b.S.owner, 'me'); assert.equal(b.S.settings.budget, 35); assert.equal(sv.row.data.settings.budget, 35); assert.equal(sv.row.data.customRecipes[0].id, 'new_one', 'added meanwhile'); assert.ok(!aside(b), 'still kept once the account has loaded');
+});
+test('the plan that was there is back, with its unsent changes, when its owner signs in before the other account has loaded', async () => {
+  const other = server(plan({ owner: 'you' })), sv = server(plan()), a = phone(sv, plan()); other.row.user_id = 'you'; await a.open(); a.off = true; a.budget(61); await wait(3000); a.off = false; a.signOut(); other.fail = true; const as = (s, id) => { a.store.set('auth-token', '{}'); Object.assign(a.C.cloud, { client: clientFor(s, a), user: { id } }); a.app.syncOnSignIn(); };
+  as(other, 'you'); await wait(5000); assert.equal(a.S.settings.budget, 50); a.signOut(); await wait(1000); as(sv, 'me'); await wait(9000); assert.ok(!a.asks()); assert.equal(a.S.settings.budget, 61); assert.equal(sv.row.data.settings.budget, 61); assert.ok(!aside(a)); assert.equal(other.writes, 0);
+  a.signOut(); as(other, 'you'); await wait(3000); a.kill(); a.store.delete('fuel:v1'); await a.open(1000); assert.ok(!aside(a), 'kept on a phone that was cleared');
 });
 for (const [how, away] of [['Cancel', (n) => n.pick('')], ['a tap outside the question', async (n) => { n.app.dismissSheet(); await wait(3000); }]]) test(`${how} leaves both plans as they are, and sends nothing until one is picked`, async () => {
   const mine = plan({ owner: undefined, settings: { ...plan().settings, budget: 20 } }), sv = server(plan({ settings: { ...plan().settings, budget: 35 } })), n = phone(sv, mine, { signedIn: false }); await n.open(); n.budget(21); n.signIn(); await wait(500);

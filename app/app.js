@@ -530,6 +530,13 @@ async function recheckAccess(manual) {
 let syncedFor = null, syncAgain = null, putOff = false;
 if (S.signedOutEdits === true && signedInHere()) S.signedOutEdits = false; // up to v110 every open set this, signed in or not
 firstNote(S);
+const ASIDE = 'fuel:aside'; try { if (!localStorage.getItem(KEY)) localStorage.removeItem(ASIDE); } catch {} // a phone that was cleared
+// A new sign-in starts from an empty plan until the account has loaded. The plan that was here is put aside: dropped once that has happened, back if its owner signs in before then.
+function startEmpty(uid) {
+  if (!S.owner || S.owner === uid) return; let kept = null; try { kept = JSON.parse(localStorage.getItem(ASIDE)); if (!kept) localStorage.setItem(ASIDE, JSON.stringify(S)); } catch { return; }
+  const mate = S.mate, back = kept?.owner === uid; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, baseState(), back ? cleanState(kept) : { mate }, { tab: 'home' }); if (back) localStorage.removeItem(ASIDE);
+  bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); render({ top: true });
+}
 const accountCopy = (data) => cleanState(JSON.parse(JSON.stringify(data)));
 const CLASH = 'Both your devices changed the same thing. The newer change stays, so check your plan.', DOUBT = 'Foods, recipes and weigh-ins from both your devices were kept. If something you removed is back, remove it again.';
 // The account has been read. What each phone changed since the two last agreed is kept from both, piece by piece, and so are the ticks. Where both changed the same piece (a whole week is one piece), the plan changed last stays.
@@ -570,7 +577,7 @@ function syncLater(ms = Math.min(300000, 1000 * 2 ** cloud.tries++) * (0.5 + Mat
 onUnsent(syncLater);
 async function syncOnSignIn() {
   clearTimeout(syncAgain); syncAgain = null; startSending(null); putOff = false;
-  if (cloud.user && !S.owner) { newHere(S); saveHere(); }
+  if (cloud.user) startEmpty(cloud.user.id); if (cloud.user && !S.owner) { newHere(S); saveHere(); }
   const ourOwn = () => S.owner === cloud.user?.id && !S.signedOutEdits && agreed()?.at !== ''; // the plan on this phone is this account's
   const notYet = () => { if (cloud.user && !cloud.tries && !ourOwn()) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); }, slow = setTimeout(notYet, 6000); // an answer can also just stay away
   const remote = await pullState(); clearTimeout(slow); const uid = cloud.user?.id; if (!uid) return;
@@ -602,7 +609,7 @@ async function syncOnSignIn() {
   else if (theirs) applyRemote(theirs, 'Synced from your account', had, planned(theirs) || !S.settings.onboarded); // a new phone: the account's plan and settings, or, when no meals are planned there, this phone's own
   settled(uid, theirs);
 }
-function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; if (!theirs) { agree(undefined, {}); S.updatedAt ||= stampAfter(); } saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
+function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; if (!theirs) { agree(undefined, {}); S.updatedAt ||= stampAfter(); } try { localStorage.removeItem(ASIDE); } catch {} saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
 // Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most twice a minute,
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
