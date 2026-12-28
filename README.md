@@ -84,6 +84,7 @@ their free week either. In this order, because the webhook that is live today gi
 3. Stripe → Product catalogue: "FU£L Premium" with two recurring prices, £19.99 a year and £4.99 a month. No trial: the free week, which needs no card, comes first.
 4. A Payment Link for each, returning to `https://thefuelapp.github.io/app/`. Test both in Stripe's test mode first.
 5. Turn on Stripe's customer portal, so people can cancel by themselves. Put its login link in `BILLING_PORTAL_URL` and the two links in `CHECKOUT`.
+   Also turn on Stripe → Settings → Checkout and Payment Links → limit customers to one subscription. It goes by email, so it does not catch everybody.
 6. Switch off the old £4.99 one-off Payment Link. People who used it keep their access.
 
 To refund a subscriber, refund the payment **and** cancel the subscription: the cancellation is what closes their access. A refund does not take back a creator's
