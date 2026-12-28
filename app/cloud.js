@@ -170,8 +170,8 @@ export function signedInHere() { try { return !!localStorage.getItem(`sb-${new U
 // The time of an edit: later than the copy it was made on, even when this phone's clock is behind.
 export const stampAfter = (last, now = Date.now()) => { const t = Date.parse(last || ''); return new Date(t >= now ? t + 1 : now).toISOString(); };
 export const ticksOf = (st) => Object.fromEntries(Object.entries(st?.weeks || {}).map(([m, w]) => [m, { ...w?.ticks }]));
-// What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. True if that changed anything.
-export function addTicks(onto, from, had) { let any = false; for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) if (onto[m] && !!on !== !!had.ticks[m]?.[k] && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; any = true; } return any; }
+// What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. Gives the weeks that changed, or null.
+export function addTicks(onto, from, had) { const any = new Set(); for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) if (onto[m] && !!on !== !!had.ticks[m]?.[k] && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; any.add(m); } return any.size ? [...any] : null; }
 // Signing in on a phone that has been set up, to an account with no meals planned: there is no choice to make, so both are kept. The phone's answers stay, and
 // everything only the account has comes with them: own recipes and foods, spending, check-ins, weigh-ins. Foods to leave out count from both.
 export function bringOver(theirs, mine) {
