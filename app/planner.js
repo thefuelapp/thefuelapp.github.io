@@ -396,6 +396,14 @@ export function tubPlan(recipe, grid, cookDay = 0, fresh = {}) {
   return { total: days.length, fridge, freezer, late, eatBy };
 }
 
+// A planned portion that was not eaten: is it still good to keep? Days count from the week's own Monday (0), so today can be 7 or more.
+// frozen = it was boxed for the freezer, and only the person knows if it is still in there. freeze = it has been in the fridge, is not past its eat-by day, and freezes.
+export function uneatenTub(recipe, cell, day, cookDay, fresh, today) {
+  const age = fresh || !recipe.cookMinutes ? 0 : cookAge(day, cookDay);
+  if (isTub(cell) || (age && age >= recipe.fridgeDays && recipe.freezer)) return { frozen: true };
+  const eatBy = day - age + Math.max(1, recipe.fridgeDays) - 1; return { eatBy, past: today > eatBy, freeze: recipe.freezer && today <= eatBy };
+}
+
 export function runSheet(portions, recipes) {
   const rec = byId(recipes);
   const list = Object.entries(portions)
