@@ -276,7 +276,7 @@ export function autoLayout(portions, recipes, cookDay = 0, days = [true, true, t
   const load = { breakfast: 0, lunch: 0, dinner: 0 };
   const overflow = [];
   const add = (slot, rid) => { counts[slot][rid] = (counts[slot][rid] || 0) + 1; load[slot] += 1; };
-  for (const [rid, n] of entries) if (rec[rid].slots.length === 1) for (let i = 0; i < n; i++) add(rec[rid].slots[0], rid);
+  for (const [rid, n] of entries) if (rec[rid].slots.length === 1) { if (!counts[rec[rid].slots[0]]) overflow.push({ id: rid, unplaced: n }); else for (let i = 0; i < n; i++) add(rec[rid].slots[0], rid); } // a snack has no slot of its own
   for (const [rid, n] of entries) {
     if (rec[rid].slots.length === 1) continue;
     let unplaced = 0;
@@ -306,12 +306,12 @@ export function autoLayout(portions, recipes, cookDay = 0, days = [true, true, t
 
 // Lay the week out again. from = today: the days before it have gone, so their meals stay as they are and every other portion goes on the days from then on.
 // Once a day that has gone had a meal in it the plan is being changed, not made, so the meals still to come stay put too: one more portion takes a free slot,
-// one fewer comes out of the last day that has it. shuffle = the person asked for a new order. Mutates w.
+// one fewer comes out of the last day that has it. shuffle = the person asked for a new order. A snack somebody put in a slot always stays in that slot. Mutates w.
 export function layWeek(w, recipes, from = 0, shuffle = false) {
   const rec = byId(recipes), days = w.days.map((on, i) => on && i >= from), gone = (w.grid || []).slice(0, from), running = !shuffle && gone.some((d) => SLOTS.some((s) => d[s]));
   const left = { ...w.portions }, locked = {};
   for (const d of gone) for (const s of SLOTS) if (isRecipeCell(d[s])) left[d[s]] -= 1;
-  (w.grid || []).forEach((d, i) => { if (days[i]) for (const s of SLOTS) { const v = d[s]; if (isOut(v) || isTub(v)) locked[`${i}-${s}`] = v; else if (running && left[v] > 0) { locked[`${i}-${s}`] = v; left[v] -= 1; } } });
+  (w.grid || []).forEach((d, i) => { if (days[i]) for (const s of SLOTS) { const v = d[s]; if (isOut(v) || isTub(v)) locked[`${i}-${s}`] = v; else if ((running || rec[v]?.slots.every((x) => !SLOTS.includes(x))) && left[v] > 0) { locked[`${i}-${s}`] = v; left[v] -= 1; } } });
   let { grid, overflow } = autoLayout(left, recipes, w.cookDay, days, locked); const over = overflow.length > 0;
   // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
   if (over) { const fit = gridCounts(grid); for (const v of Object.values(locked)) if (isRecipeCell(v)) fit[v] -= 1; ({ grid, overflow } = autoLayout(fit, recipes, w.cookDay, days, locked)); }
