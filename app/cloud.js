@@ -60,18 +60,19 @@ export async function updatePassword(password) {
   if (error) throw error;
 }
 export async function signOut() { try { await cloud.client.auth.signOut(); } catch {} cachePlan(null); cloud.user = null; cloud.plan = null; cloud.planExpires = null; cloud.recovery = false; set({ status: 'signed-out' }); }
-// A subscription is with Stripe or Apple, not with this account, so deleting the account does not stop the payments. What to say first, or '' when nothing carries on.
-export function paymentsCarryOn({ planSource }, store = null) {
-  const web = /^stripe:sub_/.test(planSource || ''), apple = store ? store.renews !== false : /^iap:/.test(planSource || '');
-  return [web && 'Your website subscription does not stop with your account: the payments carry on until you cancel. If you have not cancelled yet, do that first on the website: Settings → Manage or cancel.',
-    apple && 'Your subscription is with Apple, and Apple keeps charging until you cancel. If you have not cancelled yet, do that first: iPhone Settings → your name → Subscriptions.'].filter(Boolean).join(' ');
-}
 // Deletes the account and everything saved to it on the server (supabase/hardening.sql: delete_my_account). The phone's own copy is cleared by the app.
 export async function deleteAccount() {
   const { data, error } = await cloud.client.rpc('delete_my_account');
   if (error) { if (error.code === 'PGRST202' || /could not find the function/i.test(error.message || '')) error.notInstalled = true; throw error; } // hardening.sql has not been run on the server
   if (!data?.ok) throw new Error(data?.error || 'Could not delete the account');
   await signOut();
+}
+
+// A subscription is with Stripe or Apple, not with this account, so deleting the account does not stop the payments. What to say first, or '' when nothing carries on.
+export function paymentsCarryOn({ planSource }, store = null) {
+  const web = /^stripe:sub_/.test(planSource || ''), apple = store ? store.renews !== false : /^iap:/.test(planSource || '');
+  return [web && 'Your website subscription does not stop with your account: the payments carry on until you cancel. If you have not cancelled yet, do that first on the website: Settings → Manage or cancel.',
+    apple && 'Your subscription is with Apple, and Apple keeps charging until you cancel. If you have not cancelled yet, do that first: iPhone Settings → your name → Subscriptions.'].filter(Boolean).join(' ');
 }
 
 async function loadEntitlement() {
