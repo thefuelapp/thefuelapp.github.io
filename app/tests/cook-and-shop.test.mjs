@@ -19,7 +19,7 @@ test('the recipe page, its tubs and the cooking steps say the same number', asyn
   assert.match(page, /2 portions 25 minutes 2 tubs/); assert.match(page, /Get out, for 2/); assert.doesNotMatch(page, /Mon\b/); app.press('cm-open', { id: T }); assert.match(plain(app.page.cookmode.innerHTML), /2 portions/);
 });
 test('cooking past midnight does not change the amounts half way through', async () => {
-  const app = await openApp({ at: '2026-12-28T23:50', state: saved({ cookDay: 0 }) }); app.press('cm-open', { id: T }); assert.match(plain(app.page.cookmode.innerHTML), /3 portions/);
+  const s = saved({ cookDay: 0 }); Object.assign(s.weeks[MON].grid[0], { lunch: B, dinner: T }); const app = await openApp({ at: '2026-12-28T23:50', state: s }); app.press('cm-open', { id: T }); assert.match(plain(app.page.cookmode.innerHTML), /3 portions/);
   app.clock('2026-12-29T00:10'); app.press('cm-next'); assert.match(plain(app.page.cookmode.innerHTML), /3 portions/); app.press('cm-close'); app.press('cm-open', { id: T }); assert.match(plain(app.page.cookmode.innerHTML), /2 portions/);
 });
 test('Home counts the same meals, and a week that was cooked stays done to its last day', async () => {
