@@ -2204,13 +2204,17 @@ function introStep(n) {
   el.innerHTML = `<div class="wrap ${n ? '' : 'welcome'}">${dots}${step}</div>`; el.hidden = false;
   const wIn = document.getElementById('intro-weight');
   if (wIn) wIn.addEventListener('input', () => { const v = +wIn.value; const ok = v >= 30 && v <= 200; document.getElementById('iw-p').textContent = ok ? P.proteinTargetFor(v, g) + 'g' : '—'; document.getElementById('iw-f').textContent = ok ? P.kcalTargetFor(v, g).toLocaleString() : '—'; });
-  el.querySelectorAll('#intro-loan-left, #intro-loan-until').forEach((inp) => inp.addEventListener('input', introLoanPreview));
+  // Two ways to say the budget, so typing in one empties the other: what you typed last is what Next uses.
+  const typed = document.getElementById('intro-budget'), loan = el.querySelectorAll('#intro-loan-left, #intro-loan-until');
+  loan.forEach((inp) => inp.addEventListener('input', () => { if (inp.value) typed.value = ''; introLoanPreview(); }));
+  typed?.addEventListener('input', () => { if (typed.value) { loan.forEach((inp) => { inp.value = ''; }); introLoanPreview(); } });
   // Enter / Go on a keyboard behaves like the Next button.
   el.querySelectorAll('input.big').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (inp.dataset.enter ? el.querySelector(`[data-action="${inp.dataset.enter}"]`) : el.querySelector('button.go'))?.click(); } }));
   if (wIn) { wIn.focus(); wIn.select(); }
 }
 // "£480 until 9 Jan": the budget step works out the week (insights.loanBudget) as they type.
-function introLoanPreview() { const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value, out = document.getElementById('intro-loan-out'); if (!out) return null; const r = l && u ? loanBudget(l, u, todayISO()) : null; out.innerHTML = r ? `${r.weeks} week${r.weeks > 1 ? 's' : ''} → <b>£${r.perWeek} a week</b> for food. Next uses it.` : l && u ? 'That date has already passed.' : l || u ? 'Fill in both and FU£L works out the week.' : ''; return r; }
+const budgetOk = (v) => v >= 10 && v <= 300;
+function introLoanPreview() { const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value, out = document.getElementById('intro-loan-out'); if (!out) return null; const r = l && u ? loanBudget(l, u, todayISO()) : null; out.innerHTML = r ? `${r.weeks} week${r.weeks > 1 ? 's' : ''} → <b>£${r.perWeek} a week</b> for food. ${budgetOk(r.perWeek) ? 'Next uses it' : 'FU£L plans for £10 to £300, so type a budget instead'}.` : l && u ? 'That date has already passed.' : l || u ? 'Fill in both and FU£L works out the week.' : ''; return r; }
 function closeIntro() { const el = document.getElementById('intro'); el.hidden = true; el.innerHTML = ''; }
 document.getElementById('intro').addEventListener('click', onAction);
 document.getElementById('cookmode').addEventListener('click', onAction);
@@ -2498,11 +2502,12 @@ function onAction(e) {
   else if (a === 'intro') openIntro();
   else if (a === 'intro-goal') { INTRO.goal = el.dataset.goal; S.settings.goal = INTRO.goal; bustCaches(); save(); introStep(2); }
   else if (a === 'intro-weight') { const v = +document.getElementById('intro-weight').value; if (!(v >= 30 && v <= 200)) { toast('Enter a weight between 30 and 200 kg'); return; } S.settings.weight = v; S.settings.proteinTarget = P.proteinTargetFor(v, INTRO.goal || S.settings.goal); S.settings.kcalTarget = P.kcalTargetFor(v, INTRO.goal || S.settings.goal); bustCaches(); save(); introStep(3); }
-  else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; save(); introStep(4); }
+  else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; delete S.loan; save(); introStep(4); }
   else if (a === 'intro-budget-custom') {
     const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value;
-    if (l || u) { const loan = l && u ? loanBudget(l, u, todayISO()) : null; if (!loan) { toast(l && u ? 'That date has already passed' : 'Fill in both: money left and the date'); return; } S.settings.budget = loan.perWeek; S.loan = { left: l, until: u, perWeek: loan.perWeek, set: todayISO() }; save(); introStep(4); return; }
-    const raw = document.getElementById('intro-budget').value.trim(); const v = raw ? +raw : S.settings.budget; if (!(v >= 10 && v <= 300)) { toast('Type a budget between £10 and £300, or tap one above'); return; } S.settings.budget = v; delete S.loan; save(); introStep(4); } // Next with nothing typed keeps the highlighted amount
+    const raw = document.getElementById('intro-budget').value.trim();
+    if (!raw && (l || u)) { const loan = l && u ? loanBudget(l, u, todayISO()) : null; if (!loan) { toast(l && u ? 'That date has already passed' : 'Fill in both: money left and the date'); return; } if (!budgetOk(loan.perWeek)) { toast(`That is £${loan.perWeek} a week. FU£L plans for £10 to £300, so type a budget instead.`, 4000); return; } S.settings.budget = loan.perWeek; S.loan = { left: l, until: u, perWeek: loan.perWeek, set: todayISO() }; save(); introStep(4); return; }
+    const v = raw ? +raw : S.settings.budget; if (!budgetOk(v)) { toast('Type a budget between £10 and £300, or tap one above'); return; } S.settings.budget = v; delete S.loan; save(); introStep(4); } // Next with nothing typed keeps the highlighted amount
   else if (a === 'intro-milk') { S.settings.milk = id; bustCaches(); save(); el.parentElement.querySelectorAll('.opt').forEach((b) => b.classList.toggle('on', b === el)); }
   else if (a === 'intro-avoid') { const i = S.settings.avoid.indexOf(id); if (i >= 0) S.settings.avoid.splice(i, 1); else S.settings.avoid.push(id); save(); el.classList.toggle('on'); }
   else if (a === 'intro-avoid-add') { if (addAvoidText('intro-avoid-text')) introStep(4); else toast('Type something first'); }
