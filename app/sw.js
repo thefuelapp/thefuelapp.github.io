@@ -1,13 +1,57 @@
-// Network-first, cache fallback. Bump VERSION on every deploy.
+// The app always runs as one whole version. Each time it is opened the site is asked for every file in ASSETS. All of them arrive: they replace the kept
+// copy together. Any of them does not (signal lost halfway, the site down): the app runs from the copy it had. Half of each is a blank app.
+// Bump VERSION on every deploy.
 const VERSION = 'fuel-v110';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js', './prices-live.js', './shop-switcher.js', './memory.js', './share-plan.js', './community.js', './config.js', './cloud.js', './growth.js', './autoplan.js', './insights.js', './ios-fit.js', './native.js', './iap.js', './terms.html', './privacy.html', './support.html', './community-guidelines.html', './credits.html', './credits.js', './img/meals/credits.json', './data/ingredients.json', './data/allergens.json', './data/recipes.json', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js', './prices-live.js', './shop-switcher.js', './memory.js', './share-plan.js', './community.js', './config.js', './cloud.js', './growth.js', './autoplan.js', './insights.js', './ios-fit.js', './native.js', './iap.js', './terms.html', './privacy.html', './support.html', './community-guidelines.html', './credits.html', './credits.js', './img/meals/credits.json', './data/ingredients.json', './data/allergens.json', './data/recipes.json', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sw.js'];
 // The only things kept: the app's own folder, plus the one library and the font it loads from outside.
 const APP = new URL('./', self.location).href, KEEP = [APP, 'https://cdn.jsdelivr.net/npm/', 'https://fonts.googleapis.com/css2', 'https://fonts.gstatic.com/s/'], keeps = (r) => KEEP.some((k) => r.url.startsWith(k));
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
+const path = (r) => r.url.split(/[?#]/)[0], isPage = (r) => r.mode === 'navigate' && [APP, APP + 'index.html'].includes(path(r)), place = (r) => ASSETS.findIndex((a) => new URL(a, APP).href === path(r));
+let fresh; // the files of a version newer than this worker, straight from the site: the app that is open runs on these and never on a kept one. [] = everything comes from the site. null = the kept files.
+// Also noted in the cache, because the browser may stop this worker while the app is loading (it does when a newer one is ready) and start it again with an empty memory.
+const NOTE = './from-the-site', runsOn = async (files) => { fresh = files; const c = await caches.open(VERSION); await (files ? c.put(NOTE, new Response('')) : c.delete(NOTE)).catch(() => {}); };
+
+// Every file as the site has it now, each one complete, or an error. A 404 is let through (a newer version may have dropped a file) unless it is the page itself.
+// They leave here without the site's "keep for 10 minutes": the browser would reuse them in the same tab without asking this worker, and mix the last version with the new one.
+const askSite = (cache) => Promise.all(ASSETS.map(async (a) => {
+  const r = await fetch(a, { cache, redirect: 'manual' }); if (r.type === 'opaqueredirect') return r; if (r.status >= 400 && (r.status !== 404 || a === './')) throw new Error(`${a}: ${r.status}`);
+  const same = (k) => (r.headers.has(k) ? { [k]: r.headers.get(k) } : {}); return new Response(await r.arrayBuffer(), { status: r.status, headers: { ...same('content-type'), ...same('etag'), 'cache-control': 'no-cache' } });
+}));
+const tag = (r) => r && r.headers.get('etag');
+// The kept files, or null unless every one is there. Asked each time: after a worker was stopped while it was writing (the app closed during an update), iPhone Safari can list files it no longer has.
+const keptSet = async (c) => { const all = await Promise.all(ASSETS.map((a) => c.match(a))); return all.every(Boolean) ? all : null; };
+// The page goes first and comes back last, so a copy that was cut short while being written is never taken for a whole one. A copy that did not take is thrown away, so that the next try starts clean.
+async function keepAll(files) {
+  if (!files.every((f) => f.ok)) throw new Error('not whole');
+  const c = await caches.open(VERSION); await c.delete('./'); await Promise.all(files.map((f, i) => i && c.put(ASSETS[i], f.clone()))); await c.put('./', files[0].clone());
+  const set = await keptSet(c); if (!set || !set.every((r, i) => tag(r) === tag(files[i]))) { await caches.delete(VERSION); throw new Error('not kept'); }
+}
+// The site's files if any of them is new, null if none is. The browser's own copies may be up to 10 minutes old, some older than others, so once one file is new all of them are checked with the site.
+async function news(had) {
+  const files = await askSite('default');
+  return had && files.every((f, i) => tag(f) && tag(f) === tag(had[i])) ? null : askSite('no-cache');
+}
+async function openApp(request) {
+  const had = await keptSet(await caches.open(VERSION)), kept = had && had[0];
+  const files = await news(had).catch(() => null);
+  if (!files) { await runsOn(kept ? null : []); return kept || fetch(request); }
+  if (files[0].type === 'opaqueredirect') { await runsOn([]); return fetch(request); } // the site has moved: let the browser follow
+  const same = (await files[ASSETS.indexOf('./sw.js')].clone().text()).includes(`'${VERSION}'`); // if not, that version's own worker, which knows all its files, does the keeping
+  await runsOn(same && await keepAll(files).then(() => true, () => false) ? null : files); // not kept: no room on the phone, or a file is missing
+  return files[0].clone();
+}
+async function appFile(request) {
+  const c = await caches.open(VERSION); if (fresh === undefined) fresh = await c.match(NOTE) ? [] : null;
+  return (fresh ? fresh[place(request)]?.clone() : await c.match(request, { ignoreSearch: true })) || fetch(request);
+}
+// Photos, the other pages, the library and the font: the site first, the kept copy if that fails. An error answer (429, 503...) is never kept, or it would replace the good copy.
+function other(request) {
+  const kept = () => caches.match(request, { ignoreSearch: true }), own = request.url.startsWith(APP);
+  return fetch(request).then((res) => { if (res.status >= 400) return own ? kept().then((r) => r || res) : res; const copy = res.clone(); caches.open(VERSION).then((c) => c.put(request, copy)); return res; }).catch(() => kept().then((r) => r || (request.mode === 'navigate' ? openApp(request) : fetch(request))));
+}
+self.addEventListener('install', (e) => { e.waitUntil(askSite('no-cache').then(keepAll).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => caches.open(VERSION)).then((c) => c.keys().then((all) => Promise.all(all.filter((r) => !keeps(r)).map((r) => c.delete(r))))).then(() => self.clients.claim())); });
-// An error answer (429, 503...) is never kept, or it would replace the good copy. For the app's own files the kept copy is used instead of it.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !keeps(e.request)) return;
-  const kept = () => caches.match(e.request, { ignoreSearch: true }), own = e.request.url.startsWith(APP);
-  e.respondWith(fetch(e.request).then((res) => { if (res.status >= 400) return own ? kept().then((r) => r || res) : res; const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return res; }).catch(() => kept().then((r) => r || caches.match('./index.html'))));
+  const r = e.request; if (r.method !== 'GET' || !keeps(r)) return;
+  const answer = isPage(r) ? openApp(r) : place(r) >= 0 && r.mode !== 'navigate' ? appFile(r) : other(r);
+  e.respondWith(answer.then((res) => res || fetch(r), () => fetch(r))); // whatever goes wrong in here, the site is still tried
 });
