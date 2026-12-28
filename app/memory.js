@@ -19,6 +19,22 @@ export const ALLERGENS = { celery: 'Celery', gluten: 'Gluten', crustaceans: 'Cru
 /** the allergens we know a recipe contains. resolve = what is really bought for an ingredient (oat milk for milk) */
 export function allergensIn(recipe, map, resolve = (id) => id) { const out = new Set(); for (const { id } of recipe.ingredients || []) for (const a of map[resolve(id)] || []) out.add(a); return Object.keys(ALLERGENS).filter((a) => out.has(a)); }
 
+// ---------- foods people do not eat ----------
+// What each tick under "Anything you don't eat?" hides, by ingredient. Ingredients no recipe uses yet are listed too, so a new recipe is covered
+// from its first day; tests/memory.test.mjs fails when one is missing. Where it depends on the brand it is hidden (Thai curry paste can have shrimp
+// in it, protein bars milk and peanuts, gravy beef, chicken burgers buttermilk).
+export const AVOID = {
+  fish: { label: 'Fish & tuna', ids: ['tuna', 'salmon', 'prawns', 'cod', 'white_fish_frozen', 'smoked_salmon', 'mackerel_tin', 'sardines_tin', 'fish_fingers', 'worcestershire', 'fish_sauce', 'oyster_sauce', 'curry_paste'] },
+  pork: { label: 'Pork', ids: ['pork_mince_5', 'nduja', 'bacon', 'sausages', 'ham', 'chorizo', 'pepperoni', 'pork_loin', 'gammon'] },
+  beef: { label: 'Beef', ids: ['beef_mince_5', 'beef_bowl', 'steak', 'thin_cut_steak', 'diced_beef', 'beef_burgers', 'meatballs_ready', 'beef_jerky', 'gravy_granules'] },
+  thigh: { label: 'Chicken thighs', ids: ['chicken_thigh'] },
+  eggs: { label: 'Eggs', ids: ['egg', 'egg_whites', 'eggs_free_range', 'light_mayo', 'mayo', 'sriracha_mayo', 'tagliatelle', 'egg_noodles', 'quorn_mince', 'quorn_pieces'] },
+  dairy: { label: 'Dairy', ids: ['cheddar', 'skyr', 'cottage_cheese', 'milk', 'butter', 'parmesan', 'greek_yoghurt', 'natural_yoghurt', 'protein_yogurt', 'cream_cheese', 'double_cream', 'sour_cream', 'quark', 'halloumi', 'feta', 'mozzarella', 'cheddar_mozzarella', 'red_leicester', 'paneer', 'cheese_slices', 'cheese_portions', 'protein_powder', 'rtd_protein_shake', 'protein_bar', 'pesto', 'naan', 'nutella', 'chicken_burgers'] },
+  spicy: { label: 'Spicy food', ids: ['sriracha', 'chilli_powder', 'curry_paste', 'sweet_chilli', 'jalapenos', 'chilli_oil', 'chilli_flakes', 'chilli', 'chipotle_paste', 'cayenne', 'hot_sauce', 'harissa', 'gochujang', 'peri_peri', 'sriracha_mayo', 'nduja', 'chorizo', 'pepperoni', 'curry_powder', 'curry_sauce_jar', 'fajita_seasoning', 'taco_seasoning', 'cajun', 'enchilada_sauce', 'salsa'] },
+  nuts: { label: 'Peanuts', ids: ['peanut_butter', 'peanuts', 'mixed_nuts', 'protein_bar'] },
+  coconut: { label: 'Coconut', ids: ['coconut_milk', 'light_coconut_milk', 'coconut_cream', 'coconut_oil'] },
+};
+
 // ---------- left from last week ----------
 /** what a week started with: [{ id, amount }], amount true = plenty. rolled = answers from the check-in; staples = carried over by carryStaples */
 export function carriedOver(week, last, isStaple = () => false) {
