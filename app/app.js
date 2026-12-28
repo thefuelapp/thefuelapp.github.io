@@ -240,8 +240,10 @@ const REC = () => {
 function weekSizes(w, kcal, protein) { const ing = ING(), raw = rawById(); return Object.entries(w?.portions || {}).filter(([id, n]) => n > 0 && raw[id]).map(([id]) => { const f = P.sizeFor(raw[id], sizeTargets(kcal, protein), ing); return `${id}:${f.p}/${f.c}`; }).join(','); }
 const inLibrary = (id) => !S.library || S.library.includes(id);
 const ingById = (id) => ING().find((i) => i.id === id);
+const noThighs = () => avoidedIds().has('chicken_thigh') || (S.settings.avoidText || []).some((t) => /thigh/.test(t)); // then the thigh switch in Settings never buys them
 // What actually gets bought for an ingredient id: the week's fruit pick, thighs instead of breast.
 function resolveFor(w, thigh = S.settings.preferThigh) { // thigh can be passed in so a what-if price never has to flip the real setting
+  thigh = thigh && !noThighs();
   return (id) => {
     if (id === 'chicken_breast' && thigh) return 'chicken_thigh';
     if (id === 'milk' && S.settings.milk && S.settings.milk !== 'milk' && ingById(S.settings.milk)) return S.settings.milk; // oat / almond / soya instead of dairy
@@ -727,6 +729,20 @@ function isAvoided(r) {
   const av = avoidedIds(); if (av.size > 0 && r.ingredients.some((x) => av.has(x.id))) return true;
   const typed = avoidTyped(); return typed.length > 0 && typedHides(r, typed);
 }
+// Meals planned before something was ticked, typed or put on the allergen list, this week (from today) and next. A tick never changes a planned week by itself:
+// this says which meals, on the sheet you ticked it on and on Plan, and takes them out if you tap the button.
+const firstDay = (key) => (key === S.thisMon ? (new Date().getDay() + 6) % 7 : 0);
+const clashes = () => [S.thisMon, S.nextMon].map((key) => ({ key, ids: M.plannedThat(S.weeks[key], (id) => { const r = recById(id); return !!r && isAvoided(r); }, firstDay(key)) })).filter((c) => c.ids.length);
+function clashNote() {
+  const list = clashes(), many = list.reduce((n, c) => n + c.ids.length, 0) > 1; if (!list.length) return '';
+  const name = (r) => `${esc(r.name)}${flagged(r).length ? ` (${allergenWords(flagged(r))})` : ''}`;
+  return `<div class="warn-box"><b>Still in your plan.</b> ${list.map(({ key, ids }) => `<b>${weekLabel(key)}:</b> ${ids.map((id) => name(recById(id))).join(' · ')}.`).join(' ')} ${many ? 'They have' : 'It has'} something you do not eat.<div class="row" style="margin-top:8px"><button class="btn small" data-action="clash-out">Take ${many ? 'them' : 'it'} out</button></div></div>`;
+}
+function takeOutClashes() {
+  const keys = [S.thisMon, S.nextMon], was = JSON.stringify([keys.map((k) => S.weeks[k]), S.tubs]);
+  for (const { key, ids } of clashes()) { const w = S.weeks[key]; for (const id of M.takeOut(w, ids, firstDay(key))) S.tubs[id] = (S.tubs[id] || 0) + 1; portionsFromGrid(w); }
+  planAdd = null; closeSheet(); render(); showUndo('Taken out. Fill the gaps on Plan.', () => { const [weeks, tubs] = JSON.parse(was); keys.forEach((k, i) => { S.weeks[k] = weeks[i]; }); S.tubs = tubs; planAdd = null; save(); render(); }, 8000);
+}
 function avoidTextChips(action) { const idle = idleWords(), allergy = avoidTyped().some((m) => m.allergens.length); return `<div class="chip-row" style="margin-top:8px">${(S.settings.avoidText || []).map((t) => `<button class="chip ${idle.includes(t) ? '' : 'on'}" data-action="${action}" data-term="${esc(t)}">${esc(t)}${idle.includes(t) ? ': hides nothing' : ''} ×</button>`).join('')}</div>${allergy ? '<p class="small muted">Allergies: always check labels. We only know the obvious ones, and brands differ.</p>' : ''}`; }
 function addAvoidText(inputId) {
   const foods = M.typedFoods(document.getElementById(inputId)?.value); if (!foods.length) return false;
@@ -828,7 +844,7 @@ function planTop(w) {
     ? `<div class="card numstrip"><div><b>${st.filled}<small>/${st.slots}</small></b><span>${ic('cal', 14)}${gone ? 'to go' : 'meals'}</span></div><div><b>${st.avg}g<small>/${target}</small></b><span>${ic('flame', 14)}protein a day</span></div><div><b>${c && c.lines.length ? P.gbp(c.weekly) : '—'}</b><span>${ic('pound', 14)}${c && c.lines.length ? `at ${esc(P.SHOP_NAMES[c.shop])}` : 'food'}</span></div></div>${c && c.lines.length ? switcher(planT, true) : ''}${limitNote ? `<p class="small muted" style="margin:-4px 0 10px">${limitNote}</p>` : ''}`
     : `<div class="card"><p><b>Nothing planned yet.</b></p><p class="small muted">Pick a few meals and Fuel fits them into your week.</p><button class="btn block" style="margin-top:10px" data-action="autoplan">Plan my week for me</button><button class="btn ghost block" style="margin-top:8px" data-action="plan-add">Choose meals myself</button>${tubHtml}</div>`;
   const gone0 = cookDate(w, S.activeWeek) < todayISO();
-  return `${tips}${nudge}${dueOnPlan().length ? useUpCard(w, true) : ''}${strip}
+  return `${clashNote()}${tips}${nudge}${dueOnPlan().length ? useUpCard(w, true) : ''}${strip}
   ${hasGrid ? `<div class="card gridcard">${gridHtml}${gridTip}${tubHtml}${snackBar(w)}
     <div class="rowbtns"><button class="btn" data-action="plan-add">Change meals</button></div>
     <div class="rowbtns"><button class="btn ghost" data-action="cookday-sheet">${ic('pan', 16)}Cook day: ${P.DAYS[w.cookDay]} ${fmtDate(cookDate(w, S.activeWeek))}${gone0 ? ' <span style="color:#c81e4a;white-space:nowrap">· gone</span>' : ''}</button></div>
@@ -2053,10 +2069,10 @@ function settingsSheet(kind) {
     <button class="btn ghost block" data-action="suggest-targets" style="margin-top:12px">Reset to match my weight and goal</button>${done}`;
   if (kind === 'look') return `<h3>Colours</h3><p class="small muted" style="margin:0 0 12px">Tap one. It changes straight away.</p><div class="looks">${Object.entries(LOOKS).map(([k, L]) => `<button class="look ${lookKey() === k ? 'on' : ''}" data-action="look" data-look="${k}" aria-pressed="${lookKey() === k}"${k !== lookKey() && k !== DEFAULT_LOOK ? lockAttr('looks') : ''}><span class="lchip" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></span><b>${L.name}</b>${lookKey() === k ? ic('check', 16) : k !== DEFAULT_LOOK ? lockMark() : ''}</button>`).join('')}</div>${done}`;
   if (kind === 'avoid') return `<h3>Things you do not eat</h3><p class="small muted" style="margin:0 0 12px">Hidden from every list.</p><div class="chip-row">${Object.entries(AVOID).map(([k, v]) => `<button class="chip ${st.avoid.includes(k) ? 'on' : ''}" data-action="avoid" data-id="${k}">${v.label}</button>`).join('')}</div>
-    <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${done}`;
+    <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${clashNote()}${done}`;
   if (kind === 'kit') { const kit = M.kitOf(st); return `<h3>My kitchen</h3><p class="small muted" style="margin:0 0 12px">Untick what you do not have. Meals that need it are left out of plans and ideas.</p><div class="gl">${M.KIT.map((k) => `<button class="gr opt ${kit.includes(k) ? 'on' : ''}" data-action="kit" data-id="${k}" aria-pressed="${kit.includes(k)}"><span class="gr-l">${M.KIT_NAMES[k]}</span>${kit.includes(k) ? ic('check', 18) : ''}</button>`).join('')}</div><p class="gl-foot">${RAW().filter((r) => !isAvoided(r) && canCook(r)).length} meals and snacks fit this kitchen.</p>${done}`; }
-  if (kind === 'allergens') { const on = st.allergens || []; const hit = [...new Set([S.thisMon, S.nextMon].flatMap((k) => [...Object.entries(S.weeks[k]?.portions || {}), ...Object.entries(S.weeks[k]?.snacks || {})].filter(([, n]) => n > 0).map(([rid]) => rid)))].map(recById).filter((r) => r && flagged(r).length);
-    return `<h3>Allergens</h3><p class="labelnote"><b>Always check labels.</b> We only know the obvious ones, brands differ, and many ingredients have not been checked. A meal we show may still contain an allergen.</p><p class="small muted" style="margin:0 0 4px">Meals we know contain these are left out of plans and ideas.</p>${DATA.allergens ? '' : '<div class="bad-box">The allergen list did not load, so nothing is being left out. Open the app again with a signal.</div>'}<div class="chip-row">${Object.entries(M.ALLERGENS).map(([k, l]) => `<button class="chip ${on.includes(k) ? 'on' : ''}" aria-pressed="${on.includes(k)}" data-action="allergen" data-id="${k}">${l}</button>`).join('')}</div>${hit.length ? `<p class="small" style="margin:10px 0 0">Already in your plan: ${hit.map((r) => `<b>${esc(shortName(r))}</b> (${allergenWords(flagged(r))})`).join(', ')}. Swap ${hit.length > 1 ? 'them' : 'it'} on Plan.</p>` : ''}${done}`; }
+  if (kind === 'allergens') { const on = st.allergens || [];
+    return `<h3>Allergens</h3><p class="labelnote"><b>Always check labels.</b> We only know the obvious ones, brands differ, and many ingredients have not been checked. A meal we show may still contain an allergen.</p><p class="small muted" style="margin:0 0 4px">Meals we know contain these are left out of plans and ideas.</p>${DATA.allergens ? '' : '<div class="bad-box">The allergen list did not load, so nothing is being left out. Open the app again with a signal.</div>'}<div class="chip-row">${Object.entries(M.ALLERGENS).map(([k, l]) => `<button class="chip ${on.includes(k) ? 'on' : ''}" aria-pressed="${on.includes(k)}" data-action="allergen" data-id="${k}">${l}</button>`).join('')}</div>${clashNote()}${done}`; }
   if (kind === 'streak') { const k = streakNow(); return `<h3>${k.weeks ? `${weeksTxt(k.weeks)}${k.weeks > 1 ? ' in a row' : ' done'}` : 'Weeks in a row'}</h3><p class="small muted" style="margin:0 0 12px">A week counts when you plan ${M.STREAK_MEALS} or more meals and do its Sunday check-in. Miss one and the count starts again. Your best stays.</p><div class="hrows"><div><span>Your best</span><b>${weeksTxt(k.best)}</b></div></div>${k.due ? '<p class="small">Last week still needs its check-in to keep this going.</p>' : ''}${done}`; }
   if (kind === 'saved') { const v = savedNow(), vs = st.savedVs === 'takeaway' ? 'takeaway' : st.savedClubcard ? 'clubcard' : 'normal';
     const row = (k, l, val) => `<button class="gr opt ${vs === k ? 'on' : ''}" data-action="saved-vs" data-v="${k}" aria-pressed="${vs === k}"><span class="gr-l">${l}</span><span class="gr-v">${val}</span>${vs === k ? ic('check', 18) : ''}</button>`;
@@ -2451,6 +2467,7 @@ function onAction(e) {
   else if (a === 'avoid') { const i = S.settings.avoid.indexOf(id); if (i >= 0) S.settings.avoid.splice(i, 1); else S.settings.avoid.push(id); save(); if (!refreshSet()) render(); }
   else if (a === 'kit') { const kit = new Set(M.kitOf(S.settings)); if (!kit.delete(id)) kit.add(id); if (kit.size === M.KIT.length) delete S.settings.kit; else S.settings.kit = M.KIT.filter((k) => kit.has(k)); save(); if (!refreshSet()) render(); }
   else if (a === 'allergen') { const on = new Set(S.settings.allergens || []); if (!on.delete(id)) on.add(id); S.settings.allergens = Object.keys(M.ALLERGENS).filter((k) => on.has(k)); save(); if (!refreshSet()) render(); }
+  else if (a === 'clash-out') takeOutClashes();
   else if (a === 'saved-vs' || a === 'takeaway-price') {
     const v = el.dataset.v || 'takeaway', use = () => { S.settings.savedVs = v === 'takeaway' ? 'takeaway' : 'meal-deal'; if (v !== 'takeaway') S.settings.savedClubcard = v === 'clubcard'; save(); };
     if (v !== 'takeaway' || (S.settings.takeawayPrice && a === 'saved-vs')) { use(); refreshSet(); return; }
