@@ -90,9 +90,9 @@ function cleanState(o) {
   if ('library' in out) out.library = arr(out.library, 2000).filter(idOk);
   return out;
 }
-function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
+function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return { ...rest, stamp: S.updatedAt }; } // stamp: which version this is. v103 renews updatedAt at every save but hands the stamp on as it found it, so it shows what its copy was made from
 // What only says where this phone is or has been (the week on screen, tips seen, the count of opens) is kept, and goes up with the next edit, but is not an edit.
-const editsIn = ({ updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest }) => rest, edits = () => JSON.stringify(editsIn(syncable()));
+const editsIn = ({ updatedAt, stamp, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest }) => rest, edits = () => JSON.stringify(editsIn(syncable()));
 let lastEdits = edits();
 function saveHere(now = edits()) { lastEdits = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } // housekeeping the app does by itself: it does not make this phone's copy the newest one
 const stampAfter = (last) => { const now = new Date().toISOString(); return last >= now && Date.parse(last) ? new Date(Date.parse(last) + 1 + Math.floor(Math.random() * 1000)).toISOString() : now; }; // later than the copy it was made on, even when this phone's clock is behind; and not the same as what another phone makes of it
@@ -349,7 +349,7 @@ function setupWeeks() {
   S.coreSeen ||= RAW().filter((r) => r.core && !NEW_CORE.includes(r.id)).map((r) => r.id);
   for (const r of RAW()) if (r.core && !S.coreSeen.includes(r.id)) { S.coreSeen.push(r.id); if (S.library && !S.library.includes(r.id)) S.library.push(r.id); }
   for (const wk of Object.values(S.weeks)) wk.snacks ||= {};
-  for (const w of Object.values(S.weeks)) { w.days ||= [true, true, true, true, true, true, true]; w.choices ||= {}; w.pantry ||= {}; w.fresh ||= {}; if (!w.grid) relayout(w, saveHere); }
+  for (const w of Object.values(S.weeks)) { w.days ||= [true, true, true, true, true, true, true]; w.choices ||= {}; w.pantry ||= {}; w.fresh ||= {}; w.useUp ||= {}; if (!w.grid) relayout(w, saveHere); }
   if (!S.settings.onboarded && Object.values(S.weeks).some((w) => Object.keys(w.portions).length)) S.settings.onboarded = true;
   saveHere();
 }
@@ -480,14 +480,20 @@ const opened = { uid: S.owner, at: S.updatedAt || '', ticks: ticksOf(S), sent: [
 // (Ticks are left out: they count from both. The account hands the same fields back in another order; an empty field counts as no field, and a week with nothing in it as no week. Old weeks and use-by dates go by themselves.)
 const tidy = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(tidy) : Object.fromEntries(Object.keys(v).sort().map((k) => [k, tidy(v[k])]).filter(([, x]) => x != null && (typeof x !== 'object' || Object.keys(x).length))));
 const planIn = (st) => { const { weeks, mate, tab, useBy, ...rest } = editsIn(st), from = S.thisMon ? addDays(S.thisMon, -7) : ''; return JSON.stringify(tidy([rest, Object.keys(weeks || {}).sort().filter((m) => m >= from && Object.keys(weeks[m].portions || {}).length).map((m) => { const { ticks, done, ...w } = weeks[m]; return [m, w]; })])); };
-// The same goes for a phone and an account that have never agreed on anything.
-function unsure(theirs) { const had = agreed() || opened; return !!theirs && theirs.updatedAt !== had.at && (!!had.first || (!had.at && !had.sent.includes(theirs.updatedAt))) && planIn({ ...baseState(), ...cleanState(theirs) }) !== planIn(syncable()); }
+// The same goes for a phone and an account that have never agreed on anything, for a copy that a page of v103 (still open somewhere) made from an older version than this phone knows, and when both phones changed the plan before either saw the other's.
+const madeOld = (theirs, had) => theirs.stamp !== theirs.updatedAt && theirs.stamp !== had.at;
+function unsure(theirs) {
+  const had = agreed() || opened; if (!theirs || theirs.updatedAt === had.at || (!had.first && had.sent.includes(theirs.updatedAt))) return false;
+  const both = S.planEdit > had.at && (theirs.stamp !== theirs.updatedAt || (theirs.planEdit > had.at && !had.sent.includes(theirs.planEdit)));
+  return !!(had.first || !had.at || madeOld(theirs, had) || both) && planIn({ ...baseState(), ...cleanState(theirs) }) !== planIn(syncable());
+}
 // The account has been read. If the other phone has been at it since they last agreed, the plan changed last stays, and ticks count from both.
 function settle(theirs, msg) {
   const had = agreed() || opened, news = had.first ? theirs.updatedAt > had.at : theirs.updatedAt !== had.at && !had.sent.includes(theirs.updatedAt);
   if ((S.updatedAt || '') < had.at) return applyRemote(theirs, msg); // this phone could not store the plan it last had
-  if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
-  const ticks = ticksOf(theirs); if (had.first && !news) for (const m in ticks) for (const k in ticks[m]) if (had.ticks[m]?.[k] === false) delete ticks[m][k]; // taken off on this phone before the update, and the account is older
+  const ticks = ticksOf(theirs), known = had.first || madeOld(theirs, had) ? { ...had, ticks: Object.fromEntries(Object.entries(had.ticks).map(([m, t]) => [m, Object.fromEntries(Object.entries(t).filter(([k]) => k in (ticks[m] || {})))])) } : had; // the same plan, but perhaps from before some ticks here: one it does not know stays
+  if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, known);
+  if (had.first && !news) for (const m in ticks) for (const k in ticks[m]) if (had.ticks[m]?.[k] === false) delete ticks[m][k]; // taken off on this phone before the update, and the account is older
   const weeks = news || had.first ? addTicks(S.weeks, ticks, had) : []; for (const m of weeks) shopDone(S.weeks[m], m);
   if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); save(true); agree(theirs.updatedAt, ticksOf(theirs)); if (weeks.length) render();
 }
@@ -523,12 +529,13 @@ async function syncOnSignIn() {
   const since = S.owner === uid && unsure(remote?.data) ? agreed() || opened : null, ours = S.owner === uid && !S.signedOutEdits && !since; S.owner = uid; if (!ours) S.signedOutEdits = 1; // until it is settled below: a restart asks again
   if (remote === false) { save(); return; }
   const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w?.portions || {}).length) || !!st?.customRecipes?.length;
-  let useRemote = (remote?.data?.updatedAt || '') > (S.updatedAt || '');
+  let useRemote = (remote?.data?.updatedAt || '') > (S.updatedAt || ''), pick = null; const met = since?.at && !since.first; // they had agreed before: whichever plan stays, ticks count from both
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
-  if (remote?.data && planned(remote.data) && planned(S) && !ours) {
+  if (remote?.data && !ours && (met || (planned(remote.data) && planned(S)))) {
+    if (inUse()) return syncLater(3000);
     syncLater(3000); // closed without an answer, or another sheet opened over it: it is asked again, and nothing goes up until then
-    const pick = await askChoice('This phone and your account both have a plan. Which do you want?', [
+    pick = await askChoice('This phone and your account both have a plan. Which do you want?', [
       { value: 'account', label: 'The one saved to my account', sub: remote.data.updatedAt ? `Last changed ${fmtDate(remote.data.updatedAt.slice(0, 10))}` : '' },
       { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }], true);
     if (cloud.user?.id !== uid || !pick) return; clearTimeout(syncAgain); syncAt = 0;
@@ -536,7 +543,9 @@ async function syncOnSignIn() {
   } else if (remote?.data && !ours && planned(remote.data) !== planned(S)) useRemote = !planned(S); // only one of them has anything to keep
   if (remote?.data && !ours && !useRemote) S.planEdit = S.updatedAt = stampAfter(remote.data.updatedAt); // the plan that stays is the newest, for the other phone too
   S.signedOutEdits = false;
-  if (ours && remote?.data) settle(remote.data, 'Synced from your account'); else if (useRemote) applyRemote(remote.data, 'Synced from your account', since); // with what was ticked here since this version was opened
+  const logs = remote?.data && !ours && !pick ? [useRemote ? S : remote.data, useRemote ? remote.data : S].flatMap((x) => (Array.isArray(x.weights) ? x.weights : [])).filter((x) => x?.date) : [];
+  if (remote?.data && (ours || (met && !useRemote))) settle(remote.data, 'Synced from your account'); else if (useRemote) applyRemote(remote.data, 'Synced from your account', since); // with what was ticked here since this version was opened
+  { const all = Object.values(Object.fromEntries(logs.map((x) => [x.date, x]))); if (all.length > (S.weights || []).length) S.weights = all.sort((a, b) => (a.date < b.date ? -1 : 1)); } // nobody was asked: weigh-ins from both are kept
   settled(uid, remote);
 }
 function settled(uid, remote) { if (!remote) S.updatedAt ||= stampAfter(); save(); if (remote || !agreed()?.at) agree(remote?.data?.updatedAt, ticksOf(remote?.data)); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
@@ -550,6 +559,7 @@ async function syncOnFocus() {
   lastPull = Date.now(); syncTries = 0; noteActive(); if (!maySend() || !agreed()?.at) return syncOnSignIn(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
   if (inUse()) return syncLater(3000);
+  if (unsure(remote.data)) return syncOnSignIn();
   settle(remote.data, 'Updated from your other device'); pushStateSoon(syncable);
 }
 
@@ -1466,9 +1476,9 @@ function tipCard(key) { if (S.tips && S.tips[key]) return ''; const t = TIPS[key
 function shopDone(w, monday = S.activeWeek) {
   const b = shopTotals(w).chosen; // the same shop and the same number as the Shop page
   const all = b && b.lines.length > 0 && b.lines.every((l) => w.ticks[`${b.shop}:${l.id}`]);
-  S.spendLog ||= {};
-  if (all) { if (!w.done) { w.done = { shop: b.shop, total: b.comparable, weekly: b.weekly, date: iso(new Date()) }; toast(`Shop done: ${P.gbp(b.comparable)} at ${P.SHOP_NAMES[b.shop]}`); } else { w.done.shop = b.shop; w.done.total = b.comparable; w.done.weekly = b.weekly; } S.spendLog[monday] = { ...w.done, budget: S.settings.budget }; } // an extra added after the last tick keeps the log in step with the page
-  else if (w.done) { delete w.done; delete S.spendLog[monday]; }
+  S.spendLog ||= {}; const till = S.spendLog[monday]?.source === 'till'; // typed in from the receipt: that is what was paid
+  if (all) { if (!w.done) { w.done = { shop: b.shop, total: b.comparable, weekly: b.weekly, date: iso(new Date()) }; toast(`Shop done: ${P.gbp(b.comparable)} at ${P.SHOP_NAMES[b.shop]}`); } else { w.done.shop = b.shop; w.done.total = b.comparable; w.done.weekly = b.weekly; } if (!till) S.spendLog[monday] = { ...w.done, budget: S.settings.budget }; } // an extra added after the last tick keeps the log in step with the page
+  else if (w.done) { delete w.done; if (!till) delete S.spendLog[monday]; }
   return all;
 }
 // Plain-text version of the chosen shop's list, for sharing or pasting into an online basket.
