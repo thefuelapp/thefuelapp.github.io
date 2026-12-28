@@ -70,9 +70,13 @@ alter table public.commissions enable row level security;
 -- (no policies on purpose: only the functions below, which run with elevated rights, touch these tables)
 
 -- ===================================================================== helpers
+-- hardening.sql has newer versions of four functions in this file (fuel_is_owner, track, make_mate_code, owner_add_creator). Where it has been
+-- run, "if to_regprocedure(...) is null" below leaves those alone, so this file can be run again by itself.
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.fuel_is_owner() returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from app_owners where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 $$;
+$fn$; end if; end $older$;
 revoke all on function public.fuel_is_owner() from public, anon, authenticated;
 
 -- planned weeks made with a code, by devices other than the code's own
@@ -83,6 +87,7 @@ $$;
 revoke all on function public.fuel_mates_planned(text) from public, anon, authenticated;
 
 -- ===================================================================== step counting (anyone)
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.track(p_anon text, p_step text, p_src text default null, p_code text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare c text := upper(nullif(left(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'), 20), ''));
@@ -94,11 +99,13 @@ begin
     values (p_anon, p_step, nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_-]', '', 'g')), 24), ''), c)
     on conflict (anon, step) do nothing;
 end $$;
+$fn$; end if; end $older$;
 revoke all on function public.track(text, text, text, text) from public;
 grant execute on function public.track(text, text, text, text) to anon, authenticated;
 
 -- ===================================================================== bring 3 mates
 -- A device asks for its own code (one per device; asking again returns the same one). The secret stays on that phone.
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.make_mate_code(p_anon text) returns json language plpgsql security definer set search_path = public as $$
 declare r ref_codes%rowtype; c text; letters text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; i int; tries int := 0;
 begin
@@ -113,6 +120,7 @@ begin
   insert into ref_codes (code, kind, owner_anon, owner_user) values (c, 'mate', p_anon, auth.uid()) returning * into r;
   return json_build_object('ok', true, 'code', r.code, 'secret', r.secret);
 end $$;
+$fn$; end if; end $older$;
 revoke all on function public.make_mate_code(text) from public;
 grant execute on function public.make_mate_code(text) to anon, authenticated;
 
@@ -270,6 +278,7 @@ revoke all on function public.owner_growth(int) from public, anon;
 grant execute on function public.owner_growth(int) to authenticated;
 
 -- Add a creator: their code (in their link), their free lifetime-access code, and the secret for their dashboard link.
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.owner_add_creator(p_name text, p_handle text, p_email text, p_code text, p_commission_pence int default 100, p_note text default null)
 returns json language plpgsql security definer set search_path = public as $$
 declare c text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')); promo text; r ref_codes%rowtype;
@@ -284,6 +293,7 @@ begin
     returning * into r;
   return json_build_object('ok', true, 'code', r.code, 'secret', r.secret, 'promo', promo);
 end $$;
+$fn$; end if; end $older$;
 revoke all on function public.owner_add_creator(text, text, text, text, int, text) from public, anon;
 grant execute on function public.owner_add_creator(text, text, text, text, int, text) to authenticated;
 
