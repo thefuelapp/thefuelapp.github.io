@@ -581,11 +581,14 @@ let syncedFor = null, syncAgain = null, putOff = false;
 if (S.signedOutEdits === true && signedInHere()) S.signedOutEdits = false; // up to v110 every open set this, signed in or not
 firstNote(S);
 const ASIDE = 'fuel:aside'; try { if (!localStorage.getItem(KEY)) localStorage.removeItem(ASIDE); } catch {} // a phone that was cleared
-// A new sign-in starts from an empty plan until the account has loaded. The plan that was here is put aside: dropped once that has happened, back if its owner signs in before then.
+// A new sign-in starts from an empty plan until the account has loaded. The plan that was here is put aside, and is back when its owner signs in here again. Once the new account has loaded it is dropped (settled), unless it has changes its own account has not got: then it waits on this phone, out of sight. More than one can wait: each has the one before it under it.
+function aside() { const out = []; try { for (let st = JSON.parse(localStorage.getItem(ASIDE)); st; st = st.under) out.push(st); } catch {} return out; }
+function keepAside(list) { if (list.length) localStorage.setItem(ASIDE, JSON.stringify(list.reduceRight((under, st) => ({ ...st, under }), undefined))); else localStorage.removeItem(ASIDE); }
 function startEmpty(uid) {
-  if (!S.owner || S.owner === uid) return; let kept = null; try { kept = JSON.parse(localStorage.getItem(ASIDE)); if (!kept) localStorage.setItem(ASIDE, JSON.stringify(S)); } catch { return; }
-  const mate = S.mate, back = kept?.owner === uid; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, baseState(), back ? cleanState(kept) : { mate }, { tab: 'home' }); if (back) localStorage.removeItem(ASIDE);
-  bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); render({ top: true });
+  if (!S.owner || S.owner === uid) return; const list = aside(), back = list.find((st) => st.owner === uid), waits = !!S.settings.onboarded && (!!S.signedOutEdits || agreed(S.owner)?.at !== (S.updatedAt || ''));
+  try { keepAside([{ ...S, waits }, ...list.filter((st) => st.owner !== uid && st.owner !== S.owner)]); } catch { return; }
+  const mate = S.mate; let mine = { mate }; if (back) { const { under, waits: had, ...st } = back; mine = cleanState(st); } for (const k of Object.keys(S)) delete S[k]; Object.assign(S, baseState(), mine, { tab: 'home' });
+  bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); render({ top: true }); if (waits && !back) toast('This account has its own plan. The one that was here waits on this phone for its own account.', 7000);
 }
 const accountCopy = (data) => cleanState(JSON.parse(JSON.stringify(data)));
 const CLASH = 'Both your devices changed the same thing. The newer change stays, so check your plan.', DOUBT = 'Foods, recipes and weigh-ins from both your devices were kept. If something you removed is back, remove it again.';
@@ -659,7 +662,7 @@ async function syncOnSignIn() {
   else if (theirs) applyRemote(theirs, 'Synced from your account', had, planned(theirs) || !S.settings.onboarded); // a new phone: the account's plan and settings, or, when no meals are planned there, this phone's own
   settled(uid, theirs);
 }
-function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; if (!theirs) { agree(undefined, {}); S.updatedAt ||= stampAfter(); } try { localStorage.removeItem(ASIDE); } catch {} saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
+function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; if (!theirs) { agree(undefined, {}); S.updatedAt ||= stampAfter(); } try { keepAside(aside().filter((st) => st.waits && st.owner !== uid)); } catch {} saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
 // Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most twice a minute,
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
@@ -1996,7 +1999,7 @@ function gateScreen() {
   const weeks = Object.values(S.weeks).filter((w) => Object.keys(w.portions || {}).length).length;
   const buy = !canSell() ? '' : cloud.user
     ? `${planCards()}${webCta('go')}<p class="gfoot"><button class="back" data-action="gate-refresh">I've paid, refresh</button><span>·</span><button class="back" data-action="signout">Sign out</button></p>`
-    : `${planCards()}${(S.authMode || 'signup') === 'signup' ? `<div class="gcard"><b>Make an account to keep it</b><small>Then you pay on Stripe. Your plan comes with you.</small>${authFormHtml('signup', true)}</div>`
+    : `${planCards()}${(S.authMode || 'signup') === 'signup' ? `<div class="gcard"><b>Make an account to keep it</b><small>Then you pay on Stripe. ${ownedNote() || 'Your plan comes with you.'}</small>${authFormHtml('signup', true)}</div>`
       : `<div class="gcard"><b>Sign in to keep it</b><small>Already have FU£L or used a code? Sign in and it opens.</small>${authFormHtml('signin', true)}</div>`}`;
   const code = cloud.user && !codesHidden() ? `<form id="code-form" class="gcard codecard"><label for="gate-code"><b>Have a code?</b><small>From a friend, a club, or the founder.</small></label><div class="row"><input id="gate-code" class="big grow" name="code" required maxlength="40" placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go" type="submit">Use it</button></div><div id="code-msg" class="signin-msg" hidden></div></form>` : '';
   el.innerHTML = `<div class="wrap gate-access"><div class="logo wordmark" aria-label="${name}">FU<b>£</b>L</div><h1>Your free week's up.</h1>
@@ -2006,10 +2009,12 @@ function gateScreen() {
   el.hidden = false; return true;
 }
 // Small sheets used from anywhere in the app: the account form, the way to buy, and the free-week explainer.
+// Signed out, with a plan on the phone that belongs to an account: a new one does not get it (startEmpty), so say so before, not after.
+const ownedNote = () => (S.owner && !cloud.user ? 'The plan on this phone belongs to the account that was signed in here before. Sign in to that one to carry on with it. A different account starts with its own plan.' : '');
 function accountSheet(mode = 'signup', why = '') {
   S.authMode = mode;
   if (!why && S.pendingBuy) why = 'Premium is saved to your account, so it works on any phone. You pay on the next screen.';
-  openSheet(`<h3>${mode === 'signup' ? 'Save your plan to an account' : 'Sign in'}</h3><p class="small muted" style="margin:0 0 12px">${why || 'Then it syncs to any phone or laptop, and nothing is lost if this phone is.'}</p>${authFormHtml(mode, false)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:6px">Not now</button>`);
+  openSheet(`<h3>${mode === 'signup' ? 'Save your plan to an account' : 'Sign in'}</h3><p class="small muted" style="margin:0 0 12px">${[why, ownedNote()].filter(Boolean).join(' ') || 'Then it syncs to any phone or laptop, and nothing is lost if this phone is.'}</p>${authFormHtml(mode, false)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:6px">Not now</button>`);
 }
 function buySheet() {
   if (!canSell()) { toast('Premium opens soon. Everything stays free until then.', 3500); return; }
