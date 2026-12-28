@@ -7,11 +7,11 @@ import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from 
 import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, PRODUCTS } from './iap.js';
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
+import { paidUntil } from './cloud.js';
 import * as M from './memory.js';
 import { planScreens, drawCard } from './share-plan.js';
 import { lockIn } from './community.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
-import { paidUntil } from './cloud.js';
 
 const KEY = 'fuel:v1';
 const APP_VERSION = 'v110';
