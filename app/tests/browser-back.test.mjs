@@ -66,6 +66,12 @@ test('a half-typed recipe is still there when "Add a recipe" is opened again', a
   await a.tap('add-recipe'); inner.childNodes = [form]; inner.replaceChildren = (...n) => { shown = n; }; a.app.page['recipe-form'] = form;
   await a.back(); assert.equal(a.up('sheet'), false); assert.equal(a.tab(), 'recipes'); await a.tap('add-recipe'); assert.deepEqual(shown, [form]);
 });
+test('a new ingredient over a half-typed recipe is a step of its own: Back twice keeps the recipe and stays in the app', async () => {
+  const a = await open(); await a.goTab('more'); await a.goTab('recipes'); const page = a.app.page, inner = page['sheet-inner'], form = { name: 'My long recipe' }; page['ing-rows'] = { appendChild() {} }; page['ing-row-t'] = { content: { cloneNode: () => ({}) } }; let html = '', shown = null;
+  Object.defineProperty(inner, 'innerHTML', { get: () => html, set: (v) => { html = v; for (const id of ['recipe-form', 'ing-form']) if (v.includes(`id="${id}"`)) page[id] = form; else delete page[id]; inner.childNodes = [form]; } }); inner.append = () => { page['recipe-form'] = form; }; inner.replaceChildren = (...n) => { shown = n; };
+  await a.tap('add-recipe'); await a.tap('new-ingredient'); assert.match(html, /New ingredient/); await a.back(); assert.equal(a.up('sheet'), true); assert.ok(page['recipe-form'], 'the recipe is back');
+  await a.back(); assert.equal(a.b.left, false, 'Back left the app'); assert.equal(a.up('sheet'), false); await a.tap('add-recipe'); assert.deepEqual(shown, [form]);
+});
 test('the iPhone app adds nothing and listens for nothing', async () => {
   const a = await open({ native: true }); assert.deepEqual(Object.keys(a.heard), []); await a.goTab('shop'); await a.tap('settings'); assert.equal(a.b.entries.length, 2); delete globalThis.Capacitor;
 });
