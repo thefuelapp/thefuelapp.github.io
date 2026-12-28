@@ -2224,7 +2224,8 @@ function backTarget() {
   if (SUB_SCREENS.includes(S.tab)) return { go: screenBack };
   return null;
 }
-function screenBack() { S.tab = S.prevTab && !SUB_SCREENS.includes(S.prevTab) ? S.prevTab : 'more'; pantryBase = null; save(); render({ top: true, anim: 'pop' }); }
+const cameFrom = () => (S.prevTab && !SUB_SCREENS.includes(S.prevTab) ? S.prevTab : 'more');
+function screenBack() { S.tab = cameFrom(); pantryBase = null; save(); render({ top: true, anim: 'pop' }); }
 // Swipe right from anywhere on the screen to go back, not just from the edge. The page follows the finger; let go past a third of the way, or flick, and it goes.
 (() => {
   let g = null;
@@ -2235,14 +2236,43 @@ function screenBack() { S.tab = S.prevTab && !SUB_SCREENS.includes(S.prevTab) ? 
     if (!g.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { g = null; return; } if (dx > 14 && dx > Math.abs(dy) * 1.7) { g.on = true; g.el.style.transition = 'none'; } else return; }
     g.dx = Math.max(0, dx - 14); g.el.style.transform = `translateX(${g.dx}px)`; g.el.style.opacity = String(1 - Math.min(0.4, g.dx / 800)); if (e.cancelable) e.preventDefault();
   }, { passive: false });
-  const end = () => {
+  const end = (e) => {
     if (!g) return; const { el, b, dx, on, at } = g; g = null; if (!on) return;
-    const go = dx > Math.min(120, innerWidth * 0.3) || (dx > 36 && Date.now() - at < 280);
+    const go = (isNative() || e.type === 'touchend') && (dx > Math.min(120, innerWidth * 0.3) || (dx > 36 && Date.now() - at < 280)); // on the web a swipe that is cut short has become the browser's own Back, below
     el.style.transition = 'transform .17s ease-out, opacity .17s ease-out';
     if (go) { el.style.transform = 'translateX(100%)'; el.style.opacity = '0.4'; haptic('tick'); setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; b.go(); }, 160); }
     else { el.style.transform = ''; el.style.opacity = ''; }
   };
   document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+})();
+// The browser's own Back (Android's button and edge swipe, Safari's swipe) does what Back on the screen does, and leaves the app only from its first screen.
+const isUp = (id) => !document.getElementById(id).hidden, firstTab = () => (everPlanned() ? 'home' : 'plan');
+let halfRecipe = null; // a recipe being typed when Back closed its sheet: still there when "Add a recipe" is opened again
+function stepsBack() { // how many times it can be pressed before the app is left
+  let n = isUp('sheet') + isUp('paywall') + isUp('planview'); if (isUp('gate')) return n;
+  if (CM.id) n += CM.step + 1;
+  if (introOpen()) { n += INTRO.step; if (!S.settings.onboarded) return n; }
+  if (S.tab === 'cook' && cookView) n += 1;
+  return n + (SUB_SCREENS.includes(S.tab) ? 1 + (cameFrom() !== firstTab()) : +(S.tab !== firstTab()));
+}
+function stepBack() { // one of them, from the top
+  if (isUp('sheet')) { if (document.getElementById('recipe-form')) halfRecipe = [...document.getElementById('sheet-inner').childNodes]; dismissSheet(); }
+  else if (isUp('paywall')) closePaywall(); else if (isUp('planview')) PLANS.action('pv-close');
+  else if (introOpen()) { if (INTRO.step > (S.settings.onboarded ? 1 : 0)) introStep(INTRO.step - 1); else closeIntro(); }
+  else if (backTarget()) backTarget().go(); else { S.tab = firstTab(); pantryBase = null; planAdd = null; save(); render({ top: true }); }
+}
+// The browser keeps one history entry for each step. They are only added after a tap: Chrome skips entries added without one, and Back would leave the app. Never in the iPhone app.
+(() => {
+  if (isNative()) return; const here = () => history.state?.fuel || 0; let was = here(), tapped = false, going = false, query = location.search, t = null;
+  const settle = () => { if (going) return; const n = stepsBack(); try { if (here() < n && tapped) for (let i = here() + 1; i <= n; i++) history.pushState({ fuel: i }, ''); else if (here() > n) { going = true; history.go(n - here()); } } catch {} was = here(); query = location.search; }; // Safari allows 100 in 30 seconds
+  const soon = () => { clearTimeout(t); t = setTimeout(settle, 120); }; // one sheet often closes as the next one opens
+  addEventListener('click', () => { tapped = true; soon(); }, true); addEventListener('pageshow', () => { was = here(); going = false; query = location.search; });
+  addEventListener('popstate', () => {
+    const steps = going ? 0 : was - here(); was = here(); if (!going) tapped = false; going = false;
+    if (location.search !== query) history.replaceState(history.state, '', location.pathname + query + location.hash); // a shared week that was closed also stays out of the address further back
+    for (let i = 0; i < steps && stepsBack() > here(); i++) stepBack(); soon();
+  });
+  const seen = new MutationObserver(soon); for (const id of ['view', 'sheet', 'paywall', 'planview', 'cookmode', 'gate', 'intro']) seen.observe(document.getElementById(id), { childList: true, attributes: true, attributeFilter: ['hidden'] });
 })();
 // The keyboard: a sheet is lifted to sit on top of it, so the field you are typing in and its button are never underneath.
 if (window.visualViewport) { const kb = () => { const vv = window.visualViewport, h = Math.round(window.innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', h > 80 ? `${h}px` : '0px'); }; window.visualViewport.addEventListener('resize', kb); window.visualViewport.addEventListener('scroll', kb); }
@@ -2616,7 +2646,8 @@ function onAction(e) {
     askText('Paste your backup', 'Paste the backup text here').then((txt) => { if (!txt) return; try { const raw = JSON.parse(txt); if (!raw || typeof raw !== 'object' || !raw.weeks || !raw.settings) throw new Error('not a backup'); const pick = {}; for (const k of ['weeks', 'activeWeek', 'customRecipes', 'customIngredients', 'settings', 'inbox']) if (k in raw) pick[k] = raw[k]; Object.assign(S, cleanState(pick)); if (typeof S.activeWeek !== 'string') S.activeWeek = null; bustCaches(); setupWeeks(); planAdd = null; save(); render(); toast('Backup restored'); } catch { toast('That did not look like a backup.'); } });
   } else if (a === 'reset') { ask('Wipe plans, pantry and your own recipes on this phone?', 'Wipe', true).then((ok) => { if (ok) { localStorage.removeItem(KEY); location.reload(); } }); }
 }
-function addIngRow() { const t = document.getElementById('ing-row-t'); document.getElementById('ing-rows').appendChild(t.content.cloneNode(true)); }
+function addIngRow() { if (halfRecipe) { document.getElementById('sheet-inner').replaceChildren(...halfRecipe); halfRecipe = null; return; } // the form was just opened again: what was typed in it comes back, rows and all
+  const t = document.getElementById('ing-row-t'); document.getElementById('ing-rows').appendChild(t.content.cloneNode(true)); }
 // Ticking/unticking an ingredient in the "change the ingredients" sheet.
 function onTweakChange(e) {
   const td = e.target.closest('[data-tweak-drop]'); if (!td) return false;
