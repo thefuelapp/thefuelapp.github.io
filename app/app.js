@@ -1680,7 +1680,7 @@ function checkinFinish() {
 // First-time tip cards, one per tab. Dismissed with "Got it" (S.tips[key]); "Show the tips again" in Settings clears them.
 const TIPS = {
   cook: { title: 'How Cook works', items: ['<b>Batch cook</b> lists everything for your cook day with amounts already scaled for your week.', '<b>Box it up</b> tells you what goes in the fridge, what goes in the freezer, and how to reheat it.', 'Tap a meal on the Plan grid and tick <b>make fresh</b> if you\'d rather cook it on the day.'] },
-  shop: { title: 'How Shop works', items: ['The big number is <b>what you pay at the till</b>. Tap another shop to see its price.', 'Tick things off as you go round. A finished shop is saved under <b>Settings → Money</b>.', 'Over budget? <b>Where can I save?</b> can make cheaper switches for you.'] },
+  shop: { title: 'How Shop works', items: ['The big number is <b>the week\'s food</b>. Cupboard basics are on the line under it. Tap another shop to see its price.', 'Tick things off as you go round. A finished shop is saved under <b>Settings → Money</b>.', 'Over budget? <b>Where can I save?</b> can make cheaper switches for you.'] },
   pantry: { title: 'How Pantry works', items: [`The top list is only what this week's meals need. The rest of your cupboard is folded away underneath.`, 'Only got some? Type how much. Something needs eating? Tap <b>Use up</b>, or add a use-by date.'] },
 };
 function tipCard(key) { if (S.tips && S.tips[key]) return ''; const t = TIPS[key]; return `<div class="card tipcard"><h3>${t.title}</h3><ol class="tips">${t.items.map((i) => `<li>${i}</li>`).join('')}</ol><button class="btn small" data-action="tip-done" data-tip="${key}">Got it</button></div>`; }
