@@ -57,7 +57,7 @@ may ever be committed: see "Secrets" below.
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 77 app tests; `npm test` from the root runs these and the front page's
+cd app && node --test tests/*.mjs        # 77 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
