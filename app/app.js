@@ -1029,7 +1029,7 @@ function cmRender() {
   const low = stp.t.toLowerCase();
   const need = stp.box ? [] : P.scaleIngredients(r, n, ING()).filter((x) => { const kw = keywordFor({ name: x.name }); return kw && low.includes(kw); });
   const time = stp.box ? null : cmTime(stp.t); const run = CM.timer;
-  const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${esc(run.what)} · tap to stop`}</small></button>`
+  const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${run.id !== r.id ? `${esc(shortName(recById(run.id) || r))}, ` : ''}${esc(run.what)} · tap to stop`}</small></button>`
     : time ? `<button class="cm-timer" data-action="cm-timer" data-mins="${time.mins}">${ic('clock', 18)}Start a ${time.label} timer</button>` : '';
   el.innerHTML = `<div class="cm-photo">${photoImg(r)}<span class="cm-fade"></span></div>
     <div class="cm-top"><button data-action="cm-close" aria-label="Close cook mode">${ic('left', 18)}<span>${esc(r.name)}</span></button><em>${n} portion${n > 1 ? 's' : ''}</em></div>
@@ -1043,14 +1043,15 @@ function cmRender() {
   el.hidden = false;
 }
 async function cmOpen(id) { CM.id = id; CM.step = 0; cmRender(); try { CM.lock = await navigator.wakeLock?.request('screen'); } catch {} }
-function cmClose() { const el = document.getElementById('cookmode'); if (el) { el.hidden = true; el.innerHTML = ''; } cmTimerStop(); CM.id = null; try { CM.lock?.release(); } catch {} CM.lock = null; }
+function cmClose() { const el = document.getElementById('cookmode'); if (el) { el.hidden = true; el.innerHTML = ''; } CM.id = null; try { CM.lock?.release(); } catch {} CM.lock = null;
+  if (CM.timer?.done) cmTimerStop(); else if (CM.timer) toast(`Timer still running: ${cmClock(CM.timer.end - Date.now())} to go`, 4000); } // food is on the hob: only the timer button stops it
 function cmTimerStop() { clearInterval(CM.tick); CM.tick = null; if (CM.timer) setTimerNote(0); CM.timer = null; }
 function cmTimerStart(mins) {
-  cmTimerStop(); const r = recById(CM.id); CM.timer = { end: Date.now() + mins * 60000, what: `Step ${CM.step + 1}`, done: false };
+  cmTimerStop(); const r = recById(CM.id); CM.timer = { end: Date.now() + mins * 60000, id: CM.id, what: `Step ${CM.step + 1}`, done: false };
   setTimerNote(CM.timer.end, r ? r.name : ''); // the iPhone app: it still goes off with the phone locked
   CM.tick = setInterval(() => {
     const t = CM.timer; if (!t) return; const leftMs = t.end - Date.now(); const c = document.getElementById('cm-clock');
-    if (leftMs <= 0 && !t.done) { t.done = true; clearInterval(CM.tick); CM.tick = null; haptic('warn'); navigator.vibrate?.([300, 150, 300, 150, 300]); cmBeep(); if (CM.id) cmRender(); else toast(`${r ? r.name : 'Timer'}: time is up`, 5000); return; }
+    if (leftMs <= 0 && !t.done) { t.done = true; clearInterval(CM.tick); CM.tick = null; haptic('warn'); navigator.vibrate?.([300, 150, 300, 150, 300]); cmBeep(); if (CM.id) cmRender(); else { CM.timer = null; toast(`${r ? r.name : 'Timer'}: time is up`, 5000); } return; }
     if (c) c.textContent = cmClock(leftMs);
   }, 500);
   cmRender();
