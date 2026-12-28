@@ -189,6 +189,10 @@ begin
   elsif p_week_spend is null or p_budget is null or p_week_spend not between 0 and 2000 or p_budget not between 1 and 2000 then
     return json_build_object('ok', false, 'code', 'budget', 'error', 'There is no shop logged for that week yet.');
   end if;
+  perform 1 from community_profiles where user_id = uid for update;   -- one at a time, so a post sent twice at once is seen here too
+  select id into new_id from community_posts where user_id = uid and not hidden and created_at > now() - interval '10 minutes' and kind = p_kind and body is not distinct from txt
+     and case p_kind when 'plan' then plan_id = p_plan_id when 'streak' then streak_weeks = p_streak_weeks else week_spend = round(p_week_spend, 2) and budget = round(p_budget, 2) end limit 1;
+  if new_id is not null then return json_build_object('ok', true, 'id', new_id); end if;   -- the answer to the first try got lost on a weak signal: it is up already
   update community_profiles set posts_count = case when posts_day = fuel_today() then posts_count + 1 else 1 end, posts_day = fuel_today()
    where user_id = uid and (posts_day is distinct from fuel_today() or posts_count < 5) returning posts_count into n;   -- the row lock makes two taps at once count as two
   if n is null then return json_build_object('ok', false, 'code', 'limit', 'error', 'Five posts a day is the limit. Try again tomorrow.'); end if;
