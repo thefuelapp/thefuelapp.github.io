@@ -396,7 +396,9 @@ function setupWeeks() {
 }
 function lockedCells(w) { const l = {}; (w.grid || []).forEach((d, i) => { for (const s of P.SLOTS) if (P.isOut(d[s]) || P.isTub(d[s])) l[`${i}-${s}`] = d[s]; }); return l; }
 // Days that have gone keep their meals. shuffle = a new order was asked for, so the meals to come may move.
-function relayout(w = W(), shuffle = false) { P.layWeek(w, REC(), w.grid ? todayIdx(Object.keys(S.weeks).find((k) => S.weeks[k] === w)) : 0, shuffle); save(); }
+const layOut = (w, shuffle) => P.layWeek(w, REC(), w.grid ? todayIdx(Object.keys(S.weeks).find((k) => S.weeks[k] === w)) : 0, shuffle);
+function relayout(w = W()) { layOut(w); save(); }
+function rearrange(w) { layOut(w, true); save(); } // the days to come in a new order
 function portionsFromGrid(w = W()) {
   const counts = {};
   for (const d of w.grid) for (const s of P.SLOTS) if (P.isRecipeCell(d[s])) counts[d[s]] = (counts[d[s]] || 0) + 1;
@@ -1184,7 +1186,7 @@ function autoPlan(seed = 1, opts = {}) {
     hideHint();
     if (!r) { toast('Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', 3500); return; }
     for (const id of Object.keys(r.portions)) if (S.library && !S.library.includes(id)) S.library.push(id);
-    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; relayout(w, true); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
+    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; rearrange(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
     const changed = [...(opts.changed || [])]; const nm = (id) => shortName(recById(id)).toLowerCase();
     const kept = Object.keys(r.portions).filter((id) => learn.liked.has(id)); if (kept.length) changed.push(`Kept ${kept.map(nm).join(', ')}: eaten every time.`);
     const dropped = [...learn.dropped].filter((id) => inLibrary(id) && recById(id)); if (dropped.length) changed.push(`Left out ${dropped.map(nm).join(', ')}: skipped twice. Still in your list if you want it back.`);
@@ -2361,9 +2363,9 @@ function onAction(e) {
     if (!w.portions[id]) delete w.portions[id];
     relayout(); refreshPlan(rowSel(id));
   } else if (a === 'week') { S.activeWeek = el.dataset.week; planAdd = null; save(); render(); }
-  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); relayout(w, true); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
+  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); rearrange(w); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
   else if (a === 'quick-pick') { const r = recById(id); const room = P.roomFor(r, P.freeSlots(w.grid, liveDays(w))); if (r && w.portions[r.id]) { toast('Already in the week. Change the count in the list below.'); return; } if (r && room > 0) { if (S.library && !S.library.includes(r.id)) S.library.push(r.id); w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); holdPlace(el.closest('#useup-card') ? '#useup-card' : '#pick-head', () => render()); } else toast('No room left in the week for that'); }
-  else if (a === 'relayout') { relayout(w, true); refreshPlan(); }
+  else if (a === 'relayout') { rearrange(w); refreshPlan(); }
   else if (a === 'dayx') { closeSheet(); P.toggleDay(w, +el.dataset.day, S.tubs, (x) => { const r = recById(x); return !!r && !isAvoided(r); }); save(); refreshPlan(); }
   else if (a === 'day-sheet') { const i = +el.dataset.day; const d = new Date(S.activeWeek + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i); openSheet(`<h3>${DAY_FULL[i]} ${fmtDate(d.toISOString().slice(0, 10))}</h3><p class="small muted">${w.days[i] ? 'Skipping a day takes its meals out of the week, the shop and the cook.' : 'This day is skipped.'}</p><button class="btn block ${w.days[i] ? 'ghost' : ''}" data-action="dayx" data-day="${i}" style="margin-top:8px">${w.days[i] ? 'Skip this day' : 'Put this day back'}</button><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Cancel</button>`); }
   else if (a === 'cookday-sheet') { openSheet(`<h3>Which day do you cook?</h3><p class="small muted" style="margin:0 0 12px">One batch cook, then it is boxed up for the week. A Sunday cook is the Sunday before the week.</p>${cookDayChips(w)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:14px">Done</button>`); }
