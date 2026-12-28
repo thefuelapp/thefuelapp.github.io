@@ -2618,7 +2618,7 @@ function onAction(e) {
     const cooked = cookDate(w, S.activeWeek) <= iso(new Date()); // the batch cook for this week has been and gone
     if (P.isOut(val) && P.isRecipeCell(cur) && recById(cur)?.cookMinutes > 0 && cooked) {
       closeSheet();
-      ask(`Have you already cooked that ${shortName(recById(cur)).toLowerCase()}? Yes puts the spare portion in your freezer for another week.`, 'Yes, it\'s cooked').then((cooked) => { if (cooked) { S.tubs[cur] = (S.tubs[cur] || 0) + 1; w.grid[day][slot] = 'out'; delete w.fresh[key]; portionsFromGrid(); refreshPlan(); } else apply(); });
+      askChoice(`Have you already cooked that ${shortName(recById(cur)).toLowerCase()}?`, [{ value: 'yes', label: 'Yes, it\'s cooked', sub: 'The spare portion goes in your freezer for another week' }, { value: 'no', label: 'No, just skip it', sub: 'Nothing is bought for it', ghost: true }]).then((pick) => { if (!pick) return; if (pick === 'yes') { S.tubs[cur] = (S.tubs[cur] || 0) + 1; w.grid[day][slot] = 'out'; delete w.fresh[key]; portionsFromGrid(); refreshPlan(); } else apply(); });
       return;
     }
     apply();
