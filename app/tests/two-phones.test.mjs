@@ -146,6 +146,28 @@ test('a new phone, set up and planned, does not wipe what the account has kept w
   const n = phone(sv, plan({ owner: undefined, updatedAt: at(-1), customRecipes: [recipe('new_one')], settings: { ...plan().settings, allergens: ['milk'], avoid: ['fish'], budget: 25 } }), { signedIn: false }); await n.open(); n.budget(26); n.signIn(); await wait(5000); assert.ok(!n.asks());
   for (const st of [n.S, sv.row.data]) { assert.deepEqual(st.customRecipes.map((r) => r.id).sort(), ['grans_stew', 'new_one']); assert.equal(st.customIngredients[0].id, 'own_oats'); assert.equal(st.checkins['2026-12-21'].spent, 31); assert.equal(st.weights[0].kg, 84); assert.deepEqual([...st.settings.allergens].sort(), ['milk', 'nuts']); assert.deepEqual([...st.settings.avoid].sort(), ['fish', 'pork']); assert.equal(st.settings.budget, 26); assert.deepEqual(st.weeks[WEEK].portions, { chilli: 4 }); }
 });
+// Food safety: the account's planned week was taken and with it the account's lists, so what had just been ticked or typed on this phone was gone, and nobody was told.
+const eats = (st) => [...(st.settings.avoid || []), ...(st.settings.avoidText || []), ...(st.settings.allergens || [])].sort().join(), avoids = (o) => ({ ...plan().settings, ...o });
+test('foods to leave out that were just entered on a new phone stay when it takes the account’s planned week', async () => {
+  for (const [o, want] of [[{ avoid: ['eggs'] }, 'eggs,pork'], [{ avoidText: ['tuna'] }, 'pork,tuna'], [{ allergens: ['fish'] }, 'fish,pork']]) {
+    const sv = server(plan({ settings: avoids({ avoid: ['pork'], budget: 35 }) })), n = phone(sv, plan({ owner: undefined, weeks: {}, settings: avoids(o) }), { signedIn: false });
+    await n.open(); n.budget(21); n.signIn(); await wait(5000); assert.ok(!n.asks()); assert.equal(n.S.settings.budget, 35, 'the account’s plan is on the phone');
+    for (const st of [n.S, n.stored(), sv.row.data]) assert.equal(eats(st), want);
+  }
+});
+test('two plans and one to pick: foods to leave out stay from both, whichever is picked', async () => {
+  for (const pick of ['account', 'phone']) {
+    const sv = server(plan({ settings: avoids({ allergens: ['nuts'], budget: 35 }) })), n = phone(sv, plan({ owner: undefined, settings: avoids({ avoidText: ['tuna'] }) }), { signedIn: false });
+    await n.open(); n.budget(21); n.signIn(); await wait(500); assert.ok(n.asks()); await n.pick(pick); await wait(5000); assert.equal(n.S.settings.budget, pick === 'phone' ? 21 : 35);
+    for (const st of [n.S, n.stored(), sv.row.data]) assert.equal(eats(st), 'nuts,tuna', pick);
+  }
+});
+test('two phones: a food entered on each at the same time stays on both, and one taken off again stays off', async () => {
+  const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); b.off = true;
+  b.S.settings.avoid = ['eggs']; b.app.save(); await wait(60000); a.S.settings.allergens = ['fish']; a.app.save(); await wait(5000); b.off = false; await b.back(); await wait(5000); await a.back(); await wait(5000);
+  for (const st of [a.S, b.S, sv.row.data]) assert.equal(eats(st), 'eggs,fish');
+  await wait(60000); a.S.settings.avoid = []; a.app.save(); await wait(5000); await b.back(); await wait(5000); await a.back(); await wait(5000); for (const st of [a.S, b.S, sv.row.data]) assert.equal(eats(st), 'fish', 'a food that was taken off came back');
+});
 test('a phone with no room left to save does not put its old copy back', async () => {
   const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); a.budget(40); await wait(5000); b.full = true; await b.back(); assert.equal(b.S.settings.budget, 40); b.full = false; await b.open(); assert.equal(sv.row.data.settings.budget, 40); assert.equal(b.S.settings.budget, 40);
 });

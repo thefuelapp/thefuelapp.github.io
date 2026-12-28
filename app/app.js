@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, bringOver, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, bringOver, bothAvoid, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -534,17 +534,21 @@ firstNote(S);
 function settle(theirs, msg) {
   const had = agreed() || { at: S.updatedAt || '', ticks: ticksOf(S), first: true }, news = had.first ? theirs.updatedAt > had.at : theirs.updatedAt !== had.at && !had.sent.includes(theirs.updatedAt);
   if ((S.updatedAt || '') < (had.at || '')) return applyRemote(theirs, msg); // this phone could not store what it had last (no room left)
-  if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
+  const both = had.first || (news && S.planEdit > had.at && (theirs.planEdit || theirs.updatedAt) > had.at); // the plan was changed on both since then
+  if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had, both);
+  if (both) avoidToo(theirs);
   const any = news && addTicks(S.weeks, ticksOf(theirs), had); agree(theirs.updatedAt, ticksOf(theirs)); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); if (any) shopsDone(any); save(true); if (any) render(); // what the ticks finish is saved with them
 }
 // Ticks that came together can finish the shop of a week that is not on screen. shopDone works on the week on screen, so each is put there for a moment. Last week's is left as it was.
 function shopsDone(weeks) { const on = S.activeWeek; for (const k of weeks) if (k >= S.thisMon) { S.activeWeek = k; shopDone(W()); } S.activeWeek = on; }
+// What the other copy leaves out (foods ticked or typed, allergens) is left out here too.
+function avoidToo(other) { const both = bothAvoid(S, other); if (both !== S) S.settings = cleanState({ settings: both.settings }).settings; }
 // Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code, the tips and news already read) stays.
-function applyRemote(data, msg, had) {
-  const rd = cleanState(JSON.parse(JSON.stringify(data))), here = ticksOf(S); agree(data.updatedAt, ticksOf(data)); // a copy: this phone's own ticks go onto it below, and must not count as the account's
+function applyRemote(data, msg, had, avoids) { // avoids: the foods this phone leaves out stay too
+  const rd = cleanState(JSON.parse(JSON.stringify(data))), here = ticksOf(S), mine = { settings: S.settings }; agree(data.updatedAt, ticksOf(data)); // a copy: this phone's own ticks go onto it below, and must not count as the account's
   const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, pwSeen: S.pwSeen || rd.pwSeen, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
-  Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); const any = had && addTicks(S.weeks, here, had); if (any) shopsDone(any); save(true); render(); if (msg) toast(msg);
+  Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); const any = had && addTicks(S.weeks, here, had); if (any) shopsDone(any); if (avoids) avoidToo(mine); save(true); render(); if (msg) toast(msg);
   if (S.settings.onboarded && introOpen()) closeIntro();
 }
 function syncLater(ms = Math.min(30000, 1000 * 2 ** syncTries++)) { clearTimeout(syncAgain); syncAgain = setTimeout(() => (putOff ? 0 : !document.getElementById('sheet').hidden || CM.id ? syncLater(3000) : syncOnSignIn()), ms); } // not while a sheet or the cooking steps are open
@@ -571,8 +575,8 @@ async function syncOnSignIn() {
       { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }], true);
     if (cloud.user?.id !== uid) return;
     if (!pick) { putOff = true; toast('Nothing changed. FU£L asks again next time, and saves nothing to your account until you pick one.', 5000); return; }
-    if (pick === 'phone') S.planEdit = S.updatedAt = stampAfter(theirs.updatedAt); else applyRemote(theirs, 'Synced from your account'); // the plan chosen here is the newest, for the other phone too
-  } else if (theirs) applyRemote(planned(theirs) || !S.settings.onboarded ? theirs : bringOver(theirs, S), 'Synced from your account');
+    if (pick === 'phone') { avoidToo(theirs); S.planEdit = S.updatedAt = stampAfter(theirs.updatedAt); render(); } else applyRemote(theirs, 'Synced from your account', null, true); // the plan chosen here is the newest, for the other phone too
+  } else if (theirs) applyRemote(planned(theirs) || !S.settings.onboarded ? theirs : bringOver(theirs, S), 'Synced from your account', null, true);
   settled(uid, theirs);
 }
 function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; syncTries = 0; agree(theirs?.updatedAt, ticksOf(theirs)); if (!theirs) S.updatedAt ||= stampAfter(); saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got

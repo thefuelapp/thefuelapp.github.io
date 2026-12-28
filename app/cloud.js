@@ -106,11 +106,16 @@ export function addTicks(onto, from, had) { const any = new Set(); for (const [m
 // Signing in on a phone that has been set up, to an account with no meals planned: there is no choice to make, so both are kept. The phone's answers stay, and
 // everything only the account has comes with them: own recipes and foods, spending, check-ins, weigh-ins. Foods to leave out count from both.
 export function bringOver(theirs, mine) {
-  const id = (x) => x?.id ?? x?.date ?? x?.url ?? x, both = (t, m) => [...(m || []), ...(t || []).filter((x) => !(m || []).some((y) => id(y) === id(x)))], out = { ...theirs, ...mine }, st = theirs.settings || {}, my = mine.settings || {};
+  const id = (x) => x?.id ?? x?.date ?? x?.url ?? x, both = (t, m) => [...(m || []), ...(t || []).filter((x) => !(m || []).some((y) => id(y) === id(x)))], out = { ...theirs, ...mine };
   for (const [k, v] of Object.entries(theirs)) if (Array.isArray(v)) out[k] = both(v, mine[k]); else if (v && typeof v === 'object' && k !== 'weeks') out[k] = { ...v, ...mine[k] };
   out.weeks = { ...mine.weeks }; for (const [k, w] of Object.entries(theirs.weeks || {})) if (!Object.keys(mine.weeks?.[k]?.portions || {}).length) out.weeks[k] = w;
-  for (const k of ['avoid', 'avoidText', 'allergens']) if (st[k] || my[k]) out.settings[k] = both(st[k], my[k]);
-  out.updatedAt = out.planEdit = stampAfter(theirs.updatedAt); return out;
+  out.updatedAt = out.planEdit = stampAfter(theirs.updatedAt); return bothAvoid(out, theirs);
+}
+// What somebody does not eat (ticked, typed, allergens) counts from both copies, whichever plan stays: a food must never come back because the other copy was taken.
+// The same copy comes back when there is nothing to add, so that it does not look like an edit.
+export function bothAvoid(st, other) {
+  const list = (x, k) => (Array.isArray(x?.settings?.[k]) ? x.settings[k] : []), add = ['avoid', 'avoidText', 'allergens'].map((k) => [k, list(other, k).filter((x) => !list(st, k).includes(x))]).filter(([, more]) => more.length);
+  return add.length ? { ...st, settings: { ...st.settings, ...Object.fromEntries(add.map(([k, more]) => [k, [...list(st, k), ...more]])) } } : st;
 }
 let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
 export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
