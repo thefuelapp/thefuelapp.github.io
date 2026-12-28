@@ -123,16 +123,16 @@ export function planScreens(x) {
 
   function preview(p) {
     const ids = Object.entries(gridCounts(p.grid.map((d) => Object.fromEntries(SLOTS.map((s) => [s, idIn(d[s])]))))).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-    const shots = ids.map(rec).filter(Boolean).slice(0, 5), gone = ids.filter((id) => !rec(id)).length, warn = x.warn(ids.map(rec).filter(Boolean)), who = p.name ? esc(p.name) : '';
+    const shots = ids.map(rec).filter(Boolean).slice(0, 5), gone = ids.filter((id) => !rec(id)).length, warn = x.warn([...new Set([...ids, ...Object.keys(p.snacks)])].map(rec).filter(Boolean)), who = p.name ? esc(p.name) : '';
     const tile = (v, off) => { const id = idIn(v), r = id && rec(id);
       if (off || !v) return '<span class="pvcell none"></span>'; if (isOut(v)) return '<span class="pvcell none"><small>Eating out</small></span>'; if (!r) return '<span class="pvcell none"><small>No longer in FU£L</small></span>';
       return `<span class="pvcell">${x.photo(r)}<span class="mt-scrim"></span><b>${esc(x.short(r))}</b></span>`; };
     const snacks = Object.entries(p.snacks).map(([id, n]) => [rec(id), n]).filter(([r]) => r);
     return `${bar}<div class="pvhero n${shots.length}">${shots.map((r) => x.photo(r)).join('')}</div>
       <span class="lbl pvby">${who ? `${who} shared a week` : 'A shared week'}</span><h1>${p.title ? esc(p.title) : 'A week in FU£L'}</h1>
+      ${warn ? `<p class="labelnote">${esc(warn)}</p>` : ''}
       <div class="pvstats"><div class="onp"><small>Food for the week${p.shop ? ` at ${esc(SHOP_NAMES[p.shop])}` : ''}</small><b>${p.cost ? gbp(p.cost) : '—'}</b></div><div><b>${p.protein}g</b><small>protein a day</small></div><div><b>${p.kcal.toLocaleString('en-GB')}</b><small>kcal a day</small></div><div><b>${p.meals}</b><small>meal${p.meals === 1 ? '' : 's'}</small></div></div>
       <p class="pvnote">${p.date ? `Prices as planned on ${fmt(p.date)}. ` : ''}When you import it, portions are sized to your own targets and priced for you.</p>
-      ${warn ? `<p class="labelnote">${esc(warn)}</p>` : ''}
       <div class="pvgrid"><span></span>${['Breakfast', 'Lunch', 'Dinner'].map((s) => `<span class="pvh">${s}</span>`).join('')}${p.grid.map((d, i) => `<span class="pvday">${DAYS[i]}</span>${SLOTS.map((s) => tile(d[s], !p.days[i])).join('')}`).join('')}</div>
       ${snacks.length ? `<p class="pvnote"><b>Snacks</b> ${snacks.map(([r, n]) => `${esc(x.short(r))} ×${n}`).join(', ')}</p>` : ''}${gone ? `<p class="pvnote">${gone} meal${gone === 1 ? ' is' : 's are'} no longer in FU£L, so ${gone === 1 ? 'its slots' : 'their slots'} will be empty.</p>` : ''}
       <button class="btn ghost block" data-action="pv-close">Plan my own week</button><div class="pvdock"><button class="btn block" data-action="pv-import">Import into my Fuel</button></div>`;

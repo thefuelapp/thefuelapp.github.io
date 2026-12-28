@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { planIdFrom, planLink, planPayload, readPlan, importPlan } from '../share-plan.js';
+import { planIdFrom, planLink, planPayload, readPlan, importPlan, planScreens } from '../share-plan.js';
 const d = (breakfast = null, lunch = null, dinner = null) => ({ breakfast, lunch, dinner });
 const week = () => ({ grid: [d('skyr_bowl', 'chilli', 'c_stew'), d('skyr_bowl', 'tub:chilli', 'out'), d(), d(null, 'chilli'), d(), d(), d(null, null, 'curry')], days: [true, true, true, true, true, true, true], cookDay: 6, snacks: { nuts: 7 },
   portions: { skyr_bowl: 2 }, pantry: { rice: true, SECRET_PANTRY: 500 }, extras: [{ id: 'SECRET_EXTRA', qty: 1 }], done: { total: 41.23 }, ticks: { 'aldi:SECRET_TICK': true }, shop: 'aldi' });
@@ -44,6 +44,13 @@ test('a hostile payload is cut down to safe parts', () => {
   const p = readPlan(served(bad, { week_cost: '<b>', title: { a: 1 }, created_at: '<b>' })); assert.equal(p.cost, 0); assert.equal(p.title, ''); assert.equal(p.date, ''); assert.equal(p.shop, ''); assert.equal(p.cookDay, 6); assert.deepEqual(p.snacks, { nuts: 28 });
   assert.equal(p.grid[0].breakfast, null); assert.equal(p.grid[0].lunch, null); assert.equal(p.grid[1].dinner, null); assert.equal(p.recipes.length, 1); const [r] = p.recipes; assert.equal('photo' in r, false); assert.equal(r.reheat, 'microwave'); assert.equal(r.cookMinutes, 0); assert.deepEqual(r.slots, ['lunch']); assert.deepEqual(r.ingredients, [{ id: 'rice', qty: 20000 }]);
   const m = importPlan(p, { known }); assert.equal(m.grid[1].breakfast, null, '__proto__ is not a recipe'); assert.equal(Object.getPrototypeOf(m.portions), Object.prototype); assert.equal(m.recipes[0].source, 'a shared week');
+});
+test('the page a link opens warns about the snacks too, each recipe once', async (t) => {
+  const page = {}, seen = [], had = [globalThis.document, globalThis.fetch]; t.after(() => { [globalThis.document, globalThis.fetch] = had; });
+  const w = week(); w.grid[2].lunch = 'nuts'; globalThis.document = { getElementById: () => page }; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build(w))) }); // no request leaves the machine
+  const screens = planScreens({ S: {}, esc: String, ic: () => '', photo: () => '', short: (r) => r.name, recipe: (id) => ({ id, name: id }), warn: (list) => { seen.push(...list.map((r) => r.id)); return list.some((r) => r.id === 'nuts') ? 'On your allergen list: nuts' : ''; } });
+  await screens.openPlan('Ab3dEf7h'); assert.deepEqual([...seen].sort(), ['c_stew', 'chilli', 'curry', 'nuts', 'skyr_bowl']); assert.match(page.innerHTML, /<h1>[^<]*<\/h1>\s*<p class="labelnote">On your allergen list: nuts/, 'straight under the title: further down, the Import button covers it on a small phone');
+  seen.length = 0; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build())) }); await screens.openPlan('Ab3dEf7h'); assert.ok(seen.includes('nuts'), 'nuts is only a snack here'); assert.match(page.innerHTML, /labelnote">On your allergen list: nuts/);
 });
 test('answers that are not a plan', () => { for (const raw of [null, {}, { ok: false }, served(null), served({ grid: [] }), served({ grid: Array(7).fill(d()) }), served(build(), { id: '<b>' })]) assert.equal(readPlan(raw), null); });
 test('the front page sends a plan link into the app, with its codes, and leaves every other visit alone', () => {
