@@ -2676,7 +2676,7 @@ function onAction(e) {
   else if (a === 'tweak-swap') { const from = el.dataset.from, to = el.dataset.to; setTweak(id, (t) => { if (!t.drop.includes(from)) t.drop.push(from); t.add = t.add.filter((x) => x.for !== from); if (to) t.add.push({ id: to, qty: +el.dataset.qty, for: from }); }); openSheet(tweakSheet(id)); }
   else if (a === 'tweak-add') { const iid = document.getElementById('tweak-add-id').value, q = +document.getElementById('tweak-add-qty').value; if (!(q > 0)) { toast('Type how much per portion'); return; } setTweak(id, (t) => t.add.push({ id: iid, qty: q })); openSheet(tweakSheet(id)); }
   else if (a === 'add-portion') { w.portions[id] = (w.portions[id] || 0) + 1; relayout(); closeSheet(); S.tab = 'plan'; planAdd = null; render({ top: true }); }
-  else if (a === 'delete-recipe') { ask('Delete this recipe?', 'Delete', true).then((ok) => { if (ok) { S.customRecipes = S.customRecipes.filter((r) => r.id !== id); bustCaches(); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; relayout(wk); } closeSheet(); render(); } }); }
+  else if (a === 'delete-recipe') { ask('Delete this recipe?', 'Delete', true).then((ok) => { if (ok) { S.customRecipes = S.customRecipes.filter((r) => r.id !== id); delete S.tweaks?.[id]; delete S.freshDefault[id]; bustCaches(); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; relayout(wk); } closeSheet(); render(); } }); }
   else if (a === 'add-recipe') { openSheet(recipeForm()); addIngRow(); }
   else if (a === 'add-link') openSheet(linkForm());
   else if (a === 'inbox-rm') { S.inbox.splice(+el.dataset.i, 1); save(); render(); }
@@ -2831,6 +2831,7 @@ function onSubmit(e) {
     if (!ings.length) { toast('Add at least one ingredient.'); return; }
     const method = String(fd.get('method') || '').slice(0, 8000).split('\n').map((s) => s.trim().slice(0, 1500)).filter(Boolean).slice(0, 60);
     const r = { id, name, slots, cold: !!fd.get('cold'), reheat: fd.get('reheat'), fridgeDays: +fd.get('fridgeDays') || 0, freezer: !!fd.get('freezer'), cookMinutes: +fd.get('cookMinutes') || 0, equipment: [], source: String(fd.get('source') || '').trim().slice(0, 80) || 'yours', ingredients: ings, method, notes: '' };
+    delete S.tweaks?.[id]; // it starts as typed, not with the edits of an older recipe of the same name
     S.customRecipes = S.customRecipes.filter((x) => x.id !== id).concat([r]); if (S.library && !S.library.includes(id)) S.library.push(id); bustCaches(); save(); closeSheet(); render(); toast('Saved to your recipes');
   }
 }
