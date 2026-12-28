@@ -2264,6 +2264,11 @@ function pickUp(cell) {
   navigator.vibrate?.(15);
   showHint('Now tap the slot it should move to. They swap places. Tap it again to cancel.');
 }
+// Two slots swap what they hold, and "make this one fresh" goes with its meal.
+function swapCells(w, a, b) {
+  const tmp = w.grid[a.d][a.s]; w.grid[a.d][a.s] = w.grid[b.d][b.s]; w.grid[b.d][b.s] = tmp;
+  const f = w.fresh ||= {}, ka = `${a.d}-${a.s}`, kb = `${b.d}-${b.s}`, wasA = f[ka], wasB = f[kb]; delete f[ka]; delete f[kb]; if (wasB) f[ka] = true; if (wasA) f[kb] = true;
+}
 function dropPicked(target) {
   const from = picked; picked = null; hideHint(); document.getElementById('view').classList.remove('picking');
   document.querySelectorAll('.cell.lifted').forEach((c) => c.classList.remove('lifted'));
@@ -2272,7 +2277,7 @@ function dropPicked(target) {
   if (to.d === from.d && to.s === from.s) return;
   if (isPast(to.d)) { toast('That day has gone, so the meal stays where it was.', 3000); return; }
   const w = W();
-  const tmp = w.grid[from.d][from.s]; w.grid[from.d][from.s] = w.grid[to.d][to.s]; w.grid[to.d][to.s] = tmp;
+  swapCells(w, from, to);
   portionsFromGrid(); refreshPlan();
 }
 function showHint(text) { let h = document.getElementById('hint'); if (!h) { h = document.createElement('div'); h.id = 'hint'; document.body.appendChild(h); } h.textContent = text; h.classList.add('on'); }
@@ -2348,7 +2353,7 @@ function onDragEnd(e) {
   if (!target) { if (touch && !moved) pickUp(src); return; } // held but not dragged: tap where it should go instead
   const w = W();
   const a = { d: +src.dataset.day, s: src.dataset.slot }, b = { d: +target.dataset.day, s: target.dataset.slot };
-  const tmp = w.grid[a.d][a.s]; w.grid[a.d][a.s] = w.grid[b.d][b.s]; w.grid[b.d][b.s] = tmp;
+  swapCells(w, a, b);
   navigator.vibrate?.(8);
   portionsFromGrid(); refreshPlan();
 }
