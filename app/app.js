@@ -577,8 +577,8 @@ function syncLater(ms = Math.min(300000, 1000 * 2 ** cloud.tries++) * (0.5 + Mat
 onUnsent(syncLater);
 async function syncOnSignIn() {
   clearTimeout(syncAgain); syncAgain = null; startSending(null); putOff = false;
-  if (cloud.user) startEmpty(cloud.user.id); if (cloud.user && !S.owner) { newHere(S); saveHere(); }
-  const ourOwn = () => S.owner === cloud.user?.id && !S.signedOutEdits && agreed()?.at !== ''; // the plan on this phone is this account's
+  if (cloud.user) startEmpty(cloud.user.id); if (cloud.user && !S.owner) { newHere(S, cloud.user.id); saveHere(); }
+  const ourOwn = () => S.owner === cloud.user?.id && !S.signedOutEdits && agreed(S.owner)?.at !== ''; // the plan on this phone is this account's
   const notYet = () => { if (cloud.user && !cloud.tries && !ourOwn()) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); }, slow = setTimeout(notYet, 6000); // an answer can also just stay away
   const remote = await pullState(); clearTimeout(slow); const uid = cloud.user?.id; if (!uid) return;
   const ours = ourOwn(), theirs = remote?.data;
@@ -591,7 +591,7 @@ async function syncOnSignIn() {
     bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); if (theirs) agree(theirs.updatedAt, accountCopy(theirs)); settled(uid, theirs); render({ top: true }); ensureIntro(); return;
   }
   const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
-  const had = agreed() || asItStands(S, uid);
+  const had = agreed(uid) || asItStands(S, uid);
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
   // The first open after an update: nothing was noted yet, so it cannot be told whose week is the right one. It asks if a week that is planned on both would lose something.
