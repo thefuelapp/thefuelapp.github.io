@@ -338,3 +338,8 @@ test('first open after an update: what is ticked while the question waits is in 
 test('a database that takes no writes for a moment (405) is not taken for one that does not know the condition', async () => {
   const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); b.budget(38); await wait(3000); Object.assign(sv, { down: 405, once: 1 }); a.tick('beef'); await wait(9000); a.tick('rice'); await wait(9000); assert.equal(sv.row.data.settings.budget, 38, 'overwritten'); assert.equal(ticks(sv), 'beef,rice');
 });
+test('something the account has never had (a look, a use-by date, a loan, own portions of a meal) goes up when it was set with no signal and the other phone changed the plan meanwhile', async () => {
+  const set = { look: 'pine', useBy: { skyr: '2026-12-31' }, loan: { term: 9000 }, tweaks: { chilli: { rice: 80 } }, freshDefault: { chilli: true }, streak: { weeks: 2, best: 3, lastWeek: WEEK } };
+  for (const [k, v] of Object.entries(set)) { const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); a.off = true; a.S[k] = v; a.app.save(); await wait(3000); b.budget(38); await wait(9000); a.off = false; a.signal(); await wait(9000); await b.back();
+    for (const st of [a.S, b.S, sv.row.data]) { assert.deepEqual(jsonb(st[k]), jsonb(v), k); assert.equal(st.settings.budget, 38); } }
+});
