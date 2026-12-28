@@ -377,6 +377,8 @@ function setupWeeks() {
   if (!S.weeks[nextMon]) { S.weeks[nextMon] = blankWeek(); carryStaples(S.weeks[thisMon], S.weeks[nextMon]); }
   // First open late in the week (Fri/Sat): the week worth planning is the one that starts on Sunday.
   if (![thisMon, nextMon].includes(S.activeWeek)) S.activeWeek = !S.activeWeek && [0, 5, 6].includes(new Date().getDay()) ? nextMon : thisMon; // last week is kept, but never the week the app opens on
+  // An empty week made while the phone's date was ahead has days off and a cook day of its own: once the date is right it is an ordinary week again.
+  for (const [k, w] of Object.entries(S.weeks)) if (k > (S.thisMon > thisMon ? thisMon : nextMon) && !Object.values(w.portions || {}).some((n) => n > 0)) { w.days = blankWeek().days; w.cookDay = 6; }
   S.thisMon = thisMon; S.nextMon = nextMon;
   // pantry used to be one global list; it now belongs to each week (a fresh week starts with nothing ticked)
   if (S.pantry) { const p = S.pantry; if (p.peppers_frozen !== undefined) { p.pepper = p.peppers_frozen; delete p.peppers_frozen; } S.weeks[thisMon].pantry = { ...(S.weeks[thisMon].pantry || {}), ...p }; delete S.pantry; }
