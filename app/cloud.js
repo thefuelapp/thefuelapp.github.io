@@ -115,19 +115,20 @@ export function signedInHere() { try { return !!localStorage.getItem(`sb-${new U
 let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
 export const ticksOf = (st) => Object.fromEntries(Object.entries(st?.weeks || {}).map(([m, w]) => [m, { ...w?.ticks }]));
 // What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. Returns the weeks that changed.
+// null is not an answer: the week was cleared, and that goes with the plan it was cleared for.
 // had.tried: the ticks last sent. They may have arrived with only the answer lost, so what differs from either is this phone's own (own), and only what differs from both is the other phone's.
 export function addTicks(onto, from, had, own = false) {
   const weeks = new Set(), tried = had.tried || had.ticks;
   for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) {
-    const a = !!on !== !!had.ticks[m]?.[k], b = !!on !== !!tried[m]?.[k];
+    if (on === null) continue; const a = !!on !== !!had.ticks[m]?.[k], b = !!on !== !!tried[m]?.[k];
     if (onto[m] && (own ? a || b : a && b) && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; weeks.add(m); }
   }
   return [...weeks];
 }
-// What this phone and the account last had in common: that version's time and what was ticked in it (and the versions sent since, in case one arrived and only the answer was lost). Kept over a restart.
+// What this phone and the account last had in common: that version's time, its stamp, when its plan was changed and what was ticked in it (and the versions sent since, in case one arrived and only the answer was lost). Kept over a restart.
 export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common?.ticks && Array.isArray(common.sent) && common.uid === cloud.user?.id ? common : null; }
 function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
-export function agree(at, ticks) { note({ uid: cloud.user?.id, at, ticks, sent: [] }); }
+export function agree(at, ticks, copy) { const had = agreed(); if (had && !had.first && at && had.at === at) return; note({ uid: cloud.user?.id, at, ticks, sent: [], stamp: copy?.stamp ?? null, plan: copy?.planEdit || at }); } // still the same version: what was sent since may yet arrive
 export function firstNote(c) { try { if (c.uid && !localStorage.getItem('fuel:common')) note(c); } catch {} } // the first time this version runs: stored at once, so that what changes before the account can be read still counts as a change after a restart
 export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
 export function startSending(uid) { sendFor = uid; }
@@ -157,7 +158,7 @@ export async function pushState(state) {
   const uid = cloud.user.id;
   if (!maySend()) { unsent = true; lookAgain('edit'); return; }
   const had = agreed(), at = state.updatedAt, ticks = ticksOf(state); if (had?.at && at === had.at && !empty) { unsent = false; return; } // the account has this one
-  if (had) note({ ...had, sent: [...had.sent, at].slice(-20), tried: ticks });
+  if (had) note({ ...had, sent: [...new Set([...had.sent, state.planEdit || at, at])].slice(-40), tried: ticks });
   // over: only written if the account still has the version this phone knows about. If it was turned down three times and the account was read in between and still had that version, the condition does not work there: as before.
   const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), first = empty, over = !first && had?.at && !(missed === had.at && misses > 2);
   const send = async () => (!(await signedIn(uid)) ? { out: true } : first ? t.insert({ user_id: uid, ...row }) : over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row }));
@@ -167,7 +168,7 @@ export async function pushState(state) {
   if (out) return again();
   if (first && error?.code === '23505') { empty = false; return again(); } // the account was not empty after all: nothing was written, look again
   if (over && (error ? status === 400 : !data?.length)) { misses = missed === had.at ? misses + 1 : 1; missed = had.at; return again(0); } // the other phone was first: nothing was written, look again
-  if (error) { unsent = true; if (!status || status >= 500 || status === 408 || status === 429) again(); if (status) set({ status: 'error', error: error.message }); } else { unsent = empty = false; misses = 0; agree(at, ticks); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); }
+  if (error) { unsent = true; if (!status || status >= 500 || status === 408 || status === 429) again(); if (status) set({ status: 'error', error: error.message }); } else { unsent = empty = false; misses = 0; agree(at, ticks, state); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); }
 }
 // "Used today", for the owner's page: one 40-byte write a day, now that an open that changes nothing no longer sends the plan.
 export async function noteActive() {
