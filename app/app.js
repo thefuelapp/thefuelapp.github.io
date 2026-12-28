@@ -557,15 +557,6 @@ async function syncOnSignIn() {
   if (useRemote && remote?.data) applyRemote(remote.data, 'Synced from your account');
   else pushStateSoon(syncable);
 }
-// Has the account got what is on this phone? Sends it, then reads it back. again: keeps trying until the time is up.
-async function savedToAccount(ms, again) {
-  const end = Date.now() + ms, nap = (t) => new Promise((r) => setTimeout(r, t));
-  do {
-    const at = S.updatedAt, got = navigator.onLine !== false && pushState(syncable()).then(pullState).then((r) => r?.data?.updatedAt === at, () => false);
-    if (await Promise.race([got, nap(end - Date.now())])) return true;
-  } while (again && end - Date.now() > 1500 && !(await nap(1500)));
-  return false;
-}
 // Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most twice a minute,
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
@@ -1739,6 +1730,15 @@ function accountCard() {
   if (!cloud.user) return `<p class="small muted">Not signed in.</p>`;
   const until = cloud.planExpires ? ` until ${fmtDate(cloud.planExpires.slice(0, 10))}` : '';
   return `<div class="row"><span class="grow"><b>${esc(cloud.user.email)}</b><span class="sub muted">Access${until}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span><button class="btn ghost small" data-action="signout">Sign out</button></div>`;
+}
+// Has the account got what is on this phone? Sends it, then reads it back. again: keeps trying until the time is up.
+async function savedToAccount(ms, again) {
+  const end = Date.now() + ms, nap = (t) => new Promise((r) => setTimeout(r, t));
+  do {
+    const at = S.updatedAt, got = navigator.onLine !== false && pushState(syncable()).then(pullState).then((r) => r?.data?.updatedAt === at, () => false);
+    if (await Promise.race([got, nap(end - Date.now())])) return true;
+  } while (again && end - Date.now() > 1500 && !(await nap(1500)));
+  return false;
 }
 // The door. Since v81 nobody meets it on the way in: the first week is free with no account. It appears only when the free week is over
 // and nothing else unlocks the app (a purchase, a code, or three mates), and offers exactly that: pick a plan, or get it free.
