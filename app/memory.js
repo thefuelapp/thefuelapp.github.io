@@ -72,3 +72,41 @@ export function savedTotal(spendLog, checkins, benchmark) {
   }
   return out;
 }
+
+// ---------- words typed under "Anything else?" ----------
+// A typed word hides every meal with it in the meal's name or an ingredient's. These words also mean something wider: an allergen (allergens.json),
+// one of the ticks (AVOID), or foods without the word in their name. A word that could mean two things hides both.
+const MEANS = [
+  [/\b(gluten\w*|wheat|c[oe]+liacs?|barley|rye|spelt|semolina)\b/, { allergens: ['gluten'] }],
+  [/\b(d(ai|ia)ry|lactose|milk|whey|casein)\b/, { allergens: ['milk'], groups: ['dairy'] }],
+  [/\beggs?\b/, { allergens: ['eggs'], groups: ['eggs'] }],
+  [/\bfish\b/, { allergens: ['fish'], groups: ['fish'] }],
+  [/\bsea ?food\b/, { allergens: ['fish', 'crustaceans', 'molluscs'], groups: ['fish'] }],
+  [/\b(shell ?fish|crustaceans?|mollus[ck]s?|prawns?|shrimps?|crabs?|lobsters?|mussels?|oysters?|clams?|scallops?|squid|calamari)\b/, { allergens: ['crustaceans', 'molluscs'], words: ['curry paste'] }], // Thai curry paste can have shrimp in it
+  [/\bnuts?\b/, { allergens: ['nuts', 'peanuts'], groups: ['nuts'] }],
+  [/\b(almonds?|cashews?|walnuts?|hazelnuts?|pecans?|pistachios?|macadamias?|pine ?nuts?)\b/, { allergens: ['nuts'] }],
+  [/\b(pea|ground)nuts?\b/, { allergens: ['peanuts'], groups: ['nuts'] }],
+  [/\b(soya?|soja|soya? ?beans?)\b/, { allergens: ['soya'] }],
+  [/\bsesame\b/, { allergens: ['sesame'] }], [/\bmustard\b/, { allergens: ['mustard'] }], [/\bceler(y|iac)\b/, { allergens: ['celery'] }], [/\blupin\b/, { allergens: ['lupin'] }], [/\bsul(ph|f)(ite|ur)/, { allergens: ['sulphites'] }],
+  [/\bpork\b/, { groups: ['pork'] }], [/\bbeef\b|^steaks?$/, { groups: ['beef'] }], [/\b(spicy|spices?|chill?i(es|s)?)\b/, { groups: ['spicy'] }],
+  [/^meat$/, { groups: ['pork', 'beef'], words: ['chicken', 'turkey', 'lamb', 'duck'] }], [/^red meat$/, { groups: ['pork', 'beef'], words: ['lamb'] }], [/^poultry$/, { words: ['chicken', 'turkey', 'duck'] }],
+  [/^cheeses?$/, { words: ['cheddar', 'parmesan', 'mozzarella', 'halloumi', 'feta', 'leicester', 'paneer', 'pesto'] }], [/^yogh?o?urts?$/, { words: ['yogurt', 'yoghurt', 'skyr'] }],
+  [/^pasta$/, { words: ['penne', 'spaghetti', 'fusilli', 'tagliatelle', 'lasagne', 'gnocchi'] }],
+];
+const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const stem = (t) => t.replace(/oes$/, 'o').replace(/([a-z]{3}[^aeiou])(ies|y)$/, '$1').replace(/s$/, ''); // potatoes, berries, prawns
+/** "nuts, eggs and milk" is three foods */
+export const typedFoods = (text) => String(text || '').split(/[,;&/\n]|\band\b|\bor\b/i).map((t) => t.trim().toLowerCase().slice(0, 40)).filter((t) => plain(t));
+/** what one typed line covers: { words, allergens, groups }. names = every food and meal name: two words that are already in one mean just that
+ *  food, so "coconut milk" is not read as "milk" */
+export function typedMeans(text, names = []) {
+  const t = plain(text), w = stem(t), out = { words: w ? [w] : [], allergens: [], groups: [] };
+  if (t.includes(' ') && names.some((n) => plain(n).includes(w))) return out;
+  for (const [re, m] of MEANS) if (re.test(t)) for (const k of Object.keys(m)) out[k].push(...m[k]);
+  return out;
+}
+/** does a meal have anything these typed lines cover. byId = ingredients, resolve = what is really bought, allergens = the file, groups = the ticks */
+export function typedHides(recipe, means, { byId, resolve = (id) => id, allergens, groups }) {
+  const ids = [...new Set((recipe.ingredients || []).flatMap(({ id }) => [id, resolve(id), ...(byId[id]?.choices || [])]))], names = [recipe.name, ...ids.map((id) => byId[id]?.name || id)].map(plain).join(' | ');
+  return means.some((m) => m.words.some((w) => names.includes(w)) || ids.some((id) => m.groups.some((g) => groups[g]?.ids.includes(id)) || (allergens?.[id] || []).some((a) => m.allergens.includes(a))));
+}
