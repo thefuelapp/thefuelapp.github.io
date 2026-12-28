@@ -103,7 +103,15 @@ export async function updatePassword(password) {
   if (error && !(password === lostPass && /same|different/i.test(error.message || ''))) { if (unreached(error)) lostPass = password; throw error; }
   lostPass = null; askLater(null);
 }
-export async function signOut() { try { await cloud.client.auth.signOut(); } catch {} cachePlan(null); cloud.user = null; cloud.plan = null; cloud.planExpires = null; cloud.recovery = false; set({ status: 'signed-out' }); }
+// Signs this phone out, and only this phone. It happens here and now: the server is told, but not waited for.
+export async function signOut() {
+  const key = `sb-${new URL(CONFIG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`; // where the library keeps the sign-in
+  let token = null; try { token = JSON.parse(localStorage.getItem(key))?.access_token; } catch {}
+  try { for (const k of [key, `${key}-user`, `${key}-code-verifier`]) localStorage.removeItem(k); } catch {}
+  if (token) fetch(`${CONFIG.SUPABASE_URL}/auth/v1/logout?scope=local`, { method: 'POST', keepalive: true, headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } }).catch(() => {}); // keepalive: still sent if the page reloads next
+  cloud.client?.auth.signOut({ scope: 'local' }).catch(() => {}); // the library's own tidying up, and any other tab
+  cachePlan(null); cloud.user = null; cloud.plan = null; cloud.planExpires = null; cloud.recovery = false; set({ status: 'signed-out' });
+}
 // Deletes the account and everything saved to it on the server (supabase/hardening.sql: delete_my_account). The phone's own copy is cleared by the app.
 export async function deleteAccount() {
   const { data, error } = await cloud.client.rpc('delete_my_account');

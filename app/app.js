@@ -2679,9 +2679,9 @@ function onAction(e) {
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
   else if (a === 'signout') {
     askChoice('Sign out of this phone?', [{ value: 'keep', label: 'Sign out', sub: 'Your plan stays on this phone' }, { value: 'clear', label: 'Sign out and clear this phone', sub: 'For a shared or borrowed phone. Your plan stays in your account.', ghost: true }]).then(async (v) => {
-      if (!v) return; try { await pushState(syncable()); } catch {} await signOut();
+      if (!v) return; toast('Signing out…', 4000); await Promise.race([pushState(syncable()).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); await signOut(); // the last save gets two seconds at most
       if (v === 'clear') { try { localStorage.removeItem(KEY); } catch {} location.reload(); return; }
-      gateScreen(); render();
+      gateScreen(); render(); toast('Signed out');
     });
   }
   else if (a === 'delete-account') {
