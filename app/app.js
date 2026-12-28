@@ -1235,12 +1235,11 @@ async function shareCard(w, link = '') {
   const blob = await drawCard({ look: LOOKS[lookKey()], title: `My week · ${fmtDate(S.activeWeek)} – ${fmtDate(addDays(S.activeWeek, 6))}`, cost: P.gbp(n.cost), shop, meals: n.meals, protein: n.protein, kcal: n.kcal, list, url, foot: link ? 'Open it. Copy it into your week.' : 'Planned in FU£L. First week free.', priced: `Prices checked ${n.checked}` });
   return blob && { blob, url, text: `My week: ${n.meals} meals, ${P.gbp(n.cost)} of food at ${shop}, ${n.protein}g protein a day. Planned in FU£L:` };
 }
-// A shared week goes into this week or next: the person's own pantry, shop and extras stay, everything about the old meals goes. Undo puts it all back.
+// A shared week goes into this week or next: the person's own pantry, shop and extras stay, everything about the old meals goes. A shop already logged stays in Money: it was paid for. Undo puts it all back.
 function putSharedWeek(key, made, label) {
   const old = S.weeks[key] || blankWeek(), was = JSON.stringify({ week: old, spend: S.spendLog?.[key] || null, library: S.library, recipes: S.customRecipes, foods: S.customIngredients, active: S.activeWeek });
   const { pantry, useUp, rolled, shop, extras: also, choices } = old;
   S.weeks[key] = { ...blankWeek(), ...JSON.parse(JSON.stringify({ pantry: pantry || {}, useUp, rolled, shop, extras: also, choices: choices || {} })), portions: made.portions, grid: made.grid, days: made.days, cookDay: made.cookDay, snacks: made.snacks };
-  if (S.spendLog) delete S.spendLog[key];
   const add = (have, more) => [...(have || []).filter((o) => !more.some((m) => m.id === o.id)), ...more]; S.customRecipes = add(S.customRecipes, made.recipes); S.customIngredients = add(S.customIngredients, made.foods);
   for (const id of [...Object.keys(made.portions), ...Object.keys(made.snacks)]) if (!S.library.includes(id)) S.library.push(id);
   const fresh = !S.settings.onboarded; if (fresh) S.setupFirst = true; // someone new: their own targets still come from set-up, which keeps this week as it is
