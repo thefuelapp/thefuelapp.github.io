@@ -4,17 +4,19 @@
 --
 -- Why: the old versions counted every day of the 30-day charts with its own pass over the table, so the wait grew with every visitor. Supabase
 -- stops a signed-in call after 8 seconds and an anonymous one after 3, so past a certain size the pages would have shown an error, not numbers.
--- What it changes: three functions, nothing else. No table, index or saved row is touched or locked, and the app itself does not call these.
+-- What it changes: three functions, plus one small helper that reads a date. No table, index or saved row is touched or locked, and the app itself does not call these.
 -- supabase/tests/speed.test.mjs runs the old and new versions side by side and checks that every answer is the same.
 
 -- ===================================================================== owner_stats(): the account figures (owner.html)
+create or replace function public.fuel_when(t text) returns timestamptz language plpgsql stable set search_path = public as $$   -- a proper date, or nothing
+begin if t ~ '^20\d\d-' then return t::timestamptz; end if; return null; exception when others then return null; end $$;
+revoke all on function public.fuel_when(text) from public, anon, authenticated;
+
 create or replace function public.owner_stats()
 returns json language plpgsql security definer set search_path = public, auth as $$
-declare me text := lower(coalesce(auth.jwt() ->> 'email', '')); tz text := 'Europe/London'; result json;
+declare tz text := 'Europe/London'; result json;
 begin
-  if me = '' or not exists (select 1 from app_owners where lower(email) = me) then
-    raise exception 'not allowed';
-  end if;
+  if not fuel_is_owner() then raise exception 'not allowed'; end if;   -- the same owner check as owner_growth()
 
   with f as (   -- one row per account. The saved plan is unpacked once and left behind: carrying it along is what made every later count slow
     select au.email, au.created_at, au.last_sign_in_at, e.plan, e.source, e.updated_at as access_at,
@@ -27,7 +29,7 @@ begin
       case when jsonb_typeof(d."spendLog") = 'object' then (select count(*) from jsonb_object_keys(d."spendLog")) else 0 end as shops_done,
       coalesce(d.meta ->> 'standalone', 'false') = 'true' as on_home_screen,
       d.meta ->> 'device' as device,
-      greatest(s.updated_at, nullif(d.meta ->> 'lastOpen', '')::timestamptz) as last_active,
+      greatest(s.updated_at, fuel_when(d.meta ->> 'lastOpen')) as last_active,
       d.settings ->> 'goal' as goal
     from auth.users au
     left join entitlements e on e.user_id = au.id

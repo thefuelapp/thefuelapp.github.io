@@ -65,7 +65,7 @@ mkdir -p /tmp/pg && (cd /tmp/pg && npm i @electric-sql/pglite@0.3)
 export PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js
 node supabase/tests/growth.test.mjs      # expect: 41 passed, 0 failed
 node supabase/tests/hardening.test.mjs   # expect: 28 passed, 0 failed
-node supabase/tests/speed.test.mjs       # expect: 270 passed, 0 failed (about 10 seconds)
+node supabase/tests/speed.test.mjs       # expect: 276 passed, 0 failed (about 10 seconds)
 ```
 
 ## Secrets: where they live (none are in this repo)

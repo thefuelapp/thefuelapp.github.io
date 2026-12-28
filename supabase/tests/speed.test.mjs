@@ -96,5 +96,17 @@ for (const [t, tz = 'UTC'] of CLOCKS) {
     && ['visits', 'opened', 'planned'].every((k) => sum(r.g30.by_day, k) > 50) && r.g30.mates.codes === 8 && r.g30.mates.with_a_mate === 7 && r.g30.mates.unlocked === 6 && r.g30.creators.some((c) => c.on_hold_pence && c.payable_pence && c.paid_pence) && r.JESS.refunded > 0 && sum(r.JESS.by_day, 'sales') > 0 && r.JESS.reached > r.TOM.reached, { users: r.stats.users, goals: r.stats.goals, mates: r.g30.mates, jess: r.JESS });
 }
 await at('2026-12-27T12:00:00Z'); for (const s of ['was', 'new']) { await as('authenticated', OTHER, 'other@example.com'); expect(`${s}: another account is refused with the tables full`, (await refused(`select ${s}.owner_stats()`)) && (await refused(`select ${s}.owner_growth(30)`))); }
+
+// ---------- one owner check for both of the owner's functions, and a last-open date that cannot be read is left out
+await db.exec(`reset role; update auth.users set created_at = t_now() where id = '${OTHER}';`);
+for (const when of ['a while ago', '2026-13-45T99:00:00Z', '12', '2026-12-27T11:30:00.000Z']) {
+  await db.exec('reset role'); await q(`insert into user_state (user_id, data, updated_at) values ($1, $2::jsonb, '2026-12-20T10:00:00Z') on conflict (user_id) do update set data = excluded.data, updated_at = excluded.updated_at`, [OTHER, JSON.stringify({ meta: { lastOpen: when } })]);
+  await owner(); const row = (await one('select new.owner_stats() j')).j.recent.find((r) => r.email === 'other@example.com');
+  expect(`last open "${when}"`, new Date(row?.last_active).toISOString() === (when.endsWith('.000Z') ? when : '2026-12-20T10:00:00.000Z'), row);
+}
+for (const says of [false, true]) {
+  await db.exec(`reset role; create or replace function public.fuel_is_owner() returns boolean language sql stable security definer set search_path = public as $$ select ${says} $$;`); await owner();
+  expect(`owner_stats uses the same owner check as owner_growth (${says})`, (await refused('select new.owner_stats()')) === !says && (await refused('select new.owner_growth(30)')) === !says);
+}
 console.log(`\n${ok} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);
