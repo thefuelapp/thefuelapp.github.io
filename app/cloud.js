@@ -120,7 +120,9 @@ export async function signOut() {
 }
 // Deletes the account and everything saved to it on the server (supabase/hardening.sql: delete_my_account). The phone's own copy is cleared by the app.
 export async function deleteAccount() {
-  const { data, error } = await cloud.client.rpc('delete_my_account');
+  const ask = () => cloud.client.rpc('delete_my_account'), lost = (e) => /fetch|network|load failed/i.test(e?.message || '');
+  let { data, error } = await ask(); if (lost(error)) { await new Promise((r) => setTimeout(r, 1500)); ({ data, error } = await ask()); } // the account may be gone and only the answer lost: asking again is safe, and says so
+  if (lost(error)) error.noAnswer = true;
   if (error) { if (error.code === 'PGRST202' || /could not find the function/i.test(error.message || '')) error.notInstalled = true; throw error; } // hardening.sql has not been run on the server
   if (!data?.ok) throw new Error(data?.error || 'Could not delete the account');
   await signOut();
@@ -273,7 +275,7 @@ export async function pushState(state) {
   if (over && error && status === 400) { plain = true; return pushState(state); } // a server that cannot read the condition says 400: as before. (405 is a database that takes no writes for the moment)
   if (over && !error && !data?.length) { missed = had.at; unsent = true; sendFor = null; lookAgain(0); return; } // the other phone was first: nothing was written, look again. (If the account still has that version, the condition does not work there: as before)
   if (!error) { unsent = false; cloud.tries = 0; note({ uid, at, ...sent, sent: [] }); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); return; }
-  unsent = true; plain = false; if (!/fetch|network|load failed/i.test(error.message || '')) set({ status: 'error', error: error.message });
+  unsent = true; plain = false; if (!/fetch|network|load failed/i.test(error.message || '')) set({ status: 'error', error: error.code === '23503' ? 'this account has been deleted, on another phone or on the website' : error.message }); // 23503: there is no such person any more
   if (!status || status >= 500 || status === 408 || status === 429) { sendFor = null; lookAgain(); } // no signal, or a server in trouble or too busy: tried again in a moment
 }
 // "Used today", for the owner's page: one small write a day, now that an open that changes nothing no longer sends the plan.
