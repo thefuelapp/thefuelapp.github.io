@@ -2802,7 +2802,7 @@ function onChange(e) {
     const id = t.dataset.useby; S.useBy ||= {}; if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) S.useBy[id] = t.value; else delete S.useBy[id]; save();
     const slot = t.closest('.check')?.querySelector('.datechip-slot'); if (slot) slot.innerHTML = useByChip(id); const b = document.getElementById('useby-banner'); if (b) b.innerHTML = useByInner('pantry');
   }
-  else if (t.dataset.pantryQty !== undefined) { const v = parseFloat(t.value); w.pantry[t.dataset.pantryQty] = Number.isFinite(v) && v > 0 ? v : true; save(); refreshPantryPrice(); }
+  else if (t.dataset.pantryQty !== undefined) { const v = parseFloat(t.value), box = v <= 0 && t.closest('.prow')?.querySelector('input[data-pantry]'); if (box) { box.checked = false; onChange({ target: box }); return; } w.pantry[t.dataset.pantryQty] = Number.isFinite(v) && v > 0 ? v : true; save(); refreshPantryPrice(); } // 0 = none left, the same as taking the tick off
   else if (t.dataset.setting) {
     const k = t.dataset.setting, v = +t.value || 0, oldWeight = S.settings.weight;
     if (k === 'weight' && !(v >= 30 && v <= 200)) { t.value = oldWeight || ''; toast('Enter a weight between 30 and 200 kg'); return; }
