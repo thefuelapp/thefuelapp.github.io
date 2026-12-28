@@ -569,9 +569,6 @@ async function syncOnFocus() {
   applyRemote(remote.data, 'Updated from your other device');
 }
 
-// The 1 and 2 on the tab bar turn into ticks: Plan once a meal is picked, Shop once the list is all ticked off. Cook never does (the app can't know you cooked).
-const SUB_SCREENS = ['recipes', 'pantry', 'settings', 'lockin']; // screens reached from More (or a link), not from the tab bar: they carry a Back button
-function markTabs() { const w = W(); if (!w) return; const d = { plan: Object.values(w.portions || {}).some((n) => n > 0), shop: !!w.done }; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('done', !!d[b.dataset.tab])); }
 // One rule for every text box on a page. A redraw nobody pressed for (an account save landed, prices came in) would wipe what is being typed, so it waits until the box is left. Pressing something, or a new page, draws at once.
 let drawWaits = false;
 function waitsForTyping(opts) {
@@ -579,6 +576,9 @@ function waitsForTyping(opts) {
   if (!drawWaits) { drawWaits = true; box.addEventListener('blur', () => setTimeout(() => { if (drawWaits) { drawWaits = false; render(); } }, 300), { once: true }); } // a moment later, so the tap that left the box still lands
   return true;
 }
+// The 1 and 2 on the tab bar turn into ticks: Plan once a meal is picked, Shop once the list is all ticked off. Cook never does (the app can't know you cooked).
+const SUB_SCREENS = ['recipes', 'pantry', 'settings', 'lockin']; // screens reached from More (or a link), not from the tab bar: they carry a Back button
+function markTabs() { const w = W(); if (!w) return; const d = { plan: Object.values(w.portions || {}).some((n) => n > 0), shop: !!w.done }; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('done', !!d[b.dataset.tab])); }
 function render(opts = {}) {
   if (waitsForTyping(opts)) return; drawWaits = false;
   if (weekLocked(S.activeWeek) && !['off', 'loading'].includes(cloud.status)) S.activeWeek = S.thisMon; // not while the account is still loading: a web buyer would look free for a moment
