@@ -5,6 +5,9 @@
 <link rel="icon" href="https://thefuelapp.github.io/app/icon-192.png"><link rel="apple-touch-icon" href="https://thefuelapp.github.io/app/apple-touch-icon.png">
 <!-- if someone adds the WEBSITE to their home screen, this makes the icon open the app -->
 <link rel="manifest" href="https://thefuelapp.github.io/app/manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fuel">
+<!-- What the first phone shows, asked for now rather than once its own page has arrived: it appears about 0.4 s sooner on a slow phone line.
+     The browser console says these two are "preloaded but not used": it does not count the phone, so ignore it. -->
+<link rel="preload" as="style" href="landing/screens.css"><link rel="preload" as="image" type="image/webp" href="landing/share-card.webp" fetchpriority="high">
 <script>
 // A friend's or a creator's code (?r= / ?c=) goes into the app with the visitor, even if they tap before the rest of this page has arrived.
 // Same rules as app/growth.js, which sets the links again once it has loaded: the first code a phone sees is the one it keeps.
