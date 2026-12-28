@@ -18,15 +18,31 @@ test('no stylesheet from another address can hold up the page or a phone', () =>
   for (const t of [page, ...phones]) { const links = [...t.replace(/<noscript>.*?<\/noscript>/gs, '').matchAll(/<link rel="stylesheet"[^>]*>/g)].filter((m) => /https?:/.test(m[0])); assert.equal(links.length, 1); assert.match(links[0][0], /media="print" onload="this\.media='all'"/); }
 });
 
-// Eight phones copy the first one's <style> (look() in the page), so nothing has to be fetched. landing/screens.css is the same sheet for visitors with JavaScript off.
-const sheet = phones[0].match(STYLE)[0], look = page.match(/<script>\n[^\n]*\n(function look[^]*?)<\/script>/)[1];
-const dress = (srcdoc) => { const out = {}; const box = { document: { querySelector: (q) => (q === 'iframe.scr' ? { srcdoc } : null) } }; vm.runInNewContext(look, box); box.look({ head: { insertAdjacentHTML: (at, t) => { out[at] = t; } }, write: (t) => { out.write = t; } }); return out; };
-test('the other phones wear the first one\'s look, with or without JavaScript', () => {
-  assert.deepEqual(dress(phones[0]), { beforeend: sheet });
-  for (const t of phones.slice(1)) assert.match(t, /<script>parent\.look\(document\)<\/script><noscript><link rel="stylesheet" href="landing\/screens\.css"><\/noscript><\/head>/);
+// Eight phones wait in <noscript> until the first is showing, then come in wearing its <style>. landing/screens.css is the same sheet, for JavaScript off or if the copy fails.
+const LINK = '<link rel="stylesheet" href="landing/screens.css">', sheet = phones[0].match(STYLE)[0], bringIn = page.match(/<script>\n(\/\/ The other eight phones[^]*?)<\/script>/)[1];
+test('the first phone is whole and the other eight have the same look to fall back on', () => {
+  assert.equal(page.match(/<noscript><iframe class="scr"[^>]*srcdoc="[^"]*"><\/iframe><\/noscript>/g).length, 8); for (const t of phones.slice(1)) assert.equal(t.split(LINK).length, 2);
   assert.equal(fs.readFileSync(path.join(ROOT, 'landing/screens.css'), 'utf8').replace(/^\/\*.*?\*\/\n/, '').trim(), sheet.slice(7, -8).trim(), 'landing/screens.css and the <style> in the first phone must stay the same');
 });
-test('if the copy cannot be made, a phone asks for the stylesheet instead', () => { for (const t of [undefined, '', 'no style here']) assert.deepEqual(dress(t), { write: '<link rel="stylesheet" href="landing/screens.css">' }); });
+
+// A page just big enough for that script: `first` is the first phone, `rest` the text inside each <noscript>, `clock` the waits it asked for.
+function stage(first, rest, broken) {
+  const shown = [], clock = [], waiting = rest.map((textContent) => ({ textContent, set outerHTML(t) { shown.push(plain(t.match(/srcdoc="([^"]*)"/)[1])); waiting.splice(waiting.indexOf(this), 1); }, parentNode: { replaceChild: (f, n) => { shown.push(f.srcdoc); waiting.splice(waiting.indexOf(n), 1); } } }));
+  const document = { readyState: 'loading', querySelector: (q) => (q === 'iframe.scr' ? first : q === '.phone noscript' ? waiting[0] || null : null), createElement: () => (broken ? null : { content: {}, set innerHTML(t) { this.content.firstChild = { srcdoc: plain(t.match(/srcdoc="([^"]*)"/)[1]) }; } }) };
+  vm.runInNewContext(bringIn, { document, setTimeout: (f, ms) => { clock.push(ms); stage.next = f; } });
+  return { shown, waiting, document, clock, run: (n) => { while (n-- && stage.next) { const f = stage.next; stage.next = null; f(); } } };
+}
+const inside = [...page.matchAll(/<noscript>(<iframe class="scr"[^>]*srcdoc="[^"]*"><\/iframe>)<\/noscript>/g)].map((m) => m[1]), card = (complete) => ({ querySelector: () => ({ complete }) });
+test('the eight come in one at a time once the first is showing, needing no file', () => {
+  const s = stage({ srcdoc: phones[0], contentDocument: card(true) }, inside); assert.equal(s.shown.length, 1); s.document.readyState = 'complete'; s.run(99);
+  assert.equal(s.shown.length, 8); for (const [i, t] of s.shown.entries()) { assert.equal(t, phones[i + 1].replace(LINK, () => sheet)); assert.ok(!t.includes('landing/')); }
+});
+test('they come in even if the first never shows, its <style> is gone, the script fails, or a phone is only half here', () => {
+  for (const contentDocument of [card(false), null]) { const s = stage({ srcdoc: phones[0], contentDocument }, inside); assert.equal(s.shown.length, 0); s.document.readyState = 'complete'; s.run(99); assert.equal(s.shown.length, 8); assert.ok(s.clock.slice(0, 40).reduce((a, b) => a + b) <= 2000); }
+  const bare = stage({ srcdoc: 'no style here', contentDocument: card(true) }, inside); bare.document.readyState = 'complete'; bare.run(99); assert.deepEqual(bare.shown, phones.slice(1));
+  const broken = stage({ srcdoc: phones[0], contentDocument: card(true) }, inside, true); broken.document.readyState = 'complete'; broken.run(99); assert.deepEqual(broken.shown, phones.slice(1), 'an error in the script: the phones as they are, with their link');
+  const half = stage({ srcdoc: phones[0], contentDocument: card(true) }, [inside[0].slice(0, 900)]); half.run(5); assert.equal(half.shown.length, 0); half.waiting[0].textContent = inside[0]; half.run(5); assert.equal(half.shown.length, 1);
+});
 
 // The page's own early script against app/growth.js, which has the last word: the same address on the same phone must give the same app links.
 const early = page.match(/<script>\n(\/\/ A friend's or a creator's code[\s\S]*?)<\/script>/)[1];
