@@ -1375,7 +1375,7 @@ function renderShop() {
   for (const [rid, n] of Object.entries(counts)) { const r = recById(rid); if (!r) continue; for (const x of r.ingredients) for (const id of resolve(x.id)) (usedBy[id] ||= []).push(`${r.short || r.name} ×${n}`); }
   for (const e of extras(w)) (usedBy[e.id] ||= []).push(e.scope === 'week' ? 'extra this week' : 'extra every week');
   const choiceHtml = Object.keys(rawNeeds).map(ingById).filter((it) => it?.choices?.length).map((it) => { const picks = chosenFor(w, it); return `<div class="small muted" style="margin-bottom:6px"><b>${esc(it.name)}</b> · pick yours</div><div class="chip-row">${it.choices.map((c) => `<button class="chip ${picks.includes(c) ? 'on' : ''}" data-action="choice-toggle" data-choice="${it.id}" data-val="${c}">${esc((ingById(c)?.name || c).replace(/^Frozen /, ''))}</button>`).join('')}</div>`; }).join('');
-  const shopTop = `${titleRow('Shop', 2, '')}${weekSwitch()}${clashNote()}`; const head = shopTop + tipCard('shop');
+  const shopTop = `${titleRow('Shop', 2, '')}${weekSwitch()}`; const head = shopTop + tipCard('shop');
   if (!Object.keys(needsAll).length) return `${head}<p class="lit">Nothing to buy yet. <b>Pick your meals</b> and the list builds itself.</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>${gl('Also buy every week', gr('Add something', '', 'data-action="extra-add"', { icon: 'plus' }), 'Things that are not part of a meal but you always get. They are priced into the list.')}`;
   const budget = S.settings.budget;
   // The budget is judged on the one total. If only one-off stock-ups push it over we say so kindly (amber, not red): next week is just the food.
@@ -1462,7 +1462,7 @@ function renderShop() {
   // v88: price → where are you shopping → basics → save fold → the list → stock-ups → extras → facts → share → next
   const verdictHtml = verdict.state === 'ok' ? `<p class="verdict ok">✓ ${P.gbp(verdict.left)} under your ${P.gbp(budget)}</p>` : `<p class="verdict over">${P.gbp(verdict.over)} over your ${P.gbp(budget)} · <a href="#" data-action="open-save"${lockAttr('compare')}>Where can I save?</a></p>`;
   const myShopCard = isLocked() && !S.settings.myShop ? `<div class="card myshop"><h3>Where do you shop?</h3><p class="small muted" style="margin:2px 0 10px">Your list is for one supermarket. Pick yours; you can change it in Settings.</p><div class="chip-row">${P.SHOPS.map((x) => `<button class="chip ${x === chosen.shop ? 'on' : ''}" data-action="my-shop" data-shop="${x}">${P.SHOP_NAMES[x]}</button>`).join('')}</div></div>` : '';
-  return `${shopTop}
+  return `${shopTop}${clashNote()}
   ${myShopCard}
   ${doneBox}
   <div class="card shophead slim"><div class="row"><span class="grow"><b class="bigtotal">${P.gbp(chosen.weekly)}</b> <span class="muted">at ${P.SHOP_NAMES[chosen.shop]}</span></span><span class="leftn"><b>${toGet.length}</b> left</span></div>
