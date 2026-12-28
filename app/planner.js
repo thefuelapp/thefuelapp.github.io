@@ -316,8 +316,15 @@ export function layWeek(w, recipes, from = 0, shuffle = false) {
   // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
   if (over) { const fit = gridCounts(grid); for (const v of Object.values(locked)) if (isRecipeCell(v)) fit[v] -= 1; ({ grid, overflow } = autoLayout(fit, recipes, w.cookDay, days, locked)); }
   gone.forEach((d, i) => { for (const s of SLOTS) grid[i][s] = isRecipeCell(d[s]) && !rec[d[s]] ? null : d[s]; }); // a deleted recipe has nothing left to show
+  const at = (g, k) => g?.[+k[0]]?.[k.slice(2)], old = Object.keys(w.fresh || {}).map((k) => [k, at(w.grid, k)]).filter(([, id]) => isRecipeCell(id));
   w.grid = grid; w.overflow = overflow; if (over || from) w.portions = gridCounts(grid);
-  for (const k of Object.keys(w.fresh || {})) { const [d, s] = k.split('-'); if (!isRecipeCell(grid[+d]?.[s])) delete w.fresh[k]; }
+  // "Made fresh" belongs to the meal: if the meals were laid out again its tick goes with it, to the one kept longest after the cook.
+  w.fresh = {}; for (const [k, id] of old) if (at(grid, k) === id) w.fresh[k] = true;
+  const age = (i) => (w.cookDay !== 6 && i < w.cookDay ? -1 : cookAge(i, w.cookDay)); // eaten before the cook: last choice
+  if (!running) for (const [k, id] of old) if (at(grid, k) !== id) {
+    const to = grid.flatMap((d, i) => SLOTS.map((s) => [i, s])).filter(([i, s]) => i >= from && grid[i][s] === id && !w.fresh[`${i}-${s}`]).sort(([a], [b]) => age(b) - age(a))[0];
+    if (to) w.fresh[to.join('-')] = true;
+  }
 }
 // Skip a day, or put it back. Its own meals wait in w.skipped, so nothing else in the week moves and they come back with the day. A freezer tub goes back to the
 // freezer meanwhile. ok(id) = may this meal come back? Mutates w and tubs.
