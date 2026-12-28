@@ -1,5 +1,6 @@
 // Runs the real app.js in Node, so a test can call the functions inside it. The page is a stand-in: elements remember what is written to them, and
 // anything else a browser has does nothing. boot() is left out; the test puts its own save on the phone (state) and gets the bundled data.
+import './offline.mjs'; // no test uses the network
 import fs from 'node:fs';
 const here = (f) => new URL('../../' + f, import.meta.url), json = (f) => JSON.parse(fs.readFileSync(here('data/' + f), 'utf8'));
 const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator || k === 'then' ? undefined : any), apply: () => any, construct: () => any, set: () => true });
