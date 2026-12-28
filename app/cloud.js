@@ -95,27 +95,72 @@ export async function claimMates(code, secret) {
 export async function refreshAccess() { if (cloud.user) await loadEntitlement(); set({ status: cloud.user ? 'signed-in' : 'signed-out' }); }
 export function hasAccess() { return !cloud.enabled || !!cloud.plan; }
 
-// ---- state sync: one JSON document per user, last write wins by updated_at ----
-export async function pullState() {
-  if (!cloud.user) return null;
-  const { data, error } = await cloud.client.from('user_state').select('data, updated_at').eq('user_id', cloud.user.id).maybeSingle();
-  if (error) { set({ error: error.message }); return null; }
-  return data;
+// ---- state sync: one JSON document per user, the newest edit wins (data.updatedAt) ----
+// Is someone signed in on this phone? True from the first moment, while cloud.user is only known once the library has loaded.
+export function signedInHere() { try { return !!localStorage.getItem(`sb-${new URL(CONFIG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`); } catch { return false; } }
+// The time of an edit: later than the copy it was made on, even when this phone's clock is behind.
+export const stampAfter = (last, now = Date.now()) => { const t = Date.parse(last || ''); return new Date(t >= now ? t + 1 : now).toISOString(); };
+export const ticksOf = (st) => Object.fromEntries(Object.entries(st?.weeks || {}).map(([m, w]) => [m, { ...w?.ticks }]));
+// What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. True if that changed anything.
+export function addTicks(onto, from, had) { let any = false; for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) if (onto[m] && !!on !== !!had.ticks[m]?.[k] && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; any = true; } return any; }
+// Signing in on a phone that has been set up, to an account with no meals planned: there is no choice to make, so both are kept. The phone's answers stay, and
+// everything only the account has comes with them: own recipes and foods, spending, check-ins, weigh-ins. Foods to leave out count from both.
+export function bringOver(theirs, mine) {
+  const id = (x) => x?.id ?? x?.date ?? x?.url ?? x, both = (t, m) => [...(m || []), ...(t || []).filter((x) => !(m || []).some((y) => id(y) === id(x)))], out = { ...theirs, ...mine }, st = theirs.settings || {}, my = mine.settings || {};
+  for (const [k, v] of Object.entries(theirs)) if (Array.isArray(v)) out[k] = both(v, mine[k]); else if (v && typeof v === 'object' && k !== 'weeks') out[k] = { ...v, ...mine[k] };
+  out.weeks = { ...mine.weeks }; for (const [k, w] of Object.entries(theirs.weeks || {})) if (!Object.keys(mine.weeks?.[k]?.portions || {}).length) out.weeks[k] = w;
+  for (const k of ['avoid', 'avoidText', 'allergens']) if (st[k] || my[k]) out.settings[k] = both(st[k], my[k]);
+  out.updatedAt = out.planEdit = stampAfter(theirs.updatedAt); return out;
 }
-let pushTimer = null, lastGet = null, unsent = false;
+let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
+export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
+export function startSending(uid) { sendFor = uid; }
+// What this phone and the account last had in common: that version's time and what was ticked in it (and the versions sent since, in case one arrived and only the answer was lost). Kept over a restart.
+export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common && common.uid === cloud.user?.id ? common : null; }
+function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
+export function agree(at, ticks) { note({ uid: cloud.user?.id, at, ticks, sent: [] }); }
+// A phone that has never noted it (just updated from v110 or older): how its own copy stands now is the best guess. Stored at once, so that what is changed before the first good read still counts as a change after a restart. A phone that has been cleared has nothing in common with any account.
+export function firstNote(st) { try { if (!st.owner) for (const k of ['fuel:common', 'fuel:active']) localStorage.removeItem(k); else if (!localStorage.getItem('fuel:common')) note({ uid: st.owner, at: st.updatedAt || '', ticks: ticksOf(st), sent: [], first: true }); } catch {} }
+// An answer older than what this phone last saw there. With no signal the website's offline copy hands out old answers, but a phone with a slow clock, on a version up to v110, can really have written one.
+// So the server itself is asked, with an update that changes nothing: those are never kept or answered from the phone.
+async function stillThere(uid, row) { const { data, error, status } = await cloud.client.from('user_state').update({ updated_at: row.updated_at }).eq('user_id', uid).eq('data->>updatedAt', row.data.updatedAt).select('user_id').then((r) => r, (e) => ({ error: e })); return error ? status >= 400 && status < 500 : !!data?.length; }
+// The account's copy; null = nothing saved there; false = it could not be read, which is not the same.
+export async function pullState() {
+  if (!cloud.user || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
+  const uid = cloud.user.id, had = agreed(), was = had?.at; asking++;
+  const { data, error } = await cloud.client.from('user_state').select('user_id, data, updated_at').eq('user_id', uid).abortSignal(AbortSignal.timeout?.(30000)).maybeSingle().then((r) => r, (e) => ({ error: e })), old = data?.user_id === uid && had && data.data?.updatedAt < was && !(await stillThere(uid, data)); asking--;
+  if (error || old || (data && data.user_id !== uid)) { if (error) set({ error: error.message }); return false; }
+  cloud.lastSync = new Date().toISOString(); // “synced 12:35” in Settings: also when there was nothing to send
+  return agreed()?.at === was ? data : false; // an upload got through while this was on its way: the answer may be older than that
+}
+let pushTimer = null, unsent = false, plain = false, missed = null, lookAgain = () => {}, sending = null, since = 0;
+const busy = () => sending && Date.now() - since < 30000; // one upload at a time, or the second would be turned down for not knowing about the first. One that hangs is not waited for
+export function onUnsent(fn) { lookAgain = fn; } // an upload that failed is not simply sent again: the other phone may have been at it by then, so the account is read first
 export function pushStateSoon(getState) {
-  lastGet = getState;
-  if (!cloud.user) return;
+  if (!cloud.user) { sendFor = null; return; } // changed while signed out: after signing in the account is read, and asked about, before anything goes up
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => pushState(getState()), 1500);
+  pushTimer = setTimeout(() => (asking || busy() ? pushStateSoon(getState) : pushState(getState())), 1500); // while the account is being asked, or an upload is on its way, the next one waits: it then carries everything changed since
 }
 export async function pushState(state) {
-  if (!cloud.user || !cloud.client) return;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) { unsent = true; return; } // no signal: it is saved on the phone and goes up when the signal is back
-  const uid = cloud.user.id;
-  const { error } = await cloud.client.from('user_state').upsert({ user_id: uid, data: state, updated_at: new Date().toISOString() });
+  const who = cloud.user?.id; if (busy()) await Promise.race([sending, new Promise((ok) => setTimeout(ok, 30000))]);
+  if (!cloud.user || !cloud.client || cloud.user.id !== who) return; // signed out, or someone else signed in, while it waited
+  if (!maySend() || (typeof navigator !== 'undefined' && navigator.onLine === false)) { unsent = true; return; } // not read yet, or no signal: it is saved on the phone and goes up later
+  const uid = cloud.user.id, had = agreed(), at = state.updatedAt, ticks = ticksOf(state);
+  if (had?.at && at === had.at) { unsent = false; return; } // the account has this one
+  if (had) note({ ...had, sent: [...had.sent, at].slice(-20) });
+  const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), over = had?.at && !plain && had.at !== missed; // over: only written if the account still has the version this phone knows about
+  since = Date.now(); const mine = sending = (over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row })).then((r) => r, (e) => ({ error: e })), { data, error, status } = await mine; if (sending === mine) sending = null;
   if (!cloud.user || cloud.user.id !== uid) return; // signed out, or someone else signed in, while it was sending
-  if (error) { unsent = true; if (/fetch|network|load failed/i.test(error.message || '')) return; set({ status: 'error', error: error.message }); } else { unsent = false; set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); }
+  if (over && error && status >= 400 && status < 500 && status !== 401) { plain = true; return pushState(state); } // a server that does not take the condition: as before
+  if (over && !error && !data?.length) { missed = had.at; unsent = true; sendFor = null; lookAgain(0); return; } // the other phone was first: nothing was written, look again. (If the account still has that version, the condition does not work there: as before)
+  if (!error) { unsent = false; agree(at, ticks); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); return; }
+  unsent = true; if (!/fetch|network|load failed/i.test(error.message || '')) set({ status: 'error', error: error.message });
+  if (!status || status >= 500) { sendFor = null; lookAgain(); } // no signal, or a server in trouble: tried again in a moment
 }
-// Back in signal: send what could not be sent.
-if (typeof window !== 'undefined') window.addEventListener('online', () => { if (unsent && lastGet && cloud.user) pushState(lastGet()); });
+// "Used today", for the owner's page: one small write a day, now that an open that changes nothing no longer sends the plan.
+export async function noteActive() {
+  if (!cloud.user) return; const day = `${cloud.user.id} ${new Date().toDateString()}`;
+  try { if (localStorage.getItem('fuel:active') === day) return; const { error } = await cloud.client.from('user_state').update({ updated_at: new Date().toISOString() }).eq('user_id', cloud.user.id); if (!error) localStorage.setItem('fuel:active', day); } catch {}
+}
+// Back in signal: read what could not be read, send what could not be sent.
+if (typeof window !== 'undefined') window.addEventListener('online', () => { if (cloud.user && (unsent || !maySend())) { sendFor = null; lookAgain(0); } });
