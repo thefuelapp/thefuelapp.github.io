@@ -2219,6 +2219,7 @@ function haptic(kind = 'tap') {
 // What "back" means on the screen you are looking at, or null when there is nowhere to go back to.
 function backTarget() {
   if (['sheet', 'intro', 'gate'].some((id) => !document.getElementById(id).hidden)) return null;
+  const pw = document.getElementById('paywall'); if (!pw.hidden) return { el: pw, go: closePaywall }; // it covers the page, so the page behind it must not move
   if (CM.id) return { el: document.getElementById('cookmode'), go: () => { if (CM.step > 0) { CM.step -= 1; cmRender(); } else cmClose(); } };
   if (S.tab === 'cook' && cookView) return { go: () => { cookView = null; render({ top: true, anim: 'pop' }); } };
   if (SUB_SCREENS.includes(S.tab)) return { go: screenBack };
