@@ -776,7 +776,7 @@ function planDock(w) {
   return `<div class="plandock" id="plan-dock"><span class="grow"><b>${st.filled >= st.slots ? `Week full · ${st.slots} meals` : `${st.filled} of ${st.slots} meals`}</b><small>${(w.overflow || []).length ? `Some portions won't fit` : `${st.avg}g protein a day · target ${S.settings.proteinTarget}g`}</small></span><button class="btn sun" data-action="plan-week">Done</button></div>`;
 }
 function planTop(w) {
-  const nudge = S.activeWeek === S.thisMon && (todayIdx() >= 5 || !liveDays(w).some(Boolean)) ? `<div class="card tipcard"><h3>${todayIdx() >= 6 ? 'This week is done' : 'This week is nearly done'}</h3><p class="small">Plan next week now so Sunday's cook and shop are sorted.</p><button class="btn small" data-action="week" data-week="${S.nextMon}">Plan next week</button></div>` : '';
+  const nudge = S.activeWeek === S.thisMon && (todayIdx() >= 5 || !liveDays(w).some(Boolean)) ? `<div class="card tipcard"><h3>${todayIdx() >= 6 ? 'This week is done' : 'This week is nearly done'}</h3><p class="small">Plan next week now so Sunday's cook and shop are sorted.</p><button class="btn small" data-action="week" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}>Plan next week</button></div>` : '';
   if (planAdd) return nudge; // Add meals view: the meal list is the page, so nothing above it may grow or shrink while you tick
   const recipes = REC(), ing = ING();
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); // gone days don't count as planned
@@ -981,7 +981,7 @@ function renderCook() {
   const freshRows = fresh.length ? `<h2>Made fresh, not batched</h2><div class="gl">${fresh.map((g) => `<button class="gr" data-action="cook-view" data-id="${g.recipe.id}" data-cookfresh="${g.recipe.id}">${photoImg(g.recipe, 'thumb')}<span class="gr-l">${esc(g.recipe.name)}<small>${g.portions} portion${g.portions > 1 ? 's' : ''} · ${g.days.length ? `on ${g.days.join(', ')}` : `${g.recipe.slots[0]}, a few minutes each`}</small></span>${ic('right', 16)}</button>`).join('')}</div>` : '';
   const usesRice = rs.list.some(({ recipe: r }) => (r.ingredients || []).some((x) => /rice/.test(x.id || '')));
   const nextRow = S.activeWeek === S.thisMon
-    ? `<button class="nextrow" data-action="go-tab" data-to="plan" data-week="${S.nextMon}"><span class="grow"><small>All boxed up?</small><b>Plan next week</b><span>${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}</span></span><i>${ic('go', 20)}</i></button>`
+    ? `<button class="nextrow" data-action="go-tab" data-to="plan" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}><span class="grow"><small>All boxed up?</small><b>Plan next week</b><span>${weekLocked(S.nextMon) ? 'Opens on Friday, or now with Premium' : `${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}`}</span></span><i>${ic('go', 20)}</i></button>`
     : `<button class="nextrow" data-action="go-tab" data-to="home"><span class="grow"><small>All boxed up?</small><b>Back to Home</b><span>See how the week adds up</span></span><i>${ic('go', 20)}</i></button>`;
   return `${head}${headCard}${dayRow}${hero}${tiles}${freshRows}
   ${usesRice ? `<p class="small muted" style="margin:14px 0 0">Rice: freeze cooked rice the same day unless it is eaten within 24 hours.</p>` : ''}
