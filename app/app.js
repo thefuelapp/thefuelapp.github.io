@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -555,7 +555,7 @@ function shopsDone(weeks) { const on = S.activeWeek; for (const k of weeks) if (
 // Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code, the tips and news already read) stays.
 function applyRemote(data, msg, had, newer = data.updatedAt > had?.at) {
   const rd = accountCopy(data), here = JSON.parse(JSON.stringify(S)), ours = had && changedHere(had); agree(data.updatedAt, rd); // copies, and noted first: what this phone changed goes onto the account's below, and must not count as the account's
-  const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, pwSeen: S.pwSeen || rd.pwSeen, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
+  const keep = { tab: S.tab, trial: S.trial || rd.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, pwSeen: S.pwSeen || rd.pwSeen, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
   if (had && !Object.keys(rd.weeks || {}).length) rd.monFirst = here.monFirst; // a damaged copy: a real one always has weeks
   if (had && !(ours && rd.weeks)) rd.weeks = { ...here.weeks, ...rd.weeks }; // no phone takes a week away: the old ones go by the date
@@ -570,9 +570,12 @@ function syncLater(ms = Math.min(300000, 1000 * 2 ** cloud.tries++) * (0.5 + Mat
 onUnsent(syncLater);
 async function syncOnSignIn() {
   clearTimeout(syncAgain); syncAgain = null; startSending(null); putOff = false;
-  const remote = await pullState(); const uid = cloud.user?.id; if (!uid) return;
-  const ours = S.owner === uid && !S.signedOutEdits, theirs = remote?.data;
-  if (remote === false) { if (!ours && !cloud.tries) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); syncLater(); return; } // not read: nothing on this phone or in the account is touched
+  if (cloud.user && !S.owner) { newHere(S); saveHere(); }
+  const ourOwn = () => S.owner === cloud.user?.id && !S.signedOutEdits && agreed()?.at !== ''; // the plan on this phone is this account's
+  const notYet = () => { if (cloud.user && !cloud.tries && !ourOwn()) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); }, slow = setTimeout(notYet, 6000); // an answer can also just stay away
+  const remote = await pullState(); clearTimeout(slow); const uid = cloud.user?.id; if (!uid) return;
+  const ours = ourOwn(), theirs = remote?.data;
+  if (remote === false) { notYet(); syncLater(); return; } // not read: nothing on this phone or in the account is touched
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
   // account and never saved into it: the phone starts from that account's own copy, or from blank.
   if (S.owner && S.owner !== uid) {
@@ -581,7 +584,7 @@ async function syncOnSignIn() {
     bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); if (theirs) agree(theirs.updatedAt, accountCopy(theirs)); settled(uid, theirs); render({ top: true }); ensureIntro(); return;
   }
   const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
-  const had = (S.owner === uid && agreed()) || asItStands(S, uid, S.owner === uid ? S.updatedAt || '' : ''); // a new phone and the account have nothing in common yet
+  const had = agreed() || asItStands(S, uid);
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
   // The first open after an update: nothing was noted yet, so it cannot be told whose week is the right one. It asks if a week that is planned on both would lose something.
@@ -595,7 +598,7 @@ async function syncOnSignIn() {
     if (!pick) { putOff = true; toast('Nothing changed. FU£L asks again next time, and saves nothing to your account until you pick one.', 5000); return; }
     const lists = { ...had, lists: true }; // the choice is about the plan: foods to leave out, own recipes, weigh-ins and spending stay from both
     if (pick === 'phone') { const rd = accountCopy(theirs); agree(theirs.updatedAt, rd); joinHere(rd, lists, true); S.planEdit = S.updatedAt = stampAfter(theirs.updatedAt); render(); } else applyRemote(theirs, 'Synced from your account', lists); // the plan chosen here is the newest, for the other phone too
-  } else if (theirs && S.owner === uid) settle(theirs, 'Synced from your account');
+  } else if (theirs && had.at !== '') settle(theirs, 'Synced from your account');
   else if (theirs) applyRemote(theirs, 'Synced from your account', had, planned(theirs) || !S.settings.onboarded); // a new phone: the account's plan and settings, or, when no meals are planned there, this phone's own
   settled(uid, theirs);
 }

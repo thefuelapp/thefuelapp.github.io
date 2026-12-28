@@ -156,6 +156,8 @@ export function owing() { note({ ...common, more: true }); } // this phone has c
 export const asItStands = (st, uid = st.owner, at = st.updatedAt || '') => ({ uid, at, ...asNow(st), sent: [], first: true }); // where nothing was noted: how this phone's own copy stands now
 // A phone that has never noted it (just updated from v110 or older): how its own copy stands now is the best guess. Stored at once, so that what is changed before the first good read still counts as a change after a restart. A phone that has been cleared has nothing in common with any account.
 export function firstNote(st) { try { if (!st.owner) for (const k of ['fuel:common', 'fuel:active']) localStorage.removeItem(k); else if (!localStorage.getItem('fuel:common')) note(asItStands(st)); } catch {} }
+// A new phone, just signed in: it has nothing in common with the account yet (at: ''). How it stands now is noted, so that what is added before the account has loaded is known to be the latest there is, also after a restart.
+export function newHere(st) { st.owner = cloud.user.id; note(asItStands(st, st.owner, '')); }
 // An answer older than what this phone last saw there. With no signal the website's offline copy hands out old answers, but a phone with a slow clock, on a version up to v110, can really have written one.
 // So the server itself is asked, with an update that changes nothing: those are never kept or answered from the phone.
 async function stillThere(uid, row) { const { data, error, status } = await cloud.client.from('user_state').update({ updated_at: row.updated_at }).eq('user_id', uid).eq('data->>updatedAt', row.data.updatedAt).select('user_id').then((r) => r, (e) => ({ error: e })); return error ? status >= 400 && status < 500 : !!data?.length; }

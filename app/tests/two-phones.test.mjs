@@ -277,3 +277,21 @@ test('first open after an update: ticks the older version could not send stay, a
   const sv = server(plan({ ...week({ chilli: 4, stew: 2 }, { ticks: { milk: true, eggs: false } }), updatedAt: at(-5) })), a = phone(sv, plan({ ...week({ chilli: 4 }, { ticks: { beef: true, eggs: true } }), updatedAt: at(-10) })); await a.open(9000);
   assert.ok(!a.asks()); assert.equal(ticks(sv), 'beef,milk'); assert.ok(a.has('beef') && a.has('milk') && !a.has('eggs')); assert.deepEqual(a.S.weeks[WEEK].portions, { chilli: 4, stew: 2 });
 });
+
+// ---- a new phone, before the account has loaded ----
+test('what is added on a new phone before the account has loaded is kept when it does, also after a restart; the rest is the account’s', async () => {
+  for (const restart of [false, true]) for (const how of ['refuse', 'fail']) {
+    const sv = server(plan({ customRecipes: [recipe('theirs')], library: ['theirs'], look: 'pine', settings: avoids({ budget: 35, goal: 'lose', allergens: ['nuts'] }) })), n = phone(sv, plan({ owner: undefined, weeks: {}, library: ['core_one'], settings: avoids({ budget: 20, avoidText: ['tuna'] }) }), { signedIn: false });
+    await n.open(); sv[how] = true; n.signIn(); await wait(3000); assert.ok(n.said.some((t) => /has not loaded yet/.test(t))); edit(n, (S) => { S.customRecipes.push(recipe('new_one')); S.library.push('new_one'); S.settings.avoid = ['pork']; S.settings.budget = 61; }); await wait(9000);
+    if (restart) { await n.open(9000); assert.ok(!n.asks()); edit(n, (S) => { S.weights = [{ date: '2026-12-29', kg: 81 }]; }); } assert.equal(sv.writes, 0, 'sent before the account was read'); sv[how] = false; n.signal(); await wait(20000); assert.ok(!n.asks());
+    for (const st of [n.S, n.stored(), sv.row.data]) { assert.equal(which(st.customRecipes), 'new_one,theirs'); assert.deepEqual([...st.library].sort(), ['new_one', 'theirs'], 'the account’s own list of recipes'); assert.equal(eats(st), 'nuts,pork,tuna'); assert.equal(st.settings.budget, 61, 'changed after signing in'); assert.equal(st.settings.goal, 'lose', 'the account’s'); assert.equal(st.look, 'pine'); assert.deepEqual(st.weeks[WEEK].portions, { chilli: 4 }); assert.equal(which(st.weights), restart ? '2026-12-29' : ''); }
+    assert.equal(told(n, CLASH) + told(n, /If something you removed/), 0); }
+});
+test('while the first read of the account hangs, the phone says after a few seconds that it has not loaded yet; a normal sign-in says nothing of the kind', async () => {
+  const sv = server(plan()), n = phone(sv, plan({ owner: undefined, weeks: {} }), { signedIn: false }); await n.open(); sv.slow = 15000; n.signIn(); await wait(8000); assert.equal(told(n, /has not loaded yet/), 1); await wait(40000); assert.equal(told(n, /has not loaded yet/), 1); assert.deepEqual(n.S.weeks[WEEK].portions, { chilli: 4 });
+  const ok = server(plan()), m = phone(ok, plan({ owner: undefined, weeks: {} }), { signedIn: false }); await m.open(); m.signIn(); await wait(20000); assert.equal(told(m, /has not loaded yet/), 0);
+});
+test('what someone adds before their account has loaded never goes into the next person’s', async () => {
+  const theirs = server(plan({ owner: 'you' })), sv = server(plan()), n = phone(sv, plan({ owner: undefined, weeks: {} }), { signedIn: false }); theirs.row.user_id = 'you'; await n.open(); sv.fail = true; n.signIn(); await wait(3000); edit(n, (S) => { S.customRecipes.push(recipe('hers')); S.settings.allergens = ['nuts']; }); await wait(3000); n.signOut(); await wait(1000);
+  n.store.set('auth-token', '{}'); Object.assign(n.C.cloud, { client: clientFor(theirs, n), user: { id: 'you' } }); n.app.syncOnSignIn(); await wait(20000); for (const st of [n.S, theirs.row.data]) { assert.equal(which(st.customRecipes), ''); assert.equal(eats(st), ''); }
+});
