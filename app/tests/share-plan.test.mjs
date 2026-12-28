@@ -45,16 +45,16 @@ test('a hostile payload is cut down to safe parts', () => {
   assert.equal(p.grid[0].breakfast, null); assert.equal(p.grid[0].lunch, null); assert.equal(p.grid[1].dinner, null); assert.equal(p.recipes.length, 1); const [r] = p.recipes; assert.equal('photo' in r, false); assert.equal(r.reheat, 'microwave'); assert.equal(r.cookMinutes, 0); assert.deepEqual(r.slots, ['lunch']); assert.deepEqual(r.ingredients, [{ id: 'rice', qty: 20000 }]);
   const m = importPlan(p, { known }); assert.equal(m.grid[1].breakfast, null, '__proto__ is not a recipe'); assert.equal(Object.getPrototypeOf(m.portions), Object.prototype); assert.equal(m.recipes[0].source, 'a shared week');
 });
-test('answers that are not a plan', () => { for (const raw of [null, {}, { ok: false }, served(null), served({ grid: [] }), served({ grid: Array(7).fill(d()) }), served(build(), { id: '<b>' })]) assert.equal(readPlan(raw), null); });
-test('the front page sends a plan link into the app, with its codes, and leaves every other visit alone', () => {
-  const js = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8').match(/<script>(\/\* a shared week.*?)<\/script>/s)[1];
-  const go = (search) => { let to = ''; new Function('location', js)({ search, replace: (u) => { to = u; } }); return to; };
-  assert.equal(go('?plan=abc'), '/app/?plan=abc'); assert.equal(go('?c=SAM&x=1&plan=abc&r=tt'), '/app/?plan=abc&r=tt&c=SAM'); assert.equal(go('?c=SAM'), ''); assert.equal(go(''), ''); assert.equal(go('?plan=//evil.com'), '/app/?plan=%2F%2Fevil.com');
-});
 test('the page a link opens warns about the snacks too, each recipe once', async (t) => {
   const page = {}, seen = [], had = [globalThis.document, globalThis.fetch]; t.after(() => { [globalThis.document, globalThis.fetch] = had; });
   const w = week(); w.grid[2].lunch = 'nuts'; globalThis.document = { getElementById: () => page }; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build(w))) }); // no request leaves the machine
   const screens = planScreens({ S: {}, esc: String, ic: () => '', photo: () => '', short: (r) => r.name, recipe: (id) => ({ id, name: id }), warn: (list) => { seen.push(...list.map((r) => r.id)); return list.some((r) => r.id === 'nuts') ? 'On your allergen list: nuts' : ''; } });
   await screens.openPlan('Ab3dEf7h'); assert.deepEqual([...seen].sort(), ['c_stew', 'chilli', 'curry', 'nuts', 'skyr_bowl']); assert.match(page.innerHTML, /<h1>[^<]*<\/h1>\s*<p class="labelnote">On your allergen list: nuts/, 'straight under the title: further down, the Import button covers it on a small phone');
   seen.length = 0; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build())) }); await screens.openPlan('Ab3dEf7h'); assert.ok(seen.includes('nuts'), 'nuts is only a snack here'); assert.match(page.innerHTML, /labelnote">On your allergen list: nuts/);
+});
+test('answers that are not a plan', () => { for (const raw of [null, {}, { ok: false }, served(null), served({ grid: [] }), served({ grid: Array(7).fill(d()) }), served(build(), { id: '<b>' })]) assert.equal(readPlan(raw), null); });
+test('the front page sends a plan link into the app, with its codes, and leaves every other visit alone', () => {
+  const js = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8').match(/<script>(\/\* a shared week.*?)<\/script>/s)[1];
+  const go = (search) => { let to = ''; new Function('location', js)({ search, replace: (u) => { to = u; } }); return to; };
+  assert.equal(go('?plan=abc'), '/app/?plan=abc'); assert.equal(go('?c=SAM&x=1&plan=abc&r=tt'), '/app/?plan=abc&r=tt&c=SAM'); assert.equal(go('?c=SAM'), ''); assert.equal(go(''), ''); assert.equal(go('?plan=//evil.com'), '/app/?plan=%2F%2Fevil.com');
 });
