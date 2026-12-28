@@ -209,7 +209,7 @@ export function lockIn(x) {
 
   return { refresh, page, homeCard,
     fromAddress() { if (!wantsChallenge(location.search)) return; try { const u = new URL(location.href); u.searchParams.delete('challenge'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch {} signup(); },
-    closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, signedIn: () => !!x.cloud.user,
+    closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, late: (week) => on === true && joined() && phase(now()) === 'final' && CHALLENGE.weeks.includes(week), signedIn: () => !!x.cloud.user,
     opened() { if (on === true && x.cloud.user) load(); else refresh(); },
     async checkedIn() { if (on === true && (await sync())) { try { await loadBoard(); } catch {} if (S.tab === 'home' || here()) x.render(); } },
     submit(form, fd) {
