@@ -188,8 +188,10 @@ export function drops(win, lose, from) {
   const same = (a, b) => markOf(a) === markOf(b); return Object.entries(lose.weeks || {}).some(([k, w]) => { const o = win.weeks?.[k]; if (k < from || !hasMeals(w) || !hasMeals(o)) return false;
     return same(o.portions, w.portions) ? !same([o.cookDay, o.days], [w.cookDay, w.days]) || !!(o.grid && w.grid && !same(o.grid, w.grid)) : Object.entries(w.portions).some(([id, n]) => o.portions[id] !== n); });
 }
+// What a week says, apart from its ticks and what the app writes down beside a tick by itself: how much it covered (bought), and the basics that came over from the week before (carried). A basic that came over and was then taken out is the person's own change.
+const ownWeek = ({ ticks, done, bought, carried = {}, pantry = {}, ...w }) => ({ ...w, pantry: Object.fromEntries(Object.keys({ ...pantry, ...carried }).filter((id) => pantry[id] === undefined || pantry[id] !== carried[id]).map((id) => [id, pantry[id] ?? 'out'])) });
 function pieces(st) {
-  const out = {}, put = (box, id, v, list) => { let mark = box[0] === 'weeks' ? '' : markOf(v); if (box[0] === 'weeks') { const { ticks, done, ...w } = v || {}; mark = (hasMeals(w) ? '1' : '0') + markOf(w); } if (mark) out[[...box, id].join('/')] = { box, id, v, list, mark }; }; // a week's mark begins with 0 when no meals are planned in it. Its ticks are counted one by one (addTicks)
+  const out = {}, put = (box, id, v, list) => { let mark = box[0] === 'weeks' ? '' : markOf(v); if (box[0] === 'weeks') mark = (hasMeals(v) ? '1' : '0') + markOf(ownWeek(v || {})); if (mark) out[[...box, id].join('/')] = { box, id, v, list, mark }; }; // a week's mark begins with 0 when no meals are planned in it. Its ticks are counted one by one (addTicks)
   for (const [k, v] of Object.entries(planOf(st))) if (Array.isArray(v)) for (const x of v) put([k], nameOf(x), x, true); else if (!v || typeof v !== 'object' || WHOLE.includes(k)) put([], k, v);
     else for (const [kk, vv] of Object.entries(v)) if (k === 'settings' && FOODS.includes(kk) && Array.isArray(vv)) for (const x of vv) put([k, kk], x, x, true); else put([k], kk, vv);
   return out;
@@ -197,7 +199,7 @@ function pieces(st) {
 export const marksOf = (st) => Object.fromEntries(Object.entries(pieces(st)).map(([p, x]) => [p, x.mark]));
 function putPiece(st, { box, id, list }, v) {
   let to = st; box.forEach((k, i) => { to = to[k] ||= list && i === box.length - 1 ? [] : {}; });
-  if (box[0] === 'weeks') { const { ticks, done } = to[id] || v; v = { ...v, ticks: { ...ticks } }; if (done) v.done = done; else delete v.done; }
+  if (box[0] === 'weeks') { const { ticks, done, bought } = to[id] || v; v = { ...v, ticks: { ...ticks } }; for (const [k, x] of Object.entries({ done, bought })) if (x) v[k] = x; else delete v[k]; }
   if (!list) { if (v === undefined) delete to[id]; else to[id] = v; return; }
   const i = to.findIndex((x) => nameOf(x) === id); if (v === undefined) to.splice(i, 1); else if (i < 0) to.push(v); else to[i] = v;
 }

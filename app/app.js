@@ -604,7 +604,9 @@ const changedHere = (had) => had.first || had.more || S.planEdit > had.at; // mo
 // What the other copy has changed goes onto the plan on this phone. mine: the plan here is this phone's own, and the other copy is the account's.
 function joinHere(other, had, mine, newer, all = true) { // all: not only the ticks
   const r = had && all ? joinInto(S, other, had, mine, newer) : { lost: [], weeks: [] }; bustCaches(); setupWeeks(() => {}); applyTheme();
-  const ticked = (had?.ticks && addTicks(S.weeks, ticksOf(other), had)) || [], any = new Set([...r.weeks, ...ticked]); if (any.size) shopsDone(any); r.ticked = ticked.length; return r; // what the ticks finish is saved with them
+  const ticked = (had?.ticks && addTicks(S.weeks, ticksOf(other), had)) || [], any = new Set([...r.weeks, ...ticked]);
+  for (const m of ticked) for (const [k, b] of Object.entries(other.weeks?.[m]?.bought || {})) if (S.weeks[m].ticks[k]) (S.weeks[m].bought ||= {})[k] ??= b; // what a tick covered on the other phone comes with it (noteBought)
+  if (any.size) shopsDone(any); r.ticked = ticked.length; return r; // what the ticks finish is saved with them
 }
 // Ticks that came together can finish the shop of a week that is not on screen. shopDone works on the week on screen, so each is put there for a moment. Last week's is left as it was.
 function shopsDone(weeks) { const on = S.activeWeek; for (const k of weeks) if (k >= S.thisMon) { S.activeWeek = k; shopDone(W()); } S.activeWeek = on; }
