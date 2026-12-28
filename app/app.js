@@ -1752,7 +1752,7 @@ function newIngredientForm() {
   <label class="field">Protein per 100g/ml (or per each)<input name="protein" type="number" inputmode="decimal" step="any" value="0"></label>
   <label class="field">Category<select name="category"><option>protein</option><option>carb</option><option>veg</option><option>fruit</option><option>dairy</option><option>tin</option><option>sauce</option><option>spice</option><option>cupboard</option></select></label>
   <label class="field">Kept in<select name="store"><option>fridge</option><option>freezer</option><option>cupboard</option></select></label>
-  <p class="small muted">It'll show as "no price on file" on the Shop tab until Claude adds a price.</p>
+  <p class="small muted">We have no price for it, so Shop lists it under "no price on file" and it is left out of the total.</p>
   <button class="btn block" type="submit">Save ingredient</button></form>`;
 }
 
