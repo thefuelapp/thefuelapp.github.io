@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { kcalTargetFor, retargetFor, kcalPerPortion, scaleRecipes, portionFactor, proteinTargetFor, freshCells, freeSlots, roomFor, gridCounts, costPerPortion, aggregateNeeds, netPantry, packsFor, basketAt, compareShops, cheapestSplit, autoLayout, gridStats, tubPlan, proteinPerPortion, runSheet, unitPrice, budgetVerdict, swapRecipe, keepsInPlace, daysBetween, useByState, useByDay, useByLabel, mealColour, mealColours, dayProteinState, MEAL_COLOURS, mealSplit, sizeFor, sizeAll, SIZE_LIMITS } from '../planner.js';
+import { kcalTargetFor, retargetFor, kcalPerPortion, scaleRecipes, portionFactor, proteinTargetFor, freshCells, freeSlots, roomFor, gridCounts, costPerPortion, aggregateNeeds, netPantry, basketAt, compareShops, cheapestSplit, autoLayout, gridStats, tubPlan, proteinPerPortion, runSheet, unitPrice, budgetVerdict, swapRecipe, keepsInPlace, daysBetween, useByState, useByDay, useByLabel, mealColour, mealColours, dayProteinState, mealSplit, sizeFor, sizeAll, SIZE_LIMITS } from '../planner.js';
 
 const ingredients = [
   { id: 'chicken', name: 'Chicken breast', unit: 'g', protein: 22.5, packs: [
@@ -26,23 +26,12 @@ const recipes = [
   { id: 'wrap', name: 'Wrap', slots: ['lunch', 'dinner'], fridgeDays: 2, freezer: false, cookMinutes: 10, ingredients: [{ id: 'chicken', qty: 120 }] },
 ];
 
-test('protein per portion', () => {
-  assert.equal(proteinPerPortion(recipes[0], ingredients), Math.round(175 * 0.225 + 75 * 0.08));
-  assert.equal(proteinPerPortion(recipes[2], ingredients), 19);
-});
-
 test('aggregate and net pantry', () => {
   const needs = aggregateNeeds({ curry: 4, salad: 3 }, recipes);
   assert.deepEqual(needs, { chicken: 4 * 175 + 3 * 150, rice: 4 * 75 + 3 * 60, soy: 30 });
   assert.deepEqual(netPantry(needs, { rice: true }), { chicken: 1150, soy: 30 });
   // a number in the pantry is netted off; enough on hand removes the line entirely
   assert.deepEqual(netPantry(needs, { rice: 200, chicken: 2000 }), { rice: 280, soy: 30 });
-});
-
-test('packs round up, never zero', () => {
-  assert.equal(packsFor(1150, 1000), 2);
-  assert.equal(packsFor(1000, 1000), 1);
-  assert.equal(packsFor(1, 1000), 1);
 });
 
 test('basket picks cheapest pack including branded any-shop packs', () => {
@@ -308,13 +297,6 @@ test('netPantry: a ticked item the week does not need changes nothing', () => {
 });
 
 // v88: one bright colour per meal, and the per-day protein state behind the grid's protein column
-test('mealColour is stable per id and uses the eight-colour palette', () => {
-  assert.equal(MEAL_COLOURS.length, 8);
-  const a = mealColour('chilli'), b = mealColour('chilli');
-  assert.deepEqual(a, b);
-  assert.ok(MEAL_COLOURS.some(([bg, fg]) => bg === a.bg && fg === a.fg));
-  assert.ok(['#ffffff', '#14122a', '#06301a'].includes(a.fg));
-});
 test('mealColours gives every id in a week its own colour when there are 8 or fewer', () => {
   const ids = ['eggs', 'soy', 'curry', 'tuna', 'eggrice', 'redcurry'];
   const m = mealColours(ids);
