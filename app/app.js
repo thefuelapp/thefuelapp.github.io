@@ -2687,7 +2687,7 @@ function onAction(e) {
   else if (a === 'sinc' || a === 'sdec') { w.snacks[id] = Math.max(0, (w.snacks[id] || 0) + (a === 'sinc' ? 1 : -1)); if (!w.snacks[id]) delete w.snacks[id]; save(); refreshPlan(rowSel(id)); }
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
   else if (a === 'signout') {
-    askChoice('Sign out of this phone?', [{ value: 'keep', label: 'Sign out', sub: 'Your plan stays on this phone' }, { value: 'clear', label: 'Sign out and clear this phone', sub: 'For a shared or borrowed phone. Your plan stays in your account.', ghost: true }]).then(async (v) => {
+    askChoice('Sign out of this phone?', [{ value: 'keep', label: 'Sign out', sub: `Your plan stays on this phone${storePremium() ? '. Premium goes with your account: to get it back, sign in again or tap Restore purchases in Settings' : ''}` }, { value: 'clear', label: 'Sign out and clear this phone', sub: 'For a shared or borrowed phone. Your plan stays in your account.', ghost: true }]).then(async (v) => {
       if (!v) return; toast('Signing out…', 4000);
       if (v === 'keep') await Promise.race([pushState(syncable()).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); // the last save gets two seconds at most
       else if (!(await savedToAccount(4000))) { // clearing deletes this phone's copy, so not before the account has it
