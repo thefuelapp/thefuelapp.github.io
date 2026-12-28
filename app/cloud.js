@@ -151,11 +151,11 @@ export async function pushState(state) {
   const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), over = had?.at && !plain && had.at !== missed; // over: only written if the account still has the version this phone knows about
   since = Date.now(); const mine = sending = (over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row })).then((r) => r, (e) => ({ error: e })), { data, error, status } = await mine; if (sending === mine) sending = null;
   if (!cloud.user || cloud.user.id !== uid) return; // signed out, or someone else signed in, while it was sending
-  if (over && error && status >= 400 && status < 500 && status !== 401) { plain = true; return pushState(state); } // a server that does not take the condition: as before
+  if (over && error && (status === 400 || status === 405)) { plain = true; return pushState(state); } // a server that does not take the condition: as before
   if (over && !error && !data?.length) { missed = had.at; unsent = true; sendFor = null; lookAgain(0); return; } // the other phone was first: nothing was written, look again. (If the account still has that version, the condition does not work there: as before)
   if (!error) { unsent = false; cloud.tries = 0; agree(at, ticks); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); return; }
-  unsent = true; if (!/fetch|network|load failed/i.test(error.message || '')) set({ status: 'error', error: error.message });
-  if (!status || status >= 500) { sendFor = null; lookAgain(); } // no signal, or a server in trouble: tried again in a moment
+  unsent = true; plain = false; if (!/fetch|network|load failed/i.test(error.message || '')) set({ status: 'error', error: error.message });
+  if (!status || status >= 500 || status === 408 || status === 429) { sendFor = null; lookAgain(); } // no signal, or a server in trouble or too busy: tried again in a moment
 }
 // "Used today", for the owner's page: one small write a day, now that an open that changes nothing no longer sends the plan.
 export async function noteActive() {

@@ -109,6 +109,14 @@ test('a save still waiting for its turn when someone signs out never goes to the
   theirs.row.user_id = 'you'; a.signOut(); Object.assign(a.C.cloud, { client: clientFor(theirs, a), user: { id: 'you' } }); a.app.syncOnSignIn(); await wait(40000); assert.equal(a.S.settings.budget, 99); assert.equal(theirs.writes, 0, 'something of the first person’s was written there'); assert.equal(theirs.row.data.settings.budget, 99);
 });
 test('a server that does not take the condition still gets the plan', async () => { const sv = server(plan()); sv.strict = false; const a = phone(sv, plan()); await a.open(); a.budget(47); await wait(5000); assert.equal(sv.row.data.settings.budget, 47); });
+test('one upload turned down for a passing reason does not make this phone write over the other one’s changes', async () => {
+  for (const [code, again] of [[429, true], [408, true], [403, false]]) { const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); sv.down = code; a.tick('beef'); await wait(1700); sv.down = 0;
+    if (again) { await wait(9000); assert.equal(ticks(sv), 'beef', `${code}: not tried again by itself`); await b.back(); }
+    b.budget(38); b.tick('milk'); await wait(3000); a.tick('rice'); await wait(9000); assert.equal(sv.row.data.settings.budget, 38, `${code}: overwritten`); assert.equal(ticks(sv), 'beef,milk,rice'); assert.equal(a.S.settings.budget, 38); }
+});
+test('a server that turns everything down for a while (400) is not taken for one that does not know the condition', async () => {
+  const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); sv.down = 400; a.tick('beef'); await wait(9000); sv.down = 0; b.budget(38); await wait(3000); a.tick('rice'); await wait(9000); assert.equal(sv.row.data.settings.budget, 38, 'overwritten'); assert.equal(ticks(sv), 'beef,rice');
+});
 test('an old answer kept by the website’s offline copy is not taken for the account: what was ticked since stays', async () => {
   const sv = server(plan()), a = phone(sv, plan()); sv.keeps = true; await a.open(); for (const k of ['beef', 'rice', 'milk']) a.tick(k); await wait(5000); assert.equal(ticks(sv), 'beef,milk,rice');
   sv.fail = true; await a.open(6000); assert.ok(a.has('beef') && a.has('rice') && a.has('milk'), 'gone from the phone'); a.tick('eggs'); await wait(9000); sv.fail = false; await wait(40000); assert.equal(ticks(sv), 'beef,eggs,milk,rice'); assert.ok(a.has('eggs'));
