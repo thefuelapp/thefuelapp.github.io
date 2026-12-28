@@ -21,8 +21,12 @@ is archived as `~/Projects/fuel-app-ARCHIVED`. Never run that script again, and 
 3. `npm run check` (every app script parses, the site's files are present, the tests pass).
 4. Open a pull request. GitHub runs the same check and the database tests on it (`.github/workflows/tests.yml`). Merging it is the deploy.
 
-**On a weak signal** the app opens from a whole copy of itself kept on the phone. Opening it always asks the site first, and a new version is
-used at once. Only when the site has not begun to answer within two seconds, a new version takes more than ten to arrive, or there is no signal, does the
+**Opened again within two days** the app is there at once, from a whole copy of itself kept on the phone, and asks the site behind that. After a
+merge such an open therefore starts on the old version, once; it moves over by itself as soon as the new one is stored, if nobody has touched
+anything yet, and otherwise when the app is next put away with nothing half-done, or at the next open. A version that does not start on a phone is
+never opened this way, so its repair is there on the very next open.
+
+**After longer, or on a weak signal**, opening asks the site first, and a new version is used at once. Only when the site has not begun to answer within two seconds, a new version takes more than ten to arrive, or there is no signal, does the
 copy open instead, and then the newer version is there the next time. For up to 25 minutes after a merge a phone may keep opening its old copy if the site's files do not yet
 belong together. Nothing has to be run or remembered for any of this, except that a new file the app opens with goes in `ASSETS` in
 `app/sw.js` (the tests say so). To take it out, press Revert on its pull request: phones clear the copies themselves the next time they
