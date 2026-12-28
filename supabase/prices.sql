@@ -96,7 +96,9 @@ create or replace function public.owner_price_queue() returns json language plpg
 begin
   if not fuel_is_owner() then raise exception 'not allowed'; end if;
   return json_build_object(
-    'pending', (select coalesce(json_agg(p), '[]'::json) from (select * from ingredient_prices where status = 'pending' order by updated_at desc limit 500) p),
+    'pending', (select coalesce(json_agg(p), '[]'::json) from (select * from ingredient_prices w where status = 'pending'
+      and not exists (select 1 from ingredient_prices l where l.ingredient_id = w.ingredient_id and l.shop = w.shop and l.pack_name = w.pack_name and l.status = 'live' and l.checked_at > w.checked_at) -- a newer price has gone in since
+      order by updated_at desc limit 500) p),
     'reports', (select coalesce(json_agg(r), '[]'::json) from (select id, ingredient_id, shop, pack_name, reported_price, created_at from price_reports where status = 'new' order by created_at desc limit 500) r),
     'runs', (select coalesce(json_agg(x), '[]'::json) from (select id, shop, started_at, finished_at, ok, seen, changed, pending, note from price_refresh_runs order by started_at desc limit 20) x));
 end $$;
@@ -112,6 +114,10 @@ begin
   if p_kind = 'pending' then
     if not exists (select 1 from ingredient_prices where ingredient_id = p_ingredient and shop = p_shop and pack_name = p_pack and status = 'pending') then
       return json_build_object('ok', false, 'error', 'Already decided');
+    end if;
+    if p_accept and exists (select 1 from ingredient_prices l join ingredient_prices w using (ingredient_id, shop, pack_name)
+        where l.ingredient_id = p_ingredient and l.shop = p_shop and l.pack_name = p_pack and l.status = 'live' and w.status = 'pending' and l.checked_at > w.checked_at) then
+      return json_build_object('ok', false, 'error', 'A newer price has gone in since this one was read, so nothing was changed.');
     end if;
     -- the decision replaces the row it was compared with (or an older refusal)
     delete from ingredient_prices where ingredient_id = p_ingredient and shop = p_shop and pack_name = p_pack
