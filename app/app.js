@@ -661,7 +661,7 @@ function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
   const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${/^Week of/.test(lab) ? 'to' : `${fmtDate(S.activeWeek)} –`} ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
-  const next = homeTop(w);
+  const next = clashNote() + homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
   if (!planned) return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
@@ -734,7 +734,7 @@ function isAvoided(r) {
   const typed = avoidTyped(); return typed.length > 0 && typedHides(r, typed);
 }
 // Meals planned before something was ticked, typed or put on the allergen list, this week (from today) and next. A tick never changes a planned week by itself:
-// this says which meals, on the sheet you ticked it on and on Plan, and takes them out if you tap the button.
+// this says which meals, on the sheet you ticked it on and on Home, Plan and Shop, and takes them out if you tap the button.
 const firstDay = (key) => (key === S.thisMon ? (new Date().getDay() + 6) % 7 : 0);
 const clashes = () => [S.thisMon, S.nextMon].map((key) => ({ key, ids: M.plannedThat(S.weeks[key], (id) => { const r = recById(id); return !!r && isAvoided(r); }, firstDay(key)) })).filter((c) => c.ids.length);
 function clashNote() {
@@ -1462,7 +1462,7 @@ function renderShop() {
   // v88: price → where are you shopping → basics → save fold → the list → stock-ups → extras → facts → share → next
   const verdictHtml = verdict.state === 'ok' ? `<p class="verdict ok">✓ ${P.gbp(verdict.left)} under your ${P.gbp(budget)}</p>` : `<p class="verdict over">${P.gbp(verdict.over)} over your ${P.gbp(budget)} · <a href="#" data-action="open-save"${lockAttr('compare')}>Where can I save?</a></p>`;
   const myShopCard = isLocked() && !S.settings.myShop ? `<div class="card myshop"><h3>Where do you shop?</h3><p class="small muted" style="margin:2px 0 10px">Your list is for one supermarket. Pick yours; you can change it in Settings.</p><div class="chip-row">${P.SHOPS.map((x) => `<button class="chip ${x === chosen.shop ? 'on' : ''}" data-action="my-shop" data-shop="${x}">${P.SHOP_NAMES[x]}</button>`).join('')}</div></div>` : '';
-  return `${shopTop}
+  return `${shopTop}${clashNote()}
   ${myShopCard}
   ${doneBox}
   <div class="card shophead slim"><div class="row"><span class="grow"><b class="bigtotal">${P.gbp(chosen.weekly)}</b> <span class="muted">at ${P.SHOP_NAMES[chosen.shop]}</span></span><span class="leftn"><b>${toGet.length}</b> left</span></div>
