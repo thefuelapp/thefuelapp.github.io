@@ -710,8 +710,12 @@ function renderMore() {
 // ----- Plan -----
 const AVOID = M.AVOID; // the lists live in memory.js, where a test keeps them complete
 function avoidedIds() { return new Set((S.settings.avoid || []).flatMap((k) => AVOID[k]?.ids || [])); }
-// Free-text avoids ("mushrooms", "prawn") match ingredient names and recipe names, loosely singular/plural.
-function avoidTerms() { return (S.settings.avoidText || []).map((t) => t.toLowerCase().replace(/s$/, '')).filter(Boolean); }
+// Free-text avoids ("mushrooms", "gluten", "nuts"): what each one covers is worked out in memory.js, once per change of the words or the recipes.
+let TYPED = { key: '', raw: null, list: [], byId: {} };
+function avoidTyped() { const words = S.settings.avoidText || [], key = words.join('|'), raw = RAW(); if (TYPED.key !== key || TYPED.raw !== raw) { const names = [...ING(), ...raw].map((x) => x.name); TYPED = { key, raw, list: words.map((t) => M.typedMeans(t, names)), byId: Object.fromEntries(ING().map((i) => [i.id, i])) }; } return TYPED.list; }
+const typedHides = (r, means) => M.typedHides(r, means, { byId: TYPED.byId, resolve: resolveFor(null), allergens: DATA.allergens, groups: AVOID });
+// Typed words that hide no meal at all (a spelling, a food we do not cook with, or the allergen list did not load): said out loud, never shown as if they worked.
+function idleWords() { const means = avoidTyped(); return (S.settings.avoidText || []).filter((t, i) => !RAW().some((r) => typedHides(r, [means[i]]))); }
 // What the recipe is known to contain of the allergens you picked (data/allergens.json). Not in that file = unknown, so an empty answer never means safe.
 function flagged(r) { const mine = S.settings.allergens || []; if (!mine.length || !DATA.allergens) return []; return M.allergensIn(r, DATA.allergens, resolveFor(null)).filter((a) => mine.includes(a)); }
 const needs = (r) => M.needsText(M.missingKit(r, M.kitOf(S.settings))); // "Needs an oven", or nothing
@@ -721,12 +725,15 @@ const allergenWords = (list) => list.map((a) => M.ALLERGENS[a].toLowerCase()).jo
 function isAvoided(r) {
   if (flagged(r).length) return true;
   const av = avoidedIds(); if (av.size > 0 && r.ingredients.some((x) => av.has(x.id))) return true;
-  const terms = avoidTerms(); if (!terms.length) return false;
-  const names = [r.name, ...r.ingredients.map((x) => ingById(x.id)?.name || x.id)].join(' | ').toLowerCase();
-  return terms.some((t) => names.includes(t));
+  const typed = avoidTyped(); return typed.length > 0 && typedHides(r, typed);
 }
-function avoidTextChips(action) { return `<div class="chip-row" style="margin-top:8px">${(S.settings.avoidText || []).map((t) => `<button class="chip on" data-action="${action}" data-term="${esc(t)}">${esc(t)} ×</button>`).join('')}</div>`; }
-function addAvoidText(inputId) { const inp = document.getElementById(inputId); const v = (inp?.value || '').trim().toLowerCase().slice(0, 40); if (!v) return false; S.settings.avoidText ||= []; if (S.settings.avoidText.length >= 40) return false; if (!S.settings.avoidText.includes(v)) S.settings.avoidText.push(v); save(); return true; }
+function avoidTextChips(action) { const idle = idleWords(), allergy = avoidTyped().some((m) => m.allergens.length); return `<div class="chip-row" style="margin-top:8px">${(S.settings.avoidText || []).map((t) => `<button class="chip ${idle.includes(t) ? '' : 'on'}" data-action="${action}" data-term="${esc(t)}">${esc(t)}${idle.includes(t) ? ': hides nothing' : ''} ×</button>`).join('')}</div>${allergy ? '<p class="small muted">Allergies: always check labels. We only know the obvious ones, and brands differ.</p>' : ''}`; }
+function addAvoidText(inputId) {
+  const foods = M.typedFoods(document.getElementById(inputId)?.value); if (!foods.length) return false;
+  S.settings.avoidText ||= []; if (S.settings.avoidText.length >= 40) return false; for (const v of foods) if (S.settings.avoidText.length < 40 && !S.settings.avoidText.includes(v)) S.settings.avoidText.push(v); save();
+  const idle = idleWords().filter((t) => foods.includes(t)); if (idle.length) toast(`No meal mentions ${idle.map((t) => `“${t}”`).join(' or ')}, so nothing is hidden for ${idle.length > 1 ? 'them' : 'it'}. Check the spelling, or type the foods one at a time.`, 6000);
+  return true;
+}
 function removeAvoidText(term) { S.settings.avoidText = (S.settings.avoidText || []).filter((t) => t !== term); save(); }
 function suggestions(n = 6) { const list = REC(), ing = ING(), raw = (RAW_C.byId ||= Object.fromEntries(RAW().map((r) => [r.id, r]))); // ranked on the recipe as written: protein per £ is the same at any portion size, but the rounded resized numbers are not, and the first Quick pick used to swap the chips under your thumb
   return list.filter((r) => inLibrary(r.id) && !r.slots.includes('snack') && canSuggest(r) && r.cookMinutes > 0).map((r) => { const o = raw[r.id] || r, c = P.costPerPortion(o, ing).cost; return { r, score: c ? P.proteinPerPortion(o, ing) / c : 0 }; }).sort((a, b) => b.score - a.score).slice(0, n).map((x) => x.r); }
@@ -2008,7 +2015,7 @@ function renderSettings() {
       + (tiered() ? (sub ? gr('Your subscription', sub.trial ? 'Free trial' : sub.product === PRODUCTS().monthly ? 'Monthly' : 'Yearly', open('premium')) : premium() ? '' : gr('FU£L Premium', iapTrialDays('yearly') ? `${iapTrialDays('yearly')} days free` : 'See plans', 'data-action="paywall" data-why="settings"', { cls: 'accent', sub: 'Every shop compared, plan ahead, swaps, every recipe' }) + gr('Restore purchases', '', 'data-action="iap-restore"', { plain: true }))
         : webSub() ? gr('Manage or cancel', '', 'data-action="web-manage"') : canBuy && canSell() ? gr('FU£L Premium', `${esc(webPlans().yearly?.perMonth || '')}/month`, 'data-action="buy-open"', { cls: 'accent', sub: `Billed ${esc(webPlans().yearly?.price || '')}/year, or ${esc(webPlans().monthly?.price || '')} monthly` }) : '')
       + (canBuy && GROWTH_OK && !matesHidden() ? gr('Or free for life: bring 3 mates', `${Math.min(3, S.mate?.planned || 0)} of 3`, open('mates')) : '');
-  const L = LOOKS[lookKey()]; const avoidN = st.avoid.length + (st.avoidText || []).length;
+  const L = LOOKS[lookKey()]; const avoidN = st.avoid.length + (st.avoidText || []).length - idleWords().length;
   const log = Object.values(S.spendLog || {}); const avg = log.length ? log.reduce((t, v) => t + v.total, 0) / log.length : 0;
   return `<div class="navbar"><button class="navback" data-action="settings-back">${ic('left', 18)}Back</button></div><h1>Settings</h1>
   ${gl('', account)}
