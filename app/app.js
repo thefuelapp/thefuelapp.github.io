@@ -2270,6 +2270,7 @@ function dropPicked(target) {
   if (!target || target.classList.contains('off')) return;
   const to = { d: +target.dataset.day, s: target.dataset.slot };
   if (to.d === from.d && to.s === from.s) return;
+  if (isPast(to.d)) { toast('That day has gone, so the meal stays where it was.', 3000); return; }
   const w = W();
   const tmp = w.grid[from.d][from.s]; w.grid[from.d][from.s] = w.grid[to.d][to.s]; w.grid[to.d][to.s] = tmp;
   portionsFromGrid(); refreshPlan();
@@ -2280,7 +2281,7 @@ function hideHint() { document.getElementById('hint')?.classList.remove('on'); }
 function showUndo(text, fn, ms = 5000) { let u = document.getElementById('undo'); if (!u) { u = document.createElement('div'); u.id = 'undo'; u.setAttribute('role', 'status'); u.innerHTML = '<span></span><button type="button">Undo</button>'; document.body.appendChild(u); } u.firstChild.textContent = text; u.lastChild.onclick = () => { hideUndo(); fn(); }; u.classList.add('on'); clearTimeout(showUndo.t); showUndo.t = setTimeout(hideUndo, ms); }
 function hideUndo() { clearTimeout(showUndo.t); document.getElementById('undo')?.classList.remove('on'); }
 function onDragStart(e) {
-  const cell = e.target.closest('.cell'); if (!cell || cell.classList.contains('empty') || cell.classList.contains('off') || e.button > 0 || drag.src) return;
+  const cell = e.target.closest('.cell'); if (!cell || cell.classList.contains('empty') || cell.classList.contains('off') || isPast(+cell.dataset.day) || e.button > 0 || drag.src) return;
   if (picked) return; // a tap while holding something is handled by the click handler
   drag.src = cell; drag.x = drag.lx = e.clientX; drag.y = drag.ly = e.clientY; drag.active = false; drag.touch = e.pointerType !== 'mouse';
   try { cell.setPointerCapture(e.pointerId); } catch {}
@@ -2308,7 +2309,7 @@ function moveGhost(x, y) {
   drag.ghost.style.display = 'none';
   const under = document.elementFromPoint(x, y)?.closest('.cell');
   drag.ghost.style.display = '';
-  const ok = under && under !== drag.src && !under.classList.contains('off');
+  const ok = under && under !== drag.src && !under.classList.contains('off') && !isPast(+under.dataset.day);
   if (drag.over && drag.over !== under) drag.over.classList.remove('over');
   if (ok) { under.classList.add('over'); drag.over = under; } else drag.over = null;
   autoScroll(y);
