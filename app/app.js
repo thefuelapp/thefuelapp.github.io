@@ -2754,6 +2754,11 @@ function onInput(e) {
   else if (t.dataset.extraSearch !== undefined) { const tmp = document.createElement('div'); tmp.innerHTML = extrasSheet(t.value); document.getElementById('extra-list').innerHTML = tmp.querySelector('#extra-list').innerHTML; }
 }
 function refreshCard(fn) { const v = document.getElementById('view'); const card = v.querySelector('.card'); if (card) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); card.innerHTML = tmp.querySelector('.card').innerHTML; } }
+// The id of a recipe or food typed in by hand: the same name is the same one, typed over. Two different names never share an id, even with no a to z in them.
+function ownId(name, list) {
+  const same = list.find((x) => (x.name || '').toLowerCase() === name.toLowerCase()); if (same) return same.id;
+  const base = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 76); let id = base; for (let n = 2; list.some((x) => x.id === id); n++) id = `${base}_${n}`; return id;
+}
 function onSubmit(e) {
   e.preventDefault();
   const f = e.target; const fd = new FormData(f);
@@ -2813,14 +2818,14 @@ function onSubmit(e) {
     save(); closeSheet(); render(); return;
   }
   if (f.id === 'ing-form') {
-    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 80);
+    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ownId(name, S.customIngredients);
     S.customIngredients = S.customIngredients.filter((i) => i.id !== id).concat([{ id, name, unit: fd.get('unit'), protein: +fd.get('protein') || 0, category: fd.get('category'), store: fd.get('store'), packs: [] }]);
     bustCaches(); save(); closeSheet(); // back to the recipe, whose lists were made before this ingredient was
     for (const list of [...document.getElementById('ing-rows').querySelectorAll('select'), document.getElementById('ing-row-t').content.querySelector('select')]) if (![...list.options].some((o) => o.value === id)) list.add(new Option(`${name} (${fd.get('unit')})`, id));
     return;
   }
   if (f.id === 'recipe-form') {
-    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 80);
+    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ownId(name, S.customRecipes);
     const slots = fd.getAll('slot'); if (!slots.length) { toast('Pick at least one slot.'); return; }
     const ings = [...f.querySelectorAll('.ing-row')].map((r) => ({ id: r.querySelector('[name=ing]').value, qty: +r.querySelector('[name=qty]').value })).filter((x) => x.qty > 0);
     if (!ings.length) { toast('Add at least one ingredient.'); return; }
