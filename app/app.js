@@ -935,7 +935,7 @@ function planTop(w) {
   const colours = weekColours(w);
   const cell = (v, i, s) => {
     if (!w.days[i]) return `<div class="cell off"></div>`;
-    if (isPast(i)) { const r = v && !P.isOut(v) ? recById(P.isTub(v) ? P.tubRecipe(v) : v) : null; return `<button class="cell past" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">${r ? esc(r.name) : P.isOut(v) ? 'Not eaten' : '—'}</span>${r ? '<span class="ctag">✓ eaten · tap if not</span>' : ''}</button>`; }
+    if (isPast(i)) { const r = v && !P.isOut(v) ? recById(P.isTub(v) ? P.tubRecipe(v) : v) : null; return `<button class="cell past" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">${r ? esc(r.name) : P.isOut(v) ? 'Not eaten' : '—'}</span>${r ? '<span class="ctag">✓ eaten</span>' : ''}</button>`; }
     if (!v) return `<button class="cell empty" data-action="cell" data-day="${i}" data-slot="${s}">+ add</button>`;
     if (P.isOut(v)) return `<button class="cell out" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">Skipped</span><span class="ctag">nothing bought</span></button>`;
     if (P.isTub(v)) { const r = recById(P.tubRecipe(v)); return `<button class="cell tubcell" style="${mealStyle(P.tubRecipe(v), colours)}" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">${esc(r?.name || '')}</span><span class="ctag">from the freezer</span></button>`; }
