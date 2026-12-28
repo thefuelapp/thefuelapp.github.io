@@ -1019,6 +1019,7 @@ svg.ico { display: inline-block; vertical-align: -3px; flex: none; }
 .grid2 .cell .cname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .grid2 .cell .ctag { font-size: 12px; font-weight: 600; opacity: .85; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .grid2 .cell:has(.ctag) .cname { -webkit-line-clamp: 2; line-clamp: 2; }
+.grid2 .cell.out .ctag { white-space: normal; } /* "nothing bought" is wider than a cell on every phone; "Skipped" above it is one word, so there is room for two lines */
 .grid2 .cell.empty { background: var(--panel); border: 1.5px dashed var(--edge2); color: var(--accent); box-shadow: none; align-items: center; justify-content: center; font-size: 13px; }
 .grid2 .cell.off { background: repeating-linear-gradient(135deg, var(--panel-2) 0 6px, var(--panel) 6px 12px); box-shadow: none; }
 .grid2 .cell.past { background: var(--panel-2); color: var(--muted); box-shadow: none; } .grid2 .cell.past .cname { text-decoration: line-through; } .grid2 .cell.past .ctag { color: var(--text); }
