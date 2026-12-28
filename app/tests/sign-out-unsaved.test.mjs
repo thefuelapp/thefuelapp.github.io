@@ -8,10 +8,10 @@ const src = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const lift = (from, to) => { const i = src.indexOf(from); return i < 0 ? '' : src.slice(i, src.indexOf(to, i) + to.length); };
 const CODE = `${lift('async function savedToAccount(', '\n}\n')}\n if (0) ; ${lift("else if (a === 'signout') {", '\n  }\n')}`;
 
-// line: whether a save reaches the account at each go; answers: what the person taps, sheet by sheet.
-function phone({ line = () => true, answers }) {
+// line: whether a save reaches the account at each go; answers: what the person taps, sheet by sheet; agreed: what the phone has noted as being in the account.
+function phone({ line = () => true, answers, agreed = null }) {
   const s = { asked: [], cleared: false, signedOut: false, goes: 0, account: { updatedAt: 'old' }, S: { updatedAt: 'new' } }; const picks = [...answers];
-  const known = { a: 'signout', S: s.S, KEY: 'k', syncable: () => ({ ...s.S }), pushState: async (st) => { s.goes += 1; const ok = line(s.goes); if (ok === 'never') return new Promise(() => {}); if (ok) s.account = st; }, pullState: async () => (line(s.goes) ? { data: s.account } : null),
+  const known = { a: 'signout', S: s.S, KEY: 'k', syncable: () => ({ ...s.S }), pushState: async (st) => { s.goes += 1; const ok = line(s.goes); if (ok === 'never') return new Promise(() => {}); if (ok) s.account = st; }, agreed: () => agreed || { at: s.account.updatedAt },
     signOut: async () => { s.signedOut = true; }, askChoice: async (title, options) => { s.asked.push([title, ...options.map((o) => `${o.label}: ${o.sub}`)].join(' | ')); return picks.shift() ?? null; },
     localStorage: { removeItem: () => { s.cleared = true; } }, location: { reload() {} }, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 20) / 4), toast: () => {} };
   const env = new Proxy(known, { has: (t, k) => typeof k === 'string' && (k in t || !(k in globalThis)), get: (t, k) => (k in t ? t[k] : k === Symbol.unscopables ? undefined : () => {}) });
@@ -32,4 +32,8 @@ test('waiting: once the changes are in the account, it signs out and clears by i
 });
 test('plain "Sign out" keeps the plan on the phone, so it asks nothing more', async () => {
   const s = await phone({ line: () => 'never', answers: ['keep'] }); assert.equal(s.asked.length, 1); assert.equal(s.signedOut, true); assert.equal(s.cleared, false);
+});
+test('no signal, but nothing has changed since the account last had it: no question. A note that is only a guess does ask', async () => {
+  const s = await phone({ line: () => false, answers: ['clear'], agreed: { at: 'new' } }); assert.equal(s.asked.length, 1); assert.equal(s.cleared, true);
+  const guess = await phone({ line: () => false, answers: ['clear'], agreed: { at: 'new', first: true } }); assert.equal(guess.asked.length, 2); assert.equal(guess.cleared, false);
 });

@@ -1889,11 +1889,11 @@ function accountCard() {
   const until = cloud.planExpires ? ` until ${fmtDate(cloud.planExpires.slice(0, 10))}` : '';
   return `<div class="row"><span class="grow"><b>${esc(cloud.user.email)}</b><span class="sub muted">Access${until}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span><button class="btn ghost small" data-action="signout">Sign out</button></div>`;
 }
-// Has the account got what is on this phone? Sends it, then reads it back. again: keeps trying until the time is up.
+// Has the account got what is on this phone? Sends it, then looks at what the two last agreed on (not at the account's newest copy: the other phone may have saved since, and nothing here is lost then). A note that is only a guess (first) is no proof. again: keeps trying until the time is up.
 async function savedToAccount(ms, again) {
   const end = Date.now() + ms, nap = (t) => new Promise((r) => setTimeout(r, t));
   do {
-    const at = S.updatedAt, got = navigator.onLine !== false && pushState(syncable()).then(pullState).then((r) => r?.data?.updatedAt === at, () => false);
+    const has = () => { const c = agreed(); return !!c?.at && !c.first && c.at === S.updatedAt; }, got = pushState(syncable()).then(has, () => false);
     if (await Promise.race([got, nap(end - Date.now())])) return true;
   } while (again && end - Date.now() > 1500 && !(await nap(1500)));
   return false;
