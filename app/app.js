@@ -2370,6 +2370,8 @@ function onDragEnd(e) {
 function suppressClick() { const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', stop, { capture: true }), 400); }
 
 // ---------- events ----------
+// What a backup holds: everything that is yours. Not what belongs to this phone or to an account (the free week, the mate code, which screen is open).
+const BACKUP = ['weeks', 'activeWeek', 'customRecipes', 'customIngredients', 'settings', 'inbox', 'library', 'coreSeen', 'tweaks', 'freshDefault', 'tubs', 'useBy', 'extras', 'loan', 'spendLog', 'checkins', 'meals', 'streak', 'weights', 'weightAsk', 'adjSnooze', 'look'];
 function onAction(e) {
   const el = e.target.closest('[data-action]');
   if (picked && !(el && el.dataset.action === 'cell')) { dropPicked(null); }
@@ -2626,10 +2628,12 @@ function onAction(e) {
   else if (a === 'rm-row') el.closest('.ing-row').remove();
   else if (a === 'new-ingredient') openSheet(newIngredientForm());
   else if (a === 'export') {
-    const txt = JSON.stringify({ weeks: S.weeks, activeWeek: S.activeWeek, customRecipes: S.customRecipes, customIngredients: S.customIngredients, settings: S.settings, inbox: S.inbox });
+    const txt = JSON.stringify(Object.fromEntries(BACKUP.map((k) => [k, S[k]])));
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Backup copied. Paste it somewhere safe.'), () => showText('Copy this backup', txt));
   } else if (a === 'import') {
-    askText('Paste your backup', 'Paste the backup text here').then((txt) => { if (!txt) return; try { const raw = JSON.parse(txt); if (!raw || typeof raw !== 'object' || !raw.weeks || !raw.settings) throw new Error('not a backup'); const pick = {}; for (const k of ['weeks', 'activeWeek', 'customRecipes', 'customIngredients', 'settings', 'inbox']) if (k in raw) pick[k] = raw[k]; Object.assign(S, cleanState(pick)); if (typeof S.activeWeek !== 'string') S.activeWeek = null; bustCaches(); setupWeeks(save); planAdd = null; save(); render(); toast('Backup restored'); } catch { toast('That did not look like a backup.'); } });
+    askText('Paste your backup', 'Paste the backup text here').then((txt) => { if (!txt) return; const was = JSON.stringify(S), tab = S.tab; try { const raw = JSON.parse(txt); if (!raw || typeof raw !== 'object' || !raw.weeks || !raw.settings) throw new Error('not a backup'); const pick = {}; for (const k of BACKUP) if (k in raw) pick[k] = raw[k]; Object.assign(S, cleanState(pick)); if (typeof S.activeWeek !== 'string') S.activeWeek = null; bustCaches(); setupWeeks(() => {}); planAdd = null; applyTheme();
+      for (const t of ['home', 'plan', 'shop', 'cook', 'pantry', tab]) { S.tab = t; render(); } save(); toast('Backup restored'); // every page is drawn once before it is kept: a damaged backup would leave an empty screen at every launch
+    } catch { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(was)); bustCaches(); applyTheme(); render(); toast('That did not look like a backup. Nothing was changed.'); } });
   } else if (a === 'reset') { ask('Wipe plans, pantry and your own recipes on this phone?', 'Wipe', true).then((ok) => { if (ok) { localStorage.removeItem(KEY); location.reload(); } }); }
 }
 function addIngRow() { const t = document.getElementById('ing-row-t'); document.getElementById('ing-rows').appendChild(t.content.cloneNode(true)); }
