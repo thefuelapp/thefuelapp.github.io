@@ -1882,6 +1882,15 @@ function accountCard() {
   const until = cloud.planExpires ? ` until ${fmtDate(cloud.planExpires.slice(0, 10))}` : '';
   return `<div class="row"><span class="grow"><b>${esc(cloud.user.email)}</b><span class="sub muted">Access${until}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span><button class="btn ghost small" data-action="signout">Sign out</button></div>`;
 }
+// Has the account got what is on this phone? Sends it, then reads it back. again: keeps trying until the time is up.
+async function savedToAccount(ms, again) {
+  const end = Date.now() + ms, nap = (t) => new Promise((r) => setTimeout(r, t));
+  do {
+    const at = S.updatedAt, got = navigator.onLine !== false && pushState(syncable()).then(pullState).then((r) => r?.data?.updatedAt === at, () => false);
+    if (await Promise.race([got, nap(end - Date.now())])) return true;
+  } while (again && end - Date.now() > 1500 && !(await nap(1500)));
+  return false;
+}
 // The door. Since v81 nobody meets it on the way in: the first week is free with no account. It appears only when the free week is over
 // and nothing else unlocks the app (a purchase, a code, or three mates), and offers exactly that: pick a plan, or get it free.
 function checkoutUrl(plan = PW.plan) { const link = webLink(plan); return link && cloud.user ? `${link}${link.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(cloud.user.id)}&prefilled_email=${encodeURIComponent(cloud.user.email)}` : ''; }
@@ -2679,7 +2688,15 @@ function onAction(e) {
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
   else if (a === 'signout') {
     askChoice('Sign out of this phone?', [{ value: 'keep', label: 'Sign out', sub: 'Your plan stays on this phone' }, { value: 'clear', label: 'Sign out and clear this phone', sub: 'For a shared or borrowed phone. Your plan stays in your account.', ghost: true }]).then(async (v) => {
-      if (!v) return; toast('Signing out…', 4000); await Promise.race([pushState(syncable()).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); await signOut(); // the last save gets two seconds at most
+      if (!v) return; toast('Signing out…', 4000);
+      if (v === 'keep') await Promise.race([pushState(syncable()).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); // the last save gets two seconds at most
+      else if (!(await savedToAccount(4000))) { // clearing deletes this phone's copy, so not before the account has it
+        let go; do {
+          go = await askChoice('Your latest changes are not in your account yet', [{ value: 'wait', label: 'Wait for them to save', sub: 'Then this phone signs out and clears' }, { value: 'clear', label: 'Sign out and clear anyway', sub: 'Those changes are lost', ghost: true }]);
+          if (!go) return; if (go === 'wait') toast('Saving to your account…', 20000);
+        } while (go === 'wait' && !(await savedToAccount(20000, true)));
+      }
+      await signOut();
       if (v === 'clear') { try { localStorage.removeItem(KEY); } catch {} location.reload(); return; }
       gateScreen(); render(); toast('Signed out');
     });
