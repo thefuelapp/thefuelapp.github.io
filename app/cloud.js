@@ -36,7 +36,7 @@ export async function initCloud() {
   if (!cloud.enabled) return;
   const link = resetLink(); if (link === 'expired') dropLink(); if (link) set({ recovery: link });
   try {
-    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
+    const { createClient } = await library();
     cloud.client = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     const { error } = link === 'opening' ? await cloud.client.auth.initialize() : {}; // the library's own check of the link, already under way
     const { data } = await cloud.client.auth.getSession(); const uid = data.session?.user?.id;
@@ -54,19 +54,40 @@ async function applySession(session) {
   set({ status: cloud.user ? 'signed-in' : 'signed-out' });
 }
 
+// The sign-in library comes over the network. If it does not load at launch it is asked for again: when someone signs in, when the signal is back, when the
+// app is brought back to the front, and every 20 seconds. An iPhone that got only some of its files does not fetch the others again until the app is
+// reopened, so the second go is the one-file version.
+const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/', NO_ANSWER = 'No answer from FU£L. Check your signal and try again.';
+let libAsk = null, opening = null;
+function library() {
+  return libAsk ||= import(`${LIB}+esm`).catch(() => new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = `${LIB}dist/umd/supabase.js`; s.onload = () => ok(globalThis.supabase); s.onerror = () => { s.remove(); no(); }; document.head.append(s);
+  })).catch(() => { libAsk = null; if (typeof window !== 'undefined') setTimeout(loadAgain, 20000); throw new Error(NO_ANSWER); });
+}
+function loadAgain() { if (cloud.status === 'error' && !cloud.client && !libAsk) initCloud(); }
+if (typeof window !== 'undefined') window.addEventListener('online', loadAgain);
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadAgain(); });
+// Signing in, making an account and "Forgot password": waits for the library, gives up after 20 seconds, and says "no signal" in plain words.
+async function askAuth(go) {
+  let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error(NO_ANSWER)), 20000); });
+  const asked = (async () => { await library(); if (!cloud.client) await (opening ||= initCloud().finally(() => { opening = null; })); return go(cloud.client.auth); })();
+  try {
+    const { data, error } = await Promise.race([asked, late]).catch((e) => { throw /fetch|network|load failed/i.test(e.message) ? new Error(NO_ANSWER) : e; });
+    if (error) throw /Retryable/.test(error.name || '') || error.status >= 500 ? new Error(NO_ANSWER) : error;
+    return data;
+  } finally { clearTimeout(t); }
+}
+
 // Email + password. No confirmation email: "Confirm email" is off in the Supabase project, so sign-up logs you straight in.
 export async function signIn(email, password) {
-  const { error } = await cloud.client.auth.signInWithPassword({ email, password });
-  if (error) throw error;
+  await askAuth((auth) => auth.signInWithPassword({ email, password }));
 }
 export async function signUp(email, password) {
-  const { data, error } = await cloud.client.auth.signUp({ email, password });
-  if (error) throw error;
+  const data = await askAuth((auth) => auth.signUp({ email, password }));
   if (!data.session) throw new Error('Account created but not signed in. Try signing in.');
 }
 export async function resetPassword(email) {
-  const { error } = await cloud.client.auth.resetPasswordForEmail(email, { redirectTo: isNative() ? WEB_APP_URL : location.href.split('#')[0] });
-  if (error) throw error;
+  await askAuth((auth) => auth.resetPasswordForEmail(email, { redirectTo: isNative() ? WEB_APP_URL : location.href.split('#')[0] }));
 }
 export async function redeemCode(code) {
   const { data, error } = await cloud.client.rpc('redeem_code', { p_code: code });
