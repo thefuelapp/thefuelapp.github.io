@@ -5,7 +5,7 @@ const SW = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), APP = 
 const abs = (r) => new URL(typeof r === 'string' ? r : r.url, APP).href, bare = (u) => u.split('?')[0];
 // site(url) -> a Response, or an error thrown for no signal
 function phone(site, src = SW) {
-  const boxes = new Map(), on = {}, asked = [], lost = new Set(); // lost: files the phone lists but no longer has, until that whole copy is deleted
+  const boxes = new Map(), on = {}, asked = [], clock = [], lost = new Set(); // clock: what the worker is waiting for. lost: files the phone lists but no longer has, until that whole copy is deleted
   const find = (box, r, o) => { for (const [u, res] of box) if (!lost.has(u) && (o?.ignoreSearch ? bare(u) === bare(abs(r)) : u === abs(r))) return res.clone(); };
   const open = async (name) => { if (!boxes.has(name)) boxes.set(name, new Map()); const box = boxes.get(name); const c = {
     match: async (r, o) => find(box, r, o), keys: async () => [...box.keys()].map((url) => ({ url })), delete: async (r) => box.delete(abs(r)),
@@ -14,9 +14,10 @@ function phone(site, src = SW) {
   const caches = { open, keys: async () => [...boxes.keys()], delete: async (n) => { lost.clear(); return boxes.delete(n); }, match: async (r, o) => { for (const b of boxes.values()) { const hit = find(b, r, o); if (hit) return hit; } } };
   const get = async (r, o) => { asked.push(abs(r)); return site(abs(r), o); };
   const self = { location: new URL('sw.js', APP), addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, clients: { claim() {} } };
-  const start = () => vm.runInNewContext(src, { self, caches, fetch: get, URL, Response, setTimeout, console }); start(); // the browser may stop the worker and start it again at any moment: what is kept stays, its memory does not
+  const start = () => vm.runInNewContext(src, { self, caches, fetch: get, URL, Response, console, setTimeout: (f, ms) => { clock.push({ f, ms }); } }); start(); // the browser may stop the worker and start it again at any moment: what is kept stays, its memory does not
   const run = (k) => { let p; on[k]({ waitUntil: (x) => { p = x; } }); return p; };
-  return { boxes, asked, lost, restart: start, install: async () => { await run('install'); await run('activate'); },
+  const pass = (ms) => { for (const c of clock.splice(0)) if (c.ms <= ms) c.f(); else clock.push({ ...c, ms: c.ms - ms }); };
+  return { boxes, asked, lost, restart: start, pass, install: async () => { await run('install'); await run('activate'); },
     ask: async (url, o = {}) => { let p; on.fetch({ request: { url: abs(url), method: 'GET', mode: 'cors', ...o }, respondWith: (x) => { p = x; }, waitUntil() {} }); const r = p ? await p : await get(url); await new Promise((d) => setTimeout(d, 5)); return r; } };
 }
 const page = (v) => (u) => new Response(`${bare(u).slice(APP.length) || 'page'} ${v}`); // every file says which version it is from
@@ -118,4 +119,24 @@ test('files the phone lists but no longer has are not taken for a whole copy, an
 test('the list of kept files has every file the app needs to start', () => {
   const here = (f) => new URL('../' + f, import.meta.url), seen = new Set(); const walk = (f) => { if (seen.has(f)) return; seen.add(f); for (const [, g] of fs.readFileSync(here(f), 'utf8').matchAll(/^\s*(?:import|export)[^'"\n]*from '\.\/([\w-]+\.js)'/gm)) walk(g); }; walk('app.js');
   assert.ok(seen.size > 8); for (const f of seen) assert.ok(LIST.includes('./' + f), f); for (const f of LIST) assert.ok(fs.existsSync(here(f)), f);
+});
+
+// ---------- a line that is there but lets nothing through ----------
+const never = () => new Promise(() => {}), tick = () => new Promise((r) => setTimeout(r, 15));
+test('nothing gets through: the kept copy opens after about three seconds, the library and the font with it', async () => {
+  const lib = 'https://cdn.jsdelivr.net/npm/thing@1/+esm', font = 'https://fonts.googleapis.com/css2?family=x';
+  for (const stuck of [/./, /app\.js/, /sw\.js/]) { const { p, now } = phoneOn(siteAt('v1')); await p.install(); await p.ask(lib); await p.ask(font); await p.ask('img/meals/curry.jpg');
+    now.site = (u) => (stuck.test(u) ? never() : siteAt('v2', { name: 'fuel-next' })(u)); let page = null; p.ask('./', nav).then((r) => r.text()).then((x) => { page = x; });
+    await tick(); p.pass(2000); await tick(); assert.equal(page, null, 'it gives the line a moment'); p.pass(1500); await tick(); assert.match(page || '', /v1$/, String(stuck));
+    now.site = never; const got = []; for (const f of ['app.js', 'data/recipes.json', lib, font]) p.ask(f).then(() => got.push(f)); await tick(); p.pass(0); await tick(); assert.deepEqual(got.sort(), ['app.js', 'data/recipes.json', lib, font].sort(), 'no second wait for these');
+    let photo = false; p.ask('img/meals/curry.jpg').then(() => { photo = true; }); await tick(); p.pass(3000); await tick(); assert.ok(photo); }
+});
+test('files that arrive after the wait never replace the copy the app is running from', async () => {
+  const { p, now } = phoneOn(siteAt('v1')); await p.install(); const late = []; now.site = (u) => new Promise((r) => { late.push(() => r(siteAt('v2')(u))); });
+  const page = p.ask('./', nav); await tick(); p.pass(3000); assert.match(await (await page).text(), /v1$/);
+  for (let i = 0; i < 3; i++) { late.splice(0).forEach((f) => f()); await tick(); } assert.match(await (await p.ask('planner.js')).text(), /v1$/);
+});
+test('a first visit on a slow line is never cut short: there is no copy to fall back on', async () => {
+  let go; const p = phone((u) => new Promise((r) => { go = () => r(siteAt('v1')(u)); })); let page = null; p.ask('about-this.html', nav).then(async (r) => { page = await r.text(); });
+  await tick(); p.pass(60000); await tick(); assert.equal(page, null); go(); await tick(); assert.match(page, /v1$/);
 });
