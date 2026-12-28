@@ -12,7 +12,7 @@ import * as M from './memory.js';
 import { paymentsCarryOn } from './cloud.js';
 import { planScreens, drawCard } from './share-plan.js';
 import { lockIn } from './community.js';
-import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
+import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue, savePhone, cannotSaveText } from './insights.js';
 
 const KEY = 'fuel:v1';
 const APP_VERSION = 'v110';
@@ -119,13 +119,16 @@ function syncable() { const { tab, search, planSearch, planFilter, pantrySearch,
 // What only says where this phone is or has been (the week on screen, tips seen, the count of opens) is kept, and goes up with the next edit, but is not an edit.
 const edits = () => { const { updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, pwSeen, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest } = syncable(); return JSON.stringify(rest, (k, v) => (v && typeof v === 'object' && !Object.keys(v).length ? undefined : v)); }; // an empty list made ready by opening a page is not an edit either
 let lastEdits = edits();
-function saveHere(now = edits()) { lastEdits = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } // housekeeping the app does by itself: it does not make this phone's copy the newest one
+function saveHere(now = edits()) { lastEdits = now; const why = savePhone(KEY, S); if (why !== cannotSave) { cannotSave = why; drawCannotSave(); } } // housekeeping the app does by itself: it does not make this phone's copy the newest one
 function save(tick) { // save(true): a tick on the shopping list. It is an edit, but not a change to the plan (S.planEdit)
   carryOn(); // basics that follow a change into next week go with it: found out later, by looking at next week, they would count as an edit of their own
   const now = edits(), edited = now !== lastEdits;
   if (edited) { const last = S.updatedAt; S.updatedAt = stampAfter(last); S.planEdit = tick === true ? S.planEdit || last : S.updatedAt; if (cloud.enabled && !cloud.user && !signedInHere() && S.settings?.onboarded) S.signedOutEdits = 1; } // used on sign-in: this phone was changed signed out, so ask before replacing its plan
   saveHere(now); if (edited) pushStateSoon(syncable); notePlanned();
 }
+// The phone would not save (full, or the browser blocks it): one box at the top of the page until it saves again or they tap OK. Told once, then left alone.
+let cannotSave = '', cannotSaveSeen = false;
+function drawCannotSave() { document.getElementById('cannotsave')?.remove(); if (cannotSave && !cannotSaveSeen) document.getElementById('view').insertAdjacentHTML('afterbegin', `<div class="bad-box" id="cannotsave">${cannotSaveText(cannotSave, !!cloud.user)}<br><button class="btn ghost" data-action="cannot-save-ok" style="margin-top:8px">OK</button></div>`); }
 
 // ---------- the free first week, and who can use the app ----------
 // Everyone gets every feature free: no account, no card. Since v86 the clock starts at the first PLANNED week (7+ meals), not at
@@ -488,6 +491,7 @@ async function boot() {
   if (canUse()) ensureIntro();
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
+    drawCannotSave(); // what it says depends on being signed in
     const gated = gateScreen(); pwOver();
     if (introOpen() && !INTRO.step) introStep(0); // the welcome screen: "Sign in" goes once they have
     if (cloud.user && !S.settings.onboarded && !S.owner) { if (S.setupFirst) S.signedOutEdits = 1; else S.updatedAt = null; } // signed in on the welcome screen: only a week from a shared link is worth asking about, or the account's copy it is
@@ -635,7 +639,7 @@ function render(opts = {}) {
   const body = page(); const inRecipe = S.tab === 'cook' && !!cookView; // the recipe page and the screens under More carry their own Back, so no brand bar
   view.classList.toggle('has-dock', page === renderPlan || inRecipe); view.classList.toggle('bare', inRecipe);
   const bar = `<div class="brandbar">${S.tab === 'settings' ? '' : `<button class="gear" data-action="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`}<span class="wordmark" aria-label="Fuel">FU<b>£</b>L</span>${S.tab === 'settings' ? '' : trialPill()}</div>`;
-  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar) + body;
+  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar) + body; drawCannotSave();
   view.scrollTop = opts.top ? 0 : y; showPill(view); drawnLocked = isLocked();
   view.classList.remove('push', 'pop'); // a page turn never outlives the next draw (an animation paused in the background would leave the page dim)
   if (opts.anim) { void view.offsetWidth; view.classList.add(opts.anim); view.addEventListener('animationend', () => view.classList.remove('push', 'pop'), { once: true }); }
@@ -2762,6 +2766,7 @@ function onAction(e) {
   }
   else if (a === 'clear-pantry') { ask(`Untick everything for ${weekLabel(S.activeWeek).toLowerCase()}? Everything your meals need goes back on the shop list.`, 'Untick all').then((ok) => { if (ok) { const had = Object.keys(w.pantry); w.pantry = {}; w.useUp = {}; had.forEach(dropUseBy); useByOpen.clear(); save(); render(); toast('Pantry cleared'); } }); }
   else if (a === 'clear-week') { ask(`Clear every meal and snack from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.snacks = {}; w.ticks = {}; w.cooked = {}; delete w.done; delete w.skipped; P.layWeek(w, REC()); save(); planAdd = null; render({ top: true }); } }); }
+  else if (a === 'cannot-save-ok') { cannotSaveSeen = true; drawCannotSave(); }
   else if (a === 'close-sheet') dismissSheet();
   else if (a === 'cell' && picked) { dropPicked(el); }
   else if (a === 'cell' && isPast(+el.dataset.day)) { pastCell(w, +el.dataset.day, el.dataset.slot); }
