@@ -41,13 +41,13 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data, error } = await admin.rpc('void_purchase', { p_intent: String(intent) });
     // v102: a FULL refund also takes the access back (a part refund leaves it). The unlock row remembers which payment bought it.
-    let removed = 0;
+    let removed = 0, again = !!error && error.code !== 'PGRST202'; // again: ask Stripe to send it once more (PGRST202 = growth.sql is not installed)
     if (ch.refunded === true) {
       const { data: gone, error: e3 } = await admin.from('entitlements').delete().like('source', `stripe:%|${intent}`).select('user_id');
-      removed = gone?.length || 0; if (e3) console.log(JSON.stringify({ refund: true, removeError: e3.message }));
+      removed = gone?.length || 0; if (e3) { again = true; console.log(JSON.stringify({ refund: true, removeError: e3.message })); }
     }
     console.log(JSON.stringify({ refund: true, voided: data, accessRemoved: removed, error: error?.message || null }));
-    return new Response('ok');
+    return again ? new Response('try again', { status: 503 }) : new Response('ok');
   }
   const act = decide(evt);
   if (act.do === 'ignore') return new Response(`ignored: ${act.why}`);
@@ -69,15 +69,17 @@ Deno.serve(async (req) => {
   const s = act.session;
   // Who paid: the account id the app put on the link, but only if it is a real account. Anything else falls back to the email on the receipt.
   let userId: string | null = typeof s.client_reference_id === 'string' && UUID.test(s.client_reference_id) ? s.client_reference_id : null;
-  if (userId) { const { data, error } = await admin.auth.admin.getUserById(userId); if (error || !data?.user) userId = null; }
+  let failed = false; // a lookup that failed is not the same as nobody being there: Stripe is asked to try again
+  if (userId) { const { data, error } = await admin.auth.admin.getUserById(userId); if (error && error.status !== 404) failed = true; if (error || !data?.user) userId = null; }
   const email: string | null = s.customer_details?.email || s.customer_email || null;
   if (!userId && email) {
     for (let page = 1; page <= 50 && !userId; page++) { // every account, a thousand at a time
-      const { data } = await admin.auth.admin.listUsers({ page, perPage: 1000 }); const users = data?.users || [];
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 }); if (error) { failed = true; break; } const users = data?.users || [];
       userId = users.find((u) => (u.email || '').toLowerCase() === email.toLowerCase())?.id || null;
       if (users.length < 1000) break;
     }
   }
+  if (!userId && failed) { console.log(JSON.stringify({ sale: s.id, problem: 'could not look the account up' })); return new Response('try again', { status: 503 }); }
   if (!userId) { console.log(JSON.stringify({ sale: s.id, problem: 'paid, but no account matches' })); return new Response('no matching user', { status: 202 }); }
   if (act.do === 'start') {
     const { data: row, error: e0 } = await admin.from('entitlements').select('plan, expires_at, source').eq('user_id', userId).maybeSingle();
