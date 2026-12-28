@@ -304,6 +304,35 @@ export function autoLayout(portions, recipes, cookDay = 0, days = [true, true, t
   return { grid, overflow };
 }
 
+// Lay the week out again. from = today: the days before it have gone, so their meals stay as they are and every other portion goes on the days from then on.
+// Once a day that has gone had a meal in it the plan is being changed, not made, so the meals still to come stay put too: one more portion takes a free slot,
+// one fewer comes out of the last day that has it. shuffle = the person asked for a new order. Mutates w.
+export function layWeek(w, recipes, from = 0, shuffle = false) {
+  const rec = byId(recipes), days = w.days.map((on, i) => on && i >= from), gone = (w.grid || []).slice(0, from), running = !shuffle && gone.some((d) => SLOTS.some((s) => d[s]));
+  const left = { ...w.portions }, locked = {};
+  for (const d of gone) for (const s of SLOTS) if (isRecipeCell(d[s])) left[d[s]] -= 1;
+  (w.grid || []).forEach((d, i) => { if (days[i]) for (const s of SLOTS) { const v = d[s]; if (isOut(v) || isTub(v)) locked[`${i}-${s}`] = v; else if (running && left[v] > 0) { locked[`${i}-${s}`] = v; left[v] -= 1; } } });
+  let { grid, overflow } = autoLayout(left, recipes, w.cookDay, days, locked); const over = overflow.length > 0;
+  // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
+  if (over) { const fit = gridCounts(grid); for (const v of Object.values(locked)) if (isRecipeCell(v)) fit[v] -= 1; ({ grid, overflow } = autoLayout(fit, recipes, w.cookDay, days, locked)); }
+  gone.forEach((d, i) => { for (const s of SLOTS) grid[i][s] = isRecipeCell(d[s]) && !rec[d[s]] ? null : d[s]; }); // a deleted recipe has nothing left to show
+  w.grid = grid; w.overflow = overflow; if (over || from) w.portions = gridCounts(grid);
+  for (const k of Object.keys(w.fresh || {})) { const [d, s] = k.split('-'); if (!isRecipeCell(grid[+d]?.[s])) delete w.fresh[k]; }
+}
+// Skip a day, or put it back. Its own meals wait in w.skipped, so nothing else in the week moves and they come back with the day. A freezer tub goes back to the
+// freezer meanwhile. ok(id) = may this meal come back? Mutates w and tubs.
+export function toggleDay(w, i, tubs = {}, ok = () => true) {
+  const day = { breakfast: null, lunch: null, dinner: null }, was = w.skipped?.[i];
+  if (w.days[i]) {
+    (w.skipped ||= {})[i] = { meals: w.grid[i], fresh: SLOTS.filter((s) => w.fresh?.[`${i}-${s}`]) };
+    for (const s of SLOTS) { const v = w.grid[i][s]; if (isTub(v)) tubs[tubRecipe(v)] = (tubs[tubRecipe(v)] || 0) + 1; delete w.fresh?.[`${i}-${s}`]; }
+  } else if (was) {
+    for (const s of SLOTS) { const v = was.meals?.[s]; if (isOut(v)) day[s] = v; else if (isTub(v)) { if (tubs[tubRecipe(v)] > 0) { tubs[tubRecipe(v)] -= 1; day[s] = v; } } else if (v && ok(v)) { day[s] = v; if (was.fresh?.includes(s)) (w.fresh ||= {})[`${i}-${s}`] = true; } }
+    delete w.skipped[i];
+  }
+  w.days[i] = !w.days[i]; w.grid[i] = day; w.portions = gridCounts(w.grid); w.overflow = [];
+}
+
 // Day-by-day pick for one slot. The k-th pick is eaten k + startAge days after the cook (startAge 1 for the Sunday-before cook: Monday is day 1).
 export function sequence(countMap, rec, cap = 7, startAge = 0) {
   const left = { ...countMap };
