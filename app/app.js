@@ -1644,10 +1644,10 @@ function linkForm() {
 function recipeDetail(r) {
   const ing = ING();
   const custom = S.customRecipes.some((c) => c.id === r.id);
+  const wide = custom ? 'btn block" style="margin-top:12px' : 'btn grow', main = inLibrary(r.id) ? `<button class="${wide}" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button>` : `<button class="${wide}" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`; // your own recipe has a third button, Delete: three do not fit on one line
   const c = P.costPerPortion(r, ing);
   const ings = P.scaleIngredients(r, 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
   const lib = inLibrary(r.id);
-  const wide = custom ? 'btn block" style="margin-top:12px' : 'btn grow', main = lib ? `<button class="${wide}" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button>` : `<button class="${wide}" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`; // your own recipe has a third button, Delete: three do not fit on one line
   return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>
   <h2>Per portion${r.tweaked ? ' <span class="badge">edited by you</span>' : ''}</h2><div class="ing-list">${ings}</div>
   <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}"${lockAttr('swaps')}>Change the ingredients${lockMark()}</button>
