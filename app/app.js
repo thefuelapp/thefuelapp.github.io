@@ -1362,7 +1362,7 @@ function autoPlan(seed = 1, opts = {}) {
     if (!r) { const n = mainsIn(eats); toast(n < 4 ? `Only ${n} of our lunches and dinners are ones you eat and can cook, too few for a week. Take something off your list in Settings to bring more back.` : 'Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', n < 4 ? 6000 : 3500); return; }
     const extra = isLocked() ? Object.keys(r.portions).filter((id) => !inLibrary(id)) : [];
     for (const id of Object.keys(r.portions)) if (S.library && !S.library.includes(id)) S.library.push(id);
-    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; rearrange(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
+    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; delete w.cooked; rearrange(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
     const changed = [...(opts.changed || [])]; const nm = (id) => shortName(recById(id)).toLowerCase();
     if (r.noBreakfast) changed.push('Breakfasts are left empty: we have none yet that you eat and can cook.');
     if (extra.length) changed.push(`Added ${extra.map((id) => recById(id).name).join(', ')} from the full library: too few of the free recipes are ones you eat.`);
