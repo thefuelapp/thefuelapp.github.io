@@ -14,7 +14,7 @@ function phone(site, src = SW) {
   const caches = { open, keys: async () => [...boxes.keys()], delete: async (n) => { lost.clear(); return boxes.delete(n); }, match: async (r, o) => { for (const b of boxes.values()) { const hit = find(b, r, o); if (hit) return hit; } } };
   const get = async (r, o) => { asked.push(abs(r)); return site(abs(r), o); };
   const self = { location: new URL('sw.js', APP), addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, clients: { claim() {} } };
-  const start = () => vm.runInNewContext(src, { self, caches, fetch: get, URL, Response, console, setTimeout: (f, ms) => { clock.push({ f, ms }); } }); start(); // the browser may stop the worker and start it again at any moment: what is kept stays, its memory does not
+  const start = (code = src) => vm.runInNewContext(code, { self, caches, fetch: get, URL, Response, console, setTimeout: (f, ms) => { clock.push({ f, ms }); } }); start(); // the browser may stop the worker and start it again at any moment: what is kept stays, its memory does not
   const run = (k) => { let p; on[k]({ waitUntil: (x) => { p = x; } }); return p; };
   const pass = (ms) => { for (const c of clock.splice(0)) if (c.ms <= ms) c.f(); else clock.push({ ...c, ms: c.ms - ms }); };
   return { boxes, asked, lost, restart: start, pass, install: async () => { await run('install'); await run('activate'); },
@@ -60,7 +60,7 @@ async function openApp(p, files = ['app.js', 'planner.js', 'data/recipes.json'])
   const got = []; for (const [f, o] of [['./', nav], ...files.map((f) => [f, {}])]) got.push(await p.ask(f, o).then((r) => r.text()).then((x) => x.split(' ').pop(), () => 'failed'));
   return [...new Set(got)].join('+');
 }
-function phoneOn(first) { const now = { site: first }; const p = phone((u, o) => now.site(u, o)); return { p, now }; }
+function phoneOn(first, src) { const now = { site: first }; const p = phone((u, o) => now.site(u, o), src); return { p, now }; }
 
 test('signal lost halfway through an update: the whole old version runs, then and afterwards with no signal', async () => {
   for (const cut of [/index\.html/, /planner/, /recipes/, /sw\.js/, /icon-512/]) { const { p, now } = phoneOn(siteAt('v1')); await p.install();
@@ -90,6 +90,16 @@ test('the worker is stopped and started again while the app is loading: still on
   const { p, now } = phoneOn(siteAt('v1')); await p.install(); now.site = siteAt('v2', { name: 'fuel-next' });
   assert.match(await (await p.ask('./', nav)).text(), /v2$/); p.restart(); assert.match(await (await p.ask('app.js')).text(), /v2$/); assert.match(await (await p.ask('data/recipes.json')).text(), /v2$/);
   now.site = () => { throw new TypeError('no signal'); }; assert.match(await (await p.ask('./', nav)).text(), /v1$/); p.restart(); assert.match(await (await p.ask('app.js')).text(), /v1$/); // and the other way round
+});
+test('a new version taking over while the app is still loading leaves that page on the version it started with', async () => { // it does so right after the last worker has answered the page, before the page has asked for its scripts
+  const last = SW.replace(`VERSION = '${NAME}'`, "VERSION = 'fuel-last'"), v2 = siteAt('v2'); for (const [line, v] of [[siteAt('v2', { gone: (u) => /planner/.test(u) }), 'v1'], [v2, 'v2']]) { // the page came from the kept copy, or from the site
+    const { p, now } = phoneOn(siteAt('v1', { name: 'fuel-last' }), last); await p.install(); now.site = line; assert.match(await (await p.ask('./', nav)).text(), new RegExp(v + '$'));
+    now.site = v2; p.restart(SW); await p.install(); for (const f of ['app.js', 'planner.js']) assert.match(await (await p.ask(f)).text(), new RegExp(v + '$'), f); p.restart(SW); assert.match(await (await p.ask('data/recipes.json')).text(), new RegExp(v + '$'));
+    assert.equal(await openApp(p), 'v2'); assert.deepEqual([...p.boxes.keys()], [NAME], 'the last copy goes at the next open'); now.site = () => { throw new TypeError('no signal'); }; p.restart(SW); assert.equal(await openApp(p), 'v2'); }
+});
+test('opening the app never throws away the copy a newer version has just downloaded', async () => {
+  const { p, now } = phoneOn(siteAt('v1')); await p.install(); p.boxes.set('fuel-next', new Map([[abs('./'), new Response('page v2')]])); // its worker is ready but not in charge yet
+  for (const site of [siteAt('v1'), siteAt('v2', { name: 'fuel-next' }), () => { throw new TypeError('no signal'); }]) { now.site = site; await openApp(p); assert.ok(p.boxes.has('fuel-next')); }
 });
 test('nobody is stuck on an old version when VERSION was not bumped, or a file was dropped', async () => {
   const { p, now } = phoneOn(siteAt('v1')); await p.install(); now.site = siteAt('v2'); assert.equal(await openApp(p), 'v2');
