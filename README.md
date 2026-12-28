@@ -19,7 +19,7 @@ is archived as `~/Projects/fuel-app-ARCHIVED`. Never run that script again, and 
 1. Work on a branch. Never commit straight to `main`.
 2. If the app changed, bump `APP_VERSION` in `app/app.js` and `VERSION` in `app/sw.js` (the service worker only fetches new files when its version changes).
 3. `npm run check` (every app script parses, the site's files are present, the tests pass).
-4. Open a pull request. Merging it is the deploy.
+4. Open a pull request. GitHub runs the same check and the database tests on it (`.github/workflows/tests.yml`). Merging it is the deploy.
 
 Two things the old script did on every deploy now have to be done by hand when they matter:
 
@@ -50,13 +50,14 @@ may ever be committed: see "Secrets" below.
 | `tools/shots/`, `tools/compact/` | Screenshot / screen-recording scripts (need Playwright) and a CSS density experiment. |
 | `serve.mjs` | Local dev server for `app/`: `npm run serve` → http://localhost:8765 |
 | `scripts/check.sh` | The pre-merge check (`npm run check`). |
+| `.github/workflows/tests.yml` | Runs that check and the database tests on every pull request. |
 | `SETUP-CLOUD.md` | The original Supabase set-up guide, kept as history. |
 | `IOS-APP-STORE.md` | Where the App Store work stands. |
 
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 81 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 77 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
