@@ -1565,6 +1565,7 @@ function checkinSaved() {
 function checkinReadInputs() { const t = document.getElementById('ci-till'); if (t) CI.till = t.value === '' ? null : +t.value; const wgt = document.getElementById('ci-weight'); if (wgt) CI.weight = wgt.value; }
 function checkinFinish() {
   const key = CI.week, w = S.weeks[key], today = todayISO();
+  const food = w && (CI.till == null || CI.till === w.done?.total) ? w.done?.weekly ?? shopTotals(w, { whole: true }).chosen?.weekly : null; // no receipt of its own: the budget is judged on the week's food, as on Home and Shop, not the cupboard basics
   S.meals = checkinMealsAfter(); rollLeftovers();
   S.tubs ||= {}; for (const [rid, p] of Object.entries(CI.planned)) { const k = p - (CI.eaten[rid] || 0); if (k > 0 && recById(rid)?.freezer) S.tubs[rid] = (S.tubs[rid] || 0) + k; }
   const till = CI.till != null && CI.till >= 0 ? P.round2(CI.till) : null; const total = till ?? CI.listPrice;
@@ -1573,6 +1574,7 @@ function checkinFinish() {
   if (CI.portions !== 'same') setTargets(Math.round((S.settings.kcalTarget * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget);
   S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null };
   { const { due, ...k } = M.streakFor(S, S.thisMon); S.streak = k; } // so the best run outlives old check-ins
+  if (food != null && S.spendLog[key]) S.spendLog[key].weekly = food;
   track('checkin'); save(); LOCK.checkedIn();
 }
 // First-time tip cards, one per tab. Dismissed with "Got it" (S.tips[key]); "Show the tips again" in Settings clears them.
