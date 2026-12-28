@@ -113,9 +113,17 @@ export function hasAccess() { return !cloud.enabled || !!cloud.plan; }
 // Is someone signed in on this phone? True from the first moment, while cloud.user is only known once the library has loaded.
 export function signedInHere() { try { return !!localStorage.getItem(`sb-${new URL(CONFIG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`); } catch { return false; } }
 let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
-export const ticksOf = (st) => Object.fromEntries(Object.entries(st?.weeks || {}).map(([m, w]) => [m, { ...w.ticks }]));
-// What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. True if that changed anything.
-export function addTicks(onto, from, had) { let any = false; for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) if (onto[m] && !!on !== !!had.ticks[m]?.[k] && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; any = true; } return any; }
+export const ticksOf = (st) => Object.fromEntries(Object.entries(st?.weeks || {}).map(([m, w]) => [m, { ...w?.ticks }]));
+// What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. Returns the weeks that changed.
+// had.tried: the ticks last sent. They may have arrived with only the answer lost, so what differs from either is this phone's own (own), and only what differs from both is the other phone's.
+export function addTicks(onto, from, had, own = false) {
+  const weeks = new Set(), tried = had.tried || had.ticks;
+  for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) {
+    const a = !!on !== !!had.ticks[m]?.[k], b = !!on !== !!tried[m]?.[k];
+    if (onto[m] && (own ? a || b : a && b) && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; weeks.add(m); }
+  }
+  return [...weeks];
+}
 // What this phone and the account last had in common: that version's time and what was ticked in it (and the versions sent since, in case one arrived and only the answer was lost). Kept over a restart.
 export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common?.ticks && Array.isArray(common.sent) && common.uid === cloud.user?.id ? common : null; }
 function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
@@ -149,7 +157,7 @@ export async function pushState(state) {
   const uid = cloud.user.id;
   if (!maySend()) { unsent = true; lookAgain('edit'); return; }
   const had = agreed(), at = state.updatedAt, ticks = ticksOf(state); if (had?.at && at === had.at && !empty) { unsent = false; return; } // the account has this one
-  if (had) note({ ...had, sent: [...had.sent, at].slice(-20) });
+  if (had) note({ ...had, sent: [...had.sent, at].slice(-20), tried: ticks });
   // over: only written if the account still has the version this phone knows about. If it was turned down three times and the account was read in between and still had that version, the condition does not work there: as before.
   const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), first = empty, over = !first && had?.at && !(missed === had.at && misses > 2);
   const send = async () => (!(await signedIn(uid)) ? { out: true } : first ? t.insert({ user_id: uid, ...row }) : over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row }));
