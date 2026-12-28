@@ -176,8 +176,9 @@ export function planScreens(x) {
     if (error) throw new Error('Could not make the link just now. Check your signal and try again.'); if (!data?.ok) throw new Error(data?.error || 'Could not make the link.');
     link = { week: S.activeWeek, id: data.id, sig: sig(w) }; return data.id;
   }
+  function saveName() { const inp = document.getElementById('share-name'), name = inp?.value.trim().slice(0, 24); if (inp && name !== (S.settings.shareName || '')) { S.settings.shareName = name; x.save(); } } // only a changed name: a save makes this phone's plan the newest one
   async function shareLink(btn) {
-    const inp = document.getElementById('share-name'); if (inp) { S.settings.shareName = inp.value.trim().slice(0, 24); x.save(); }
+    saveName();
     if (!x.cloud.user) { waiting = sheet; x.accountSheet('signup', 'The link is saved to your account, so you need one to make it. The picture works without.'); return; }
     if (busy) return; busy = true; const label = btn.textContent; btn.disabled = true; btn.textContent = 'Making your link…'; const w = x.W();
     try { await makeLink(w); const url = await address(w), card = await x.card(w, url); const src = card && URL.createObjectURL(card.blob);
@@ -193,5 +194,5 @@ export function planScreens(x) {
   return { openPlan, sheet, makeLink, address, isOpen: () => !!open, ready: () => ready,
     fromAddress() { const id = planIdFrom(location.search); if (id === '') return; if (id) openPlan(id); else { open = { id: '' }; show(note('This plan link doesn’t work any more', 'Part of the address is missing. Ask for it again.')); } },
     signedIn() { const f = waiting; waiting = null; f?.(); },
-    action(a, btn) { if (a === 'pv-close') close(); else if (a === 'pv-retry') openPlan(open.id); else if (a === 'pv-import') bringIn(); else if (a === 'sp-link') shareLink(btn); else if (a === 'sp-picture') { const inp = document.getElementById('share-name'); if (inp) { S.settings.shareName = inp.value.trim().slice(0, 24); x.save(); } x.sharePicture(); } else if (a === 'sp-send') send(); } };
+    action(a, btn) { if (a === 'pv-close') close(); else if (a === 'pv-retry') openPlan(open.id); else if (a === 'pv-import') bringIn(); else if (a === 'sp-link') shareLink(btn); else if (a === 'sp-picture') { saveName(); x.sharePicture(); } else if (a === 'sp-send') send(); } };
 }
