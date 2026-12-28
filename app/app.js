@@ -1647,13 +1647,14 @@ function recipeDetail(r) {
   const c = P.costPerPortion(r, ing);
   const ings = P.scaleIngredients(r, 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
   const lib = inLibrary(r.id);
+  const wide = custom ? 'btn block" style="margin-top:12px' : 'btn grow', main = lib ? `<button class="${wide}" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button>` : `<button class="${wide}" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`; // your own recipe has a third button, Delete: three do not fit on one line
   return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>
   <h2>Per portion${r.tweaked ? ' <span class="badge">edited by you</span>' : ''}</h2><div class="ing-list">${ings}</div>
   <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}"${lockAttr('swaps')}>Change the ingredients${lockMark()}</button>
   <h2>Method${r.tweakedMethod ? ' <span class="badge">adjusted for your changes</span>' : ''}</h2><ol class="steps">${r.method.map((m) => `<li>${esc(m)}</li>`).join('')}</ol>
   ${r.notes ? `<p class="small muted">${esc(r.notes)}</p>` : ''}
   ${r.source && r.source.startsWith('http') ? `<p class="small"><a href="${esc(r.source)}" target="_blank" rel="noopener">Source reel</a></p>` : ''}
-  <div class="row" style="margin-top:12px">${lib ? `<button class="btn grow" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button><button class="btn ghost" data-action="lib-remove" data-id="${r.id}">Remove from my recipes</button>` : `<button class="btn grow" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`}${custom ? `<button class="btn danger" data-action="delete-recipe" data-id="${r.id}">Delete</button>` : ''}</div>`;
+  ${custom ? main : ''}<div class="row" style="margin-top:12px">${custom ? '' : main}${lib ? `<button class="btn ghost${custom ? ' grow' : ''}" data-action="lib-remove" data-id="${r.id}">Remove from my recipes</button>` : ''}${custom ? `<button class="btn danger" data-action="delete-recipe" data-id="${r.id}">Delete</button>` : ''}</div>`;
 }
 // Sheet for leaving ingredients out of a recipe or adding one, for this account only.
 function tweakSheet(id) {
