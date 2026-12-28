@@ -472,11 +472,12 @@ async function boot() {
   onCloudChange(async () => {
     const gated = gateScreen();
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
+    if (cloud.recovery) { const r = cloud.recovery; cloud.recovery = false; if (r === 'opening') resetLinkSheet(r); else passUp = new Promise((done) => (r === 'choose' ? newPassSheet(done) : resetLinkSheet(r, done))); } // came from a "reset my password" email
+    if (passUp) await passUp; // the account's plan is fetched after it, so the "which plan" question and the paywall never cover it
     if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); LOCK.refresh(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
     if (iapWanted()) iapSyncSoon();
     if (!cloud.user) LOCK.refresh();
     if (!cloud.user) syncedFor = null; // signing out and back in (or in as someone else) runs the sync again
-    if (cloud.recovery && cloud.user) { cloud.recovery = false; newPassSheet(); } // arrived from a "reset my password" email
     if (cloud.user && !gated) noteOpen();
     if (!gated) ensureIntro();
     if (S.tab === 'pantry' || S.tab === 'settings') render(); else refreshTrialPill();
@@ -1742,8 +1743,14 @@ function authFormHtml(mode, dark) {
 let HARD_OK = false; // "Delete my account" only shows once the server can do it (supabase/hardening.sql)
 let hardAsk = null;
 function hardeningReady() { hardAsk ||= cloud.client.rpc('fuel_hardening').then(({ data, error }) => !error && !!data?.ok, () => false); return hardAsk; }
-function newPassSheet() {
-  openSheet(`<h3>Choose a new password</h3><p class="small muted" style="margin:0 0 12px">For ${esc(cloud.user?.email || 'your account')}.</p><form id="newpass-form"><input class="big field" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="New password (8+ characters)" style="width:100%;font-size:18px;text-align:left"><button class="btn block" type="submit" style="margin-top:10px">Save password</button><div id="newpass-msg" class="signin-msg" hidden></div></form>`);
+let passUp = null; // settles when the sheet that a reset link brought up has gone
+function newPassSheet(done) {
+  openSheet(`<h3>Choose a new password</h3><p class="small muted" style="margin:0 0 12px">For ${esc(cloud.user?.email || 'your account')}.</p><form id="newpass-form"><input class="big field" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="New password (8+ characters)" style="width:100%;font-size:18px;text-align:left"><button class="btn block" type="submit" style="margin-top:10px">Save password</button><div id="newpass-msg" class="signin-msg" hidden></div></form><button class="btn ghost block" data-action="newpass-skip" style="margin-top:8px">Keep my old password</button>`, done);
+}
+// A reset link that is still opening, has run out, or could not be checked for want of signal.
+function resetLinkSheet(state, done) {
+  openSheet(state === 'expired' ? `<h3>That link no longer works</h3><p class="small muted" style="margin:0 0 12px">A reset link works once, and only for a short time. We can email you a new one.</p><form id="resetagain-form"><input class="big field" name="email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="254" placeholder="you@uni.ac.uk" autocomplete="email" style="width:100%;font-size:18px;text-align:left"><button class="btn block" type="button" data-action="auth-forgot" style="margin-top:10px">Send a new link</button><div id="signin-msg" class="signin-msg" hidden></div></form><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Not now</button>`
+    : `<h3>${state === 'opening' ? 'Opening your reset link…' : 'Your reset link did not open'}</h3><p class="small muted" style="margin:0 0 12px">${state === 'opening' ? 'Still here after a few seconds? Check your signal, then try again.' : 'We could not reach the server. Check your signal, then try again.'}</p><button class="btn block" data-action="gate-retry">Try again</button>`, done);
 }
 const badPassword = (p) => (!p.trim() ? 'A password cannot be only spaces.' : p !== p.trim() ? 'A password cannot start or end with a space.' : p.length < 8 ? 'Password needs to be at least 8 characters.' : '');
 let GROWTH_OK = false; // the mates card only shows once the backend for it answers (supabase/growth.sql)
@@ -2519,11 +2526,12 @@ function onAction(e) {
   else if (a === 'buy') { S.buyStarted = Date.now(); save(); el.style.pointerEvents = 'none'; el.style.opacity = '.6'; setTimeout(() => { el.style.pointerEvents = ''; el.style.opacity = ''; }, 4000); } // one checkout page per tap, however fast you tap
   else if (a === 'auth-mode') { e.preventDefault(); S.authMode = el.dataset.mode; if (el.closest('#sheet')) accountSheet(el.dataset.mode); else gateScreen(); }
   else if (a === 'auth-forgot') {
-    e.preventDefault(); const f = document.getElementById('signin-form'); const email = f?.email?.value?.trim(); const msg = f?.querySelector('#signin-msg');
+    e.preventDefault(); const f = el.closest('form') || document.getElementById('signin-form'); const email = f?.email?.value?.trim(); const msg = f?.querySelector('#signin-msg');
     const show = (cls, text) => { if (msg) { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; } else toast(text); };
-    if (!email) { show('bad', 'Type your email above first, then tap Forgot password.'); return; }
+    if (!email) { show('bad', 'Type your email first.'); return; }
     resetPassword(email).then(() => show('ok', `Reset link sent to ${email}. It can take a few minutes; check spam.`)).catch((err) => show('bad', `Couldn't send a reset link: ${err.message}`));
   }
+  else if (a === 'newpass-skip') { try { localStorage.removeItem('fuel:newpass'); } catch {} closeSheet(); }
   else if (a === 'gate-retry') { location.reload(); }
   else if (a === 'trial') { if (tiered()) paywall('pill'); else { trialSheet(); refreshMates(); } }
   else if (a === 'buy-open') { closeSheet(); if (tiered()) paywall('upgrade'); else buySheet(); }
@@ -2712,12 +2720,16 @@ function onSubmit(e) {
       });
     return;
   }
+  if (f.id === 'resetagain-form') { f.querySelector('button').click(); return; }
   if (f.id === 'newpass-form') {
     const password = String(fd.get('password') || ''); const msg = f.querySelector('#newpass-msg'); const b = f.querySelector('button[type=submit]');
     const show = (cls, text) => { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; };
     if (b.disabled) return; if (badPassword(password) || password.length > 72) { show('bad', badPassword(password) || 'That password is too long.'); return; }
-    b.disabled = true;
-    updatePassword(password).then(() => { show('ok', 'Password saved.'); haptic('save'); setTimeout(closeSheet, 900); }).catch((err) => { b.disabled = false; show('bad', /same|different/i.test(err.message || '') ? 'Pick a password you have not used here before.' : 'Could not save that. Open the link in the email again and retry.'); });
+    b.disabled = true; b.textContent = 'Saving…';
+    updatePassword(password).then(() => {
+      haptic('save'); if (!f.isConnected || document.getElementById('sheet').hidden) { toast('Password saved.'); return; }
+      document.getElementById('sheet-inner').innerHTML = `<h3>Password saved</h3><p style="margin:0 0 14px"><b>Using the FU£L app?</b> Go back to it now and sign in with your new password. You are signed in on this page too.</p><button class="btn block" data-action="close-sheet">Done</button>`; // the link opens the website, so an app user is still signed out over there
+    }).catch((err) => { b.disabled = false; b.textContent = 'Save password'; show('bad', /same|different/i.test(err.message || '') ? 'Pick a password you have not used here before.' : /Retryable/.test(err.name || '') ? 'Could not reach the server. Check your signal and tap Save password again.' : 'Could not save that. Try again, or ask for a new reset link.'); });
     return;
   }
   if (f.id === 'code-form') {
