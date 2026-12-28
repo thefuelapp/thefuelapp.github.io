@@ -584,7 +584,10 @@ async function syncOnSignIn() {
   const had = (S.owner === uid && agreed()) || asItStands(S, uid, S.owner === uid ? S.updatedAt || '' : ''); // a new phone and the account have nothing in common yet
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
-  if (theirs && !ours && planned(theirs) && planned(S)) {
+  // The first open after an update: nothing was noted yet, so it cannot be told whose week is the right one. It asks if a week that is planned on both would lose something.
+  const drops = (win, lose) => Object.entries(lose.weeks).some(([k, w]) => k >= S.thisMon && planned({ weeks: { k: win.weeks[k] || {} } }) && Object.entries(w.portions || {}).some(([id, n]) => win.weeks[k].portions[id] !== n));
+  const unsure = theirs?.weeks && ours && had.first && theirs.updatedAt !== had.at && (theirs.updatedAt > had.at ? drops(theirs, S) : drops(S, theirs));
+  if (theirs && planned(theirs) && planned(S) && (!ours || unsure)) {
     const pick = await askChoice('This phone and your account both have a plan. Which do you want?', [
       { value: 'account', label: 'The one saved to my account', sub: theirs.updatedAt ? `Last changed ${fmtDate(theirs.updatedAt.slice(0, 10))}` : '' },
       { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }], true);

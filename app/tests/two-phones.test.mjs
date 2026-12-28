@@ -256,3 +256,24 @@ test('a weigh-in that an older version left on one phone only goes up at the fir
   a.off = true; edit(a, (S) => S.weights.push(kg('2026-12-29', 83))); edit(b, (S) => { S.settings.budget = 36; }); await wait(5000); sv.down = 500; a.off = false; a.signal(); await wait(4000); assert.equal(a.S.settings.budget, 36); a.kill(); sv.down = 0; edit(b, (S) => { S.settings.budget = 37; }); await wait(5000); await a.open(9000); await b.back(9000);
   for (const st of [a.S, b.S, sv.row.data]) { assert.equal(which(st.weights), '2026-12-20,2026-12-29'); assert.equal(st.settings.budget, 37); }
 });
+
+// ---- the first open after an update: the older version noted nothing, so only what differs can tell ----
+const week = (o, w = {}) => ({ weeks: { [WEEK]: { ...plan().weeks[WEEK], portions: o, grid: Array.from({ length: 7 }, () => ({})), ...w } } });
+test('first open after an update: it asks when a planned week would be dropped, whichever copy is newer, and foods, recipes and weigh-ins stay from both whatever is picked', async () => {
+  for (const mineNewer of [true, false]) for (const pick of ['account', 'phone']) {
+    const sv = server(plan({ ...week({ stew: 6 }), updatedAt: at(mineNewer ? -30 : -5), customRecipes: [recipe('theirs')], settings: avoids({ allergens: ['nuts'] }) })), a = phone(sv, plan({ ...week({ chilli: 4 }), updatedAt: at(-10), customRecipes: [recipe('mine')], settings: avoids({ avoid: ['pork'] }) }));
+    await a.open(); assert.ok(a.asks(), 'not asked'); await wait(9000); assert.deepEqual(sv.row.data.weeks[WEEK].portions, { stew: 6 }, 'sent before it was answered'); await a.pick(pick); await wait(5000);
+    for (const st of [a.S, a.stored(), sv.row.data]) { assert.deepEqual(st.weeks[WEEK].portions, pick === 'phone' ? { chilli: 4 } : { stew: 6 }); assert.equal(eats(st), 'nuts,pork'); assert.equal(which(st.customRecipes), 'mine,theirs'); }
+    const had = sv.writes; await a.open(); await a.back(); assert.ok(!a.asks(), 'asked again'); assert.equal(sv.writes, had);
+  }
+});
+test('first open after an update: nothing is asked when no planned week would be dropped, and what only one copy has is kept and said in one line', async () => {
+  for (const [mine, theirs, mineAt, want] of [[{ chilli: 4 }, { chilli: 4 }, -10, { chilli: 4 }], [{ chilli: 4, stew: 2 }, { chilli: 4 }, -10, { chilli: 4, stew: 2 }], [{ chilli: 4 }, { chilli: 4, stew: 2 }, -60, { chilli: 4, stew: 2 }]]) {
+    const next = { ...plan().weeks[WEEK], portions: { curry: 2 }, grid: Array.from({ length: 7 }, () => ({})) }, sv = server(plan({ ...week(theirs), updatedAt: at(-30), settings: avoids({ allergens: ['nuts'] }) })); sv.row.data.weeks[NEXT] = next;
+    const a = phone(sv, plan({ ...week(mine), updatedAt: at(mineAt) })); await a.open(9000); assert.ok(!a.asks()); for (const st of [a.S, sv.row.data]) { assert.deepEqual(st.weeks[WEEK].portions, want); assert.deepEqual(st.weeks[NEXT].portions, { curry: 2 }); assert.equal(eats(st), 'nuts'); }
+    assert.equal(told(a, /from both your devices were kept/), mineAt === -10 ? 1 : 0, 'only said when it cannot be known'); await a.open(); assert.ok(!a.asks()); assert.equal(told(a, /from both your devices were kept/), mineAt === -10 ? 1 : 0); }
+});
+test('first open after an update: ticks the older version could not send stay, and one the other phone took off stays off', async () => {
+  const sv = server(plan({ ...week({ chilli: 4, stew: 2 }, { ticks: { milk: true, eggs: false } }), updatedAt: at(-5) })), a = phone(sv, plan({ ...week({ chilli: 4 }, { ticks: { beef: true, eggs: true } }), updatedAt: at(-10) })); await a.open(9000);
+  assert.ok(!a.asks()); assert.equal(ticks(sv), 'beef,milk'); assert.ok(a.has('beef') && a.has('milk') && !a.has('eggs')); assert.deepEqual(a.S.weeks[WEEK].portions, { chilli: 4, stew: 2 });
+});
