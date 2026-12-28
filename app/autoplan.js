@@ -20,6 +20,7 @@ const isMain = (r) => !r.slots.includes('snack') && !r.slots.includes('breakfast
 
 // All ways to split n portions into k mains of 2–4 portions each (largest first).
 function splitsFor(n) {
+  if (n === 2) return [[1, 1]]; // one day: a different lunch and dinner
   const out = [];
   const go = (left, k, max, acc) => { if (!left) { if (acc.length >= 2) out.push(acc); return; } for (let p = Math.min(4, max, left); p >= 2; p--) if (left - p === 0 || left - p >= 2) go(left - p, k, p, [...acc, p]); };
   go(n, 0, 4, []);
