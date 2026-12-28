@@ -102,14 +102,20 @@ export function signedInHere() { try { return !!localStorage.getItem(`sb-${new U
 export const stampAfter = (last, now = Date.now()) => { const t = Date.parse(last || ''); return new Date(t >= now ? t + 1 : now).toISOString(); };
 export const ticksOf = (st) => Object.fromEntries(Object.entries(st?.weeks || {}).map(([m, w]) => [m, { ...w?.ticks }]));
 // What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. Gives the weeks that changed, or null. had.first: nothing was noted yet, but what is unticked keeps its place as `false`, so a tick the other copy has no trace of was never sent.
-export function addTicks(onto, from, had) { const any = new Set(); for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) if (onto[m] && (!!on !== !!had.ticks[m]?.[k] || (had.first && !(k in (onto[m].ticks || {})))) && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; any.add(m); } return any.size ? [...any] : null; }
+export function addTicks(onto, from, had) { const any = new Set(); for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) if (onto[m] && (!!on !== !!had.ticks[m]?.[k] || (had.first && had.at && !(k in (onto[m].ticks || {})))) && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; any.add(m); } return any.size ? [...any] : null; }
 // What only says where this phone is or has been (the week on screen, tips seen, the count of opens, its code for mates) is not part of the plan: it is kept, and goes up with the next edit, but is not an edit.
 export const planOf = ({ tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, updatedAt, planEdit, owner, signedOutEdits, replaced, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, pwSeen, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, mate, ...rest }) => rest;
 // A copy in separate pieces: every own recipe, weigh-in, allergen, setting and week has a name and a short mark of what it says. Two marks are the same when it says the same, in whatever order it was written down: the database keeps its own.
-const tidy = (v) => (Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, tidy(v[k])]).filter(([, x]) => x !== undefined && !(x && typeof x === 'object' && !Object.keys(x).length))) : v);
+const tidy = (v) => (Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, tidy(v[k])]).filter(([, x]) => x != null && !(x && typeof x === 'object' && !Object.keys(x).length))) : v);
 const markOf = (v) => { const s = JSON.stringify(tidy(v)); if (!s || ['null', '{}', '[]'].includes(s)) return ''; let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33) ^ s.charCodeAt(i); return (h >>> 0).toString(36); };
 const nameOf = (x) => String(x?.id ?? x?.date ?? x?.url ?? (x && typeof x === 'object' ? JSON.stringify(tidy(x)) : x)), hasMeals = (w) => Object.keys(w?.portions || {}).length > 0;
 const FOODS = ['avoid', 'avoidText', 'allergens'], LISTS = ['customRecipes', 'customIngredients', 'weights', 'spendLog', 'checkins'], WHOLE = ['loan', 'streak'];
+export const SEPARATE = [...LISTS, ...WHOLE];
+// Would `lose` lose something of a week that has meals in both copies? A meal, or, with the very same meals, which day they are on and the cook day.
+export function drops(win, lose, from) {
+  const same = (a, b) => markOf(a) === markOf(b); return Object.entries(lose.weeks || {}).some(([k, w]) => { const o = win.weeks?.[k]; if (k < from || !hasMeals(w) || !hasMeals(o)) return false;
+    return same(o.portions, w.portions) ? !same([o.cookDay, o.days], [w.cookDay, w.days]) || !!(o.grid && w.grid && !same(o.grid, w.grid)) : Object.entries(w.portions).some(([id, n]) => o.portions[id] !== n); });
+}
 function pieces(st) {
   const out = {}, put = (box, id, v, list) => { let mark = box[0] === 'weeks' ? '' : markOf(v); if (box[0] === 'weeks') { const { ticks, done, ...w } = v || {}; mark = (hasMeals(w) ? '1' : '0') + markOf(w); } if (mark) out[[...box, id].join('/')] = { box, id, v, list, mark }; }; // a week's mark begins with 0 when no meals are planned in it. Its ticks are counted one by one (addTicks)
   for (const [k, v] of Object.entries(planOf(st))) if (Array.isArray(v)) for (const x of v) put([k], nameOf(x), x, true); else if (!v || typeof v !== 'object' || WHOLE.includes(k)) put([], k, v);
@@ -188,7 +194,7 @@ export async function pushState(state) {
   const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), over = had?.at && !plain && had.at !== missed; // over: only written if the account still has the version this phone knows about
   since = Date.now(); const mine = sending = (over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row })).then((r) => r, (e) => ({ error: e })), { data, error, status } = await mine; if (sending === mine) sending = null;
   if (!cloud.user || cloud.user.id !== uid) return; // signed out, or someone else signed in, while it was sending
-  if (over && error && (status === 400 || status === 405)) { plain = true; return pushState(state); } // a server that does not take the condition: as before
+  if (over && error && status === 400) { plain = true; return pushState(state); } // a server that cannot read the condition says 400: as before. (405 is a database that takes no writes for the moment)
   if (over && !error && !data?.length) { missed = had.at; unsent = true; sendFor = null; lookAgain(0); return; } // the other phone was first: nothing was written, look again. (If the account still has that version, the condition does not work there: as before)
   if (!error) { unsent = false; cloud.tries = 0; note({ uid, at, ...sent, sent: [] }); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); return; }
   unsent = true; plain = false; if (!/fetch|network|load failed/i.test(error.message || '')) set({ status: 'error', error: error.message });

@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, firstNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, SEPARATE, drops, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -545,7 +545,7 @@ function settle(theirs, msg) {
   if ((S.updatedAt || '') < had.at) return applyRemote(theirs, msg); // this phone could not store what it had last (no room left)
   const old = had.first && !S.planEdit; // from a version that did not note when the plan was changed
   if (news && !same && !((old ? had.at : S.planEdit) > (!old && theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
-  const rd = accountCopy(theirs); agree(theirs.updatedAt, rd); const join = news && joinHere(rd, { ...had, lists: same }, true, theirs.updatedAt > had.at); // the same version, but older versions could leave a weigh-in or a recipe on one phone only
+  const rd = accountCopy(theirs); agree(theirs.updatedAt, rd); const join = news && joinHere(rd, same ? { ...had, lists: true, ticks: null } : had, true, theirs.updatedAt > had.at); // the same version, but older versions could leave a weigh-in or a recipe on one phone only
   if (news && S.updatedAt <= theirs.updatedAt && (!same || join.ahead)) S.updatedAt = stampAfter(theirs.updatedAt);
   if (more && S.updatedAt > theirs.updatedAt) owing();
   if (join) S.replaced = [...(theirs.replaced || []), ...(join.lost.length ? [theirs.updatedAt] : [])].slice(-5); // so that the phone that made those changes can say so
@@ -555,7 +555,7 @@ const changedHere = (had) => had.first || had.more || S.planEdit > had.at; // mo
 // What the other copy has changed goes onto the plan on this phone. mine: the plan here is this phone's own, and the other copy is the account's.
 function joinHere(other, had, mine, newer, all = true) { // all: not only the ticks
   const r = had && all ? joinInto(S, other, had, mine, newer) : { lost: [], weeks: [] }; bustCaches(); setupWeeks(() => {}); applyTheme();
-  const ticked = (had && !had.lists && addTicks(S.weeks, ticksOf(other), had)) || [], any = new Set([...r.weeks, ...ticked]); if (any.size) shopsDone(any); r.ticked = ticked.length; return r; // what the ticks finish is saved with them
+  const ticked = (had?.ticks && addTicks(S.weeks, ticksOf(other), had)) || [], any = new Set([...r.weeks, ...ticked]); if (any.size) shopsDone(any); r.ticked = ticked.length; return r; // what the ticks finish is saved with them
 }
 // Ticks that came together can finish the shop of a week that is not on screen. shopDone works on the week on screen, so each is put there for a moment. Last week's is left as it was.
 function shopsDone(weeks) { const on = S.activeWeek; for (const k of weeks) if (k >= S.thisMon) { S.activeWeek = k; shopDone(W()); } S.activeWeek = on; }
@@ -564,10 +564,8 @@ function applyRemote(data, msg, had, newer = data.updatedAt > had?.at) {
   const rd = accountCopy(data), here = JSON.parse(JSON.stringify(S)), ours = had && changedHere(had); agree(data.updatedAt, rd); // copies, and noted first: what this phone changed goes onto the account's below, and must not count as the account's
   const keep = { tab: S.tab, trial: S.trial || rd.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, pwSeen: S.pwSeen || rd.pwSeen, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
-  if (had && !Object.keys(rd.weeks || {}).length) rd.monFirst = here.monFirst; // a damaged copy: a real one always has weeks
   if (had && !(ours && rd.weeks)) rd.weeks = { ...here.weeks, ...rd.weeks }; // no phone takes a week away: the old ones go by the date
-  const base = baseState();
-  if (had) for (const k of Object.keys(planOf(S))) if (!(k in rd) && !(k in base)) delete S[k]; // a list only this phone has comes back with the join, and then goes up
+  if (had) for (const k of SEPARATE) if (!(k in rd)) delete S[k]; // a list only this phone has comes back with the join, and then goes up
   Object.assign(S, rd, keep); const join = joinHere(here, had, false, newer, ours); planAdd = null; hideUndo(); if (join.took) owing(); if (join.took || join.ticked) lastEdits = ''; else saveHere(); save(true); render(); // only what this phone added makes it newer than the account's
   if (join.lost.length || (had && !had.first && data.replaced?.includes(had.at))) toast(CLASH, 5000); else if (join.doubt) toast(DOUBT, 5000); else if (msg) toast(msg);
   if (S.settings.onboarded && introOpen()) closeIntro();
@@ -595,15 +593,14 @@ async function syncOnSignIn() {
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
   // The first open after an update: nothing was noted yet, so it cannot be told whose week is the right one. It asks if a week that is planned on both would lose something.
-  const drops = (win, lose) => Object.entries(lose.weeks).some(([k, w]) => k >= S.thisMon && planned({ weeks: { k: win.weeks[k] || {} } }) && Object.entries(w.portions || {}).some(([id, n]) => win.weeks[k].portions[id] !== n));
-  const unsure = theirs?.weeks && ours && had.first && theirs.updatedAt !== had.at && (theirs.updatedAt > had.at ? drops(theirs, S) : drops(S, theirs));
+  const unsure = theirs && ours && had.first && theirs.updatedAt !== had.at && (theirs.updatedAt > had.at ? drops(theirs, S, S.thisMon) : drops(S, theirs, S.thisMon));
   if (theirs && planned(theirs) && planned(S) && (!ours || unsure)) {
     const pick = await askChoice('This phone and your account both have a plan. Which do you want?', [
       { value: 'account', label: 'The one saved to my account', sub: theirs.updatedAt ? `Last changed ${fmtDate(theirs.updatedAt.slice(0, 10))}` : '' },
       { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }], true);
     if (cloud.user?.id !== uid) return;
     if (!pick) { putOff = true; toast('Nothing changed. FU£L asks again next time, and saves nothing to your account until you pick one.', 5000); return; }
-    const lists = { ...had, lists: true }; // the choice is about the plan: foods to leave out, own recipes, weigh-ins and spending stay from both
+    const lists = { ...had, lists: true, ticks: ours || pick === 'account' ? had.ticks : null }; // the choice is about the plan: foods to leave out, own recipes, weigh-ins and spending stay from both. So do the ticks, unless a plan made here before signing in replaces the account's
     if (pick === 'phone') { const rd = accountCopy(theirs); agree(theirs.updatedAt, rd); joinHere(rd, lists, true); S.planEdit = S.updatedAt = stampAfter(theirs.updatedAt); render(); } else applyRemote(theirs, 'Synced from your account', lists); // the plan chosen here is the newest, for the other phone too
   } else if (theirs && had.at !== '') settle(theirs, 'Synced from your account');
   else if (theirs) applyRemote(theirs, 'Synced from your account', had, planned(theirs) || !S.settings.onboarded); // a new phone: the account's plan and settings, or, when no meals are planned there, this phone's own

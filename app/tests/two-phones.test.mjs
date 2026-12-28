@@ -1,6 +1,6 @@
 // Two phones on one account, with a pretend server and a pretend clock: the real cloud.js, and the real save, weeks, question sheet and sync functions of app.js.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import * as P from '../planner.js'; import * as M from '../memory.js';
+import * as P from '../planner.js'; import * as M from '../memory.js'; import { marksOf as MARKS } from '../cloud.js';
 const root = new URL('../', import.meta.url), read = (f) => fs.readFileSync(new URL(f, root), 'utf8'), app = read('app.js');
 const cut = (a, b) => { const i = app.indexOf(a), j = app.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, `app.js has changed, not found: ${a}`); return app.slice(i, j); };
 const line = (a) => cut(a, '\n');
@@ -27,7 +27,7 @@ function clientFor(sv, ph) {
     select: () => { const live = () => (sv.reads++, sv.refuse ? { data: null, error: { message: 'Service unavailable' }, status: 503 } : { data: (ph.kept = structuredClone(sv.row)), error: null, status: 200 });
       const q = { eq: () => q, abortSignal: () => q, maybeSingle: () => (sv.fail && sv.keeps && ph.kept ? Promise.resolve({ data: structuredClone(ph.kept), error: null, status: 200 }) : net(live)) }; return q; },
     upsert: (x) => { const c = structuredClone(x); return up(net(() => { if (sv.down) return no(); put(c); return { data: null, error: null, status: 201 }; })); },
-    update: (x) => { const c = structuredClone(x), is = {}; const q = { eq: (k, v) => { is[k] = v; return q; }, select: () => q, then: (a, b) => (c.data ? up : (p) => p)(net(() => { if (!c.data && !is['data->>updatedAt']) { sv.used = (sv.used || 0) + 1; return { data: null, error: null, status: 204 }; } if (sv.down) return no(); if (!sv.strict) return { data: null, error: { message: 'not allowed' }, status: 405 }; const hit = sv.row && sv.row.data.updatedAt === is['data->>updatedAt']; if (hit) put(c); return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; })).then(a, b) }; return q; } }) };
+    update: (x) => { const c = structuredClone(x), is = {}; const q = { eq: (k, v) => { is[k] = v; return q; }, select: () => q, then: (a, b) => (c.data ? up : (p) => p)(net(() => { if (!c.data && !is['data->>updatedAt']) { sv.used = (sv.used || 0) + 1; return { data: null, error: null, status: 204 }; } if (sv.down) return no(); if (!sv.strict) return { data: null, error: { message: 'failed to parse filter' }, status: 400 }; const hit = sv.row && sv.row.data.updatedAt === is['data->>updatedAt']; if (hit) put(c); return { data: hit ? [{ user_id: 'me' }] : [], error: null, status: 200 }; })).then(a, b) }; return q; } }) };
 }
 /** A phone: what is stored on it, and the app on it. clock: minutes its clock is out */
 function phone(sv, stored, { signedIn = true, clock = 0, uid = 'me' } = {}) {
@@ -310,4 +310,31 @@ test('while the first read of the account hangs, the phone says after a few seco
 test('what someone adds before their account has loaded never goes into the next person’s', async () => {
   const theirs = server(plan({ owner: 'you' })), sv = server(plan()), n = phone(sv, plan({ owner: undefined, weeks: {} }), { signedIn: false }); theirs.row.user_id = 'you'; await n.open(); sv.fail = true; n.signIn(); await wait(3000); edit(n, (S) => { S.customRecipes.push(recipe('hers')); S.settings.allergens = ['nuts']; }); await wait(3000); n.signOut(); await wait(1000);
   n.store.set('auth-token', '{}'); Object.assign(n.C.cloud, { client: clientFor(theirs, n), user: { id: 'you' } }); n.app.syncOnSignIn(); await wait(20000); for (const st of [n.S, theirs.row.data]) { assert.equal(which(st.customRecipes), ''); assert.equal(eats(st), ''); }
+});
+test('an account copy that lacks a note the app keeps for itself (weeks start on a Monday) still opens with its week, on a new phone and on one that had it', async () => {
+  for (const mine of [{ owner: undefined, weeks: {} }, { updatedAt: at(-90) }]) { const theirs = plan({ ...week({ stew: 6 }) }); delete theirs.monFirst; const sv = server(theirs), a = phone(sv, plan(mine), { signedIn: !!mine.updatedAt }); await a.open(); if (!mine.updatedAt) a.signIn(); await wait(5000); if (a.asks()) await a.pick('account');
+    assert.deepEqual(a.S.weeks[WEEK].portions, { stew: 6 }); assert.equal(a.S.monFirst, true); assert.deepEqual(sv.row.data.weeks[WEEK].portions, { stew: 6 }); }
+});
+
+// ---- first open after an update: what must not be asked about, and what must not go without a word ----
+test('first open after an update: empty lists, fields the older version leaves behind and the order things were written in are not a different plan', async () => {
+  for (const min of [-5, -30]) { const w = plan().weeks[WEEK], sv = server(plan({ updatedAt: at(min), spendLog: {}, tubs: {}, useBy: {}, loan: null, weeks: { [WEEK]: { ...w, ticks: { milk: true }, choices: {}, pantry: {}, shop: null, fresh: {}, snacks: {} } } })), a = phone(sv, plan({ updatedAt: at(-10), weeks: { [WEEK]: { ...w, ticks: { beef: true } } } }));
+    await a.open(9000); assert.ok(!a.asks()); assert.equal(ticks(sv), 'beef,milk'); assert.ok(a.has('beef') && a.has('milk')); assert.equal(a.said.filter((t) => /both your devices/i.test(t)).length, 0); }
+});
+test('weeks and use-by dates the app tidies away by itself are not a change: nothing asked, said or taken from the other phone on the first open in a new week', async () => {
+  const OLD = '2026-12-14', LAST = '2026-12-21', w = plan().weeks[WEEK], full = (o = {}) => plan({ useBy: { cream: '2026-12-20', skyr: '2026-12-30' }, weeks: { [OLD]: { ...w, portions: { stew: 2 } }, [LAST]: { ...w, portions: { curry: 2 } }, [WEEK]: w }, ...o });
+  for (const noted of [false, true]) for (const min of [-5, -30]) { const sv = server(full({ updatedAt: at(min) })), a = phone(sv, full({ updatedAt: at(noted ? min : -10) })); if (noted) { a.store.set('fuel:common', JSON.stringify({ uid: 'me', at: at(min), ticks: {}, marks: MARKS(full()), sent: [] })); sv.row.data.settings.budget = 44; sv.row.data.updatedAt = at(-1); }
+    await a.open(9000); assert.ok(!a.asks()); assert.equal(a.said.filter((t) => /both your devices/i.test(t)).length, 0); assert.deepEqual(Object.keys(a.S.weeks).sort().slice(0, 2), [LAST, WEEK]); assert.deepEqual(a.S.useBy, { skyr: '2026-12-30' }); if (noted) { assert.equal(a.S.settings.budget, 44); assert.equal(sv.writes, 0); }
+    now = Date.parse('2027-01-04T08:00:00Z'); const n = a.said.length; await a.open(9000); assert.ok(!a.asks()); assert.equal(a.said.slice(n).filter((t) => /both your devices/i.test(t)).length, 0); assert.ok(a.S.weeks[WEEK].portions.chilli); }
+});
+test('first open after an update: it also asks when only the days or the cook day of the same meals differ, whichever copy is newer', async () => {
+  for (const min of [-5, -30]) for (const other of [{ cookDay: 3 }, { days: [false, ...Array(6).fill(true)] }, { grid: Array.from({ length: 7 }, (_, i) => ({ dinner: i === 2 ? 'chilli' : null })) }]) { const sv = server(plan({ ...week({ chilli: 4 }), updatedAt: at(min) })), a = phone(sv, plan({ ...week({ chilli: 4 }, other), updatedAt: at(-10) })); await a.open(); assert.ok(a.asks(), `${Object.keys(other)} ${min}`); await a.pick('phone'); assert.deepEqual(sv.row.data.weeks[WEEK][Object.keys(other)[0]], jsonb(Object.values(other)[0])); }
+});
+test('first open after an update: what is ticked while the question waits is in whichever plan is picked, with the other phone’s ticks', async () => {
+  for (const min of [-5, -30]) for (const pick of ['account', 'phone']) { const sv = server(plan({ ...week({ stew: 6 }, { ticks: { milk: true } }), updatedAt: at(min) })), a = phone(sv, plan({ ...week({ chilli: 4 }, { ticks: { beef: true } }), updatedAt: at(-10) }));
+    await a.open(); assert.ok(a.asks()); await a.pick(''); a.tick('rice'); await wait(9000); await a.open(); assert.ok(a.asks(), 'not asked again'); a.tick('eggs'); await a.pick(pick); await wait(9000);
+    assert.equal(ticks(sv), 'beef,eggs,milk,rice', `${pick} ${min}`); for (const k of ['beef', 'eggs', 'milk', 'rice']) assert.ok(a.has(k), k); assert.deepEqual(sv.row.data.weeks[WEEK].portions, pick === 'phone' ? { chilli: 4 } : { stew: 6 }); }
+});
+test('a database that takes no writes for a moment (405) is not taken for one that does not know the condition', async () => {
+  const sv = server(plan()), a = phone(sv, plan()), b = phone(sv, plan()); await a.open(); await b.open(); b.budget(38); await wait(3000); Object.assign(sv, { down: 405, once: 1 }); a.tick('beef'); await wait(9000); a.tick('rice'); await wait(9000); assert.equal(sv.row.data.settings.budget, 38, 'overwritten'); assert.equal(ticks(sv), 'beef,rice');
 });
