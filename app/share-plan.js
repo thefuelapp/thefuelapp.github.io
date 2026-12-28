@@ -77,6 +77,8 @@ async function rpc(fn, body) {
   const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: CONFIG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(12000) });
   if (!res.ok) throw Object.assign(new Error(`${fn} ${res.status}`), { status: res.status }); const t = await res.text(); return t ? JSON.parse(t) : null;
 }
+/** a signed-in call, for at most as long as rpc() above waits: on a signal that hangs, no answer is an error like any other, so the button that waits for it can say so */
+export function inTime(call, ms = 12000) { let t; return Promise.race([call, new Promise((done) => { t = setTimeout(() => done({ error: { message: 'no answer in time' } }), ms); })]).finally(() => clearTimeout(t)); }
 let asked = null;
 /** is supabase/shared-plans.sql in? Asked once a visit; a "no" from a bad signal is asked again next time */
 export function sharingOn() { if (!on()) return Promise.resolve(false); asked ||= rpc('get_shared_plan', { p_id: 'probe' }).then(() => true, (e) => { if (!e.status) asked = null; return false; }); return asked; }
@@ -172,7 +174,7 @@ export function planScreens(x) {
   async function makeLink(w, name = S.settings.shareName || '') {
     if (linkFor(w) && name === (S.settings.shareName || '')) return linkFor(w);
     const n = x.numbers(w), payload = planPayload(w, { recipes: S.customRecipes, ingredients: S.customIngredients, shop: n.shop }); if (!payload || !n.meals) throw new Error('This week is too big to share as a link. The picture still works.');
-    const { data, error } = await x.cloud.client.rpc('share_plan', { p_payload: payload, p_title: null, p_display_name: name || null, p_week_cost: n.cost, p_protein_day: n.protein, p_kcal_day: n.kcal, p_meals: n.meals });
+    const { data, error } = await inTime(x.cloud.client.rpc('share_plan', { p_payload: payload, p_title: null, p_display_name: name || null, p_week_cost: n.cost, p_protein_day: n.protein, p_kcal_day: n.kcal, p_meals: n.meals }));
     if (error) throw new Error('Could not make the link just now. Check your signal and try again.'); if (!data?.ok) throw new Error(data?.error || 'Could not make the link.');
     link = { week: S.activeWeek, id: data.id, sig: sig(w) }; return data.id;
   }
