@@ -9370,4 +9370,24 @@ try {
 })();
 
 </script>
+<script type="module">
+// A head start for the app: once this page has loaded and gone quiet, the app's own files are fetched into the browser's cache, a few at a time,
+// so a tap on "Plan your week free" opens at once. Nothing waits for it and it never touches the links: if any of it fails, the app loads as it
+// always has. app/tests/head-start.test.mjs fails when this list is no longer what the app loads to draw its first screen.
+const FILES = [['styles.css', 'ios-fit.js'], ['app.js'], ['planner.js', 'config.js', 'cloud.js', 'growth.js', 'autoplan.js', 'native.js', 'iap.js', 'insights.js'], ['data/ingredients.json'], ['data/recipes.json']];
+let tapped = false, moved = 0; // after a tap the connection is the app's, and during a scroll it is this page's own pictures': ask for nothing more meanwhile
+addEventListener('click', (e) => { if (e.target.closest('a[data-app]')) tapped = true; }, true); addEventListener('scroll', () => { moved = Date.now(); }, { passive: true });
+const clear = async () => { while (!tapped && Date.now() - moved < 500) await new Promise((ok) => setTimeout(ok, 250)); return !tapped; };
+const get = (u) => fetch(u, { priority: 'low' }).then((r) => r.text());
+async function headStart() {
+  const net = navigator.connection || {}, page = performance.getEntriesByType('navigation')[0]; // Safari has no navigator.connection, so also: did this page take over a second to answer?
+  if (net.saveData || /2g/.test(net.effectiveType) || page.responseStart - page.requestStart > 1000 || !await clear()) return;
+  const app = document.querySelector('a[data-app]').href; if (new URL(app).origin !== location.origin) return; // the address as a tap would open it, the visitor's ?r= / ?c= included
+  const lettering = (await get(app)).match(/https:\/\/fonts\.googleapis\.com\/[^"]+/); if (tapped) return; // the app's page is not drawn before this stylesheet has come
+  if (lettering) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: lettering[0], onload: () => document.fonts.load('1em Manrope').catch(() => {}) }));
+  for (const some of FILES) { if (!await clear()) return; await Promise.all(some.map((f) => get(new URL(f, app).href))); }
+}
+const quiet = () => document.fonts.ready.then(() => (window.requestIdleCallback || setTimeout)(() => headStart().catch(() => {})));
+if (document.readyState === 'complete') quiet(); else addEventListener('load', quiet);
+</script>
 <!-- deployed 2026-11-26T22:48:06Z -->
