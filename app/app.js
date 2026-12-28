@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, agreed, agree, ticksOf, addTicks, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -8,9 +8,10 @@ import { iapWanted, iapReady, iapPrice, iapSync, iapBuy, iapRestore, codesHidden
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v103';
+const APP_VERSION = 'v104';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v104', '28 Dec 2026', 'If you use FU£L on two phones, just opening it on one no longer puts an older plan back on the other. And it stops asking which plan you want every time you open it.'],
   ['v103', '27 Nov 2026', 'Help and contact has its own page, under More and in Settings. Getting ready for the iPhone app: a proper share sheet, a tap you can feel, a cooking timer that still goes off when the phone is locked, and reminders to shop and cook.'],
   ['v102', '26 Nov 2026', 'A safety pass. A paid plan now opens with no signal. Forgot password lets you set a new one. Signing in as someone else on the same phone never shows or mixes the last person\'s plan, and Sign out can clear the phone. Two phones on one account pick up each other\'s changes. You can delete your account in Settings. Fields have sensible limits and the keyboard no longer covers a sheet.'],
   ['v101', '26 Nov 2026', 'Cook is rebuilt: how long is left, the next recipe as one big photo with Start cooking on it, and a page for each recipe where you tick ingredients off as you get them out. Finish a recipe and it is marked cooked. Settings now looks like your phone settings: tap a row and it opens from the bottom. Shop is tidier underneath the list. And it feels more like an app: swipe right to go back, flick a sheet down to close it, a small tap you can feel on buttons, the right keyboard for numbers and email, and tap the tab you are on to jump to the top.'],
@@ -90,11 +91,15 @@ function cleanState(o) {
   return out;
 }
 function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
-function save() {
-  S.updatedAt = new Date().toISOString();
-  if (cloud.enabled && !cloud.user && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
-  pushStateSoon(syncable); notePlanned();
+// What only says where this phone is or has been (the week on screen, tips seen, the count of opens) is kept, and goes up with the next edit, but is not an edit.
+const edits = () => { const { updatedAt, planEdit, owner, signedOutEdits, activeWeek, thisMon, nextMon, prevTab, meta, tips, seenVersion, refSent, trial, stepPlanned, buyStarted, pendingBuy, authMode, ...rest } = syncable(); return JSON.stringify(rest); };
+let lastEdits = edits();
+function saveHere(now = edits()) { lastEdits = now; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } // housekeeping the app does by itself: it does not make this phone's copy the newest one
+const stampAfter = (last) => { const now = new Date().toISOString(); return last >= now ? new Date(Date.parse(last) + 1).toISOString() : now; }; // later than the copy it was made on, even when this phone's clock is behind
+function save(tick = false) {
+  const now = edits(), edited = now !== lastEdits;
+  if (edited) { const last = S.updatedAt; S.updatedAt = stampAfter(last); S.planEdit = tick ? S.planEdit || last : S.updatedAt; if (cloud.enabled && !cloud.user && !signedInHere() && S.settings?.onboarded) S.signedOutEdits = 1; } // used on sign-in: this phone has its own plan, so ask before replacing it
+  saveHere(now); if (edited) pushStateSoon(syncable); notePlanned();
 }
 
 // ---------- the free first week, and who can use the app ----------
@@ -344,19 +349,19 @@ function setupWeeks() {
   S.coreSeen ||= RAW().filter((r) => r.core && !NEW_CORE.includes(r.id)).map((r) => r.id);
   for (const r of RAW()) if (r.core && !S.coreSeen.includes(r.id)) { S.coreSeen.push(r.id); if (S.library && !S.library.includes(r.id)) S.library.push(r.id); }
   for (const wk of Object.values(S.weeks)) wk.snacks ||= {};
-  for (const w of Object.values(S.weeks)) { w.days ||= [true, true, true, true, true, true, true]; w.choices ||= {}; w.pantry ||= {}; w.fresh ||= {}; if (!w.grid) relayout(w); }
+  for (const w of Object.values(S.weeks)) { w.days ||= [true, true, true, true, true, true, true]; w.choices ||= {}; w.pantry ||= {}; w.fresh ||= {}; if (!w.grid) relayout(w, saveHere); }
   if (!S.settings.onboarded && Object.values(S.weeks).some((w) => Object.keys(w.portions).length)) S.settings.onboarded = true;
-  save();
+  saveHere();
 }
 function lockedCells(w) { const l = {}; (w.grid || []).forEach((d, i) => { for (const s of P.SLOTS) if (P.isOut(d[s]) || P.isTub(d[s])) l[`${i}-${s}`] = d[s]; }); return l; }
-function relayout(w = W()) {
+function relayout(w = W(), keep = save) {
   const locked = lockedCells(w);
   let { grid, overflow } = P.autoLayout(w.portions, REC(), w.cookDay, w.days, locked);
   // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
   if (overflow.length) { w.portions = P.gridCounts(grid); ({ grid, overflow } = P.autoLayout(w.portions, REC(), w.cookDay, w.days, locked)); }
   w.grid = grid; w.overflow = overflow;
   for (const k of Object.keys(w.fresh || {})) { const [d, s] = k.split('-'); if (!P.isRecipeCell(grid[+d]?.[s])) delete w.fresh[k]; }
-  save();
+  keep();
 }
 function portionsFromGrid(w = W()) {
   const counts = {};
@@ -382,7 +387,7 @@ function noteOpen() {
   if (openNoted) return; openNoted = true;
   const ua = navigator.userAgent; const device = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'other';
   const m = S.meta || {}; S.meta = { standalone: isStandalone() || !!m.standalone, device, opens: (m.opens || 0) + 1, lastOpen: new Date().toISOString(), version: APP_VERSION };
-  save();
+  save(); noteActive();
 }
 async function boot() {
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
@@ -467,50 +472,63 @@ async function recheckAccess(manual) {
   else if (manual) toast('Not unlocked yet. Give it a few seconds and try again.');
 }
 
-// On any sign-in (at boot or from the gate): take the account's saved copy if it's newer, otherwise send this phone's copy up.
-let syncedFor = null;
-// Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code) stays.
-function applyRemote(data, msg) {
-  const rd = cleanState(data);
-  const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, owner: cloud.user?.id || S.owner };
+// On any sign-in (at boot or from the gate): take the account's saved copy if it's newer, otherwise send this phone's copy up if it has changed.
+let syncedFor = null, syncAgain = null, syncTries = 0;
+if (S.signedOutEdits === true && signedInHere()) S.signedOutEdits = false; // up to v103 every open set this, signed in or not
+const opened = { at: S.updatedAt || '', ticks: ticksOf(S), sent: [] }; // stands in for what was agreed the first time this version runs
+// The account has been read. If the other phone has been at it since they last agreed, the plan changed last stays, and ticks count from both.
+function settle(theirs, msg) {
+  const had = agreed() || opened, news = agreed() ? theirs.updatedAt !== had.at && !had.sent.includes(theirs.updatedAt) : theirs.updatedAt > had.at;
+  if (news && !(S.planEdit > (theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
+  const any = news && addTicks(S.weeks, ticksOf(theirs), had); agree(theirs.updatedAt, ticksOf(theirs)); if (news && S.updatedAt <= theirs.updatedAt) S.updatedAt = stampAfter(theirs.updatedAt); save(true); if (any) { shopDone(W()); render(); }
+}
+// Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code, the tips and news already read) stays.
+function applyRemote(data, msg, had) {
+  const rd = cleanState(data), here = ticksOf(S); agree(data.updatedAt, ticksOf(data));
+  const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
-  Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; applyTheme(); save(); render(); if (msg) toast(msg);
+  Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; hideUndo(); applyTheme(); if (had && addTicks(S.weeks, here, had)) shopDone(W()); save(true); render(); if (msg) toast(msg);
   if (S.settings.onboarded && introOpen()) closeIntro();
 }
+function syncLater(ms = Math.min(30000, 1000 * 2 ** syncTries++)) { clearTimeout(syncAgain); syncAgain = setTimeout(() => (!document.getElementById('sheet').hidden || CM.id ? syncLater(3000) : syncOnSignIn()), ms); } // not while a sheet or the cooking steps are open
+onUnsent(syncLater);
 async function syncOnSignIn() {
+  clearTimeout(syncAgain); startSending(null);
   const remote = await pullState(); const uid = cloud.user?.id; if (!uid) return;
+  if (remote === false) syncLater(); // not read: nothing is sent, and it is asked again
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
   // account and never saved into it: the phone starts from that account's own copy, or from blank.
   if (S.owner && S.owner !== uid) {
     const mate = S.mate; for (const k of Object.keys(S)) delete S[k];
-    Object.assign(S, baseState(), cleanState(remote?.data || {}), { owner: uid, tab: 'home', mate, signedOutEdits: false });
-    bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); save(); render({ top: true }); ensureIntro(); return;
+    Object.assign(S, baseState(), cleanState(remote?.data || {}), { owner: uid, tab: 'home', mate, signedOutEdits: remote === false ? 1 : false });
+    bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); render({ top: true }); ensureIntro(); if (remote !== false) settled(uid, remote); return;
   }
-  S.owner = uid;
+  const ours = S.owner === uid && !S.signedOutEdits; S.owner = uid; if (!ours) S.signedOutEdits = 1; // until it is settled below: a restart asks again
+  if (remote === false) { save(); return; }
   const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
-  let useRemote = !!(remote && remote.updated_at && (!S.updatedAt || remote.updated_at > S.updatedAt));
+  let useRemote = (remote?.data?.updatedAt || '') > (S.updatedAt || '');
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
-  if (remote?.data && planned(remote.data) && planned(S) && S.signedOutEdits) {
+  if (remote?.data && planned(remote.data) && planned(S) && !ours) {
     const pick = await askChoice('This phone and your account both have a plan. Which do you want?', [
-      { value: 'account', label: 'The one saved to my account', sub: remote.updated_at ? `Last changed ${fmtDate(remote.updated_at.slice(0, 10))}` : '' },
+      { value: 'account', label: 'The one saved to my account', sub: remote.data.updatedAt ? `Last changed ${fmtDate(remote.data.updatedAt.slice(0, 10))}` : '' },
       { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }]);
-    useRemote = pick !== 'phone';
+    if (cloud.user?.id !== uid) return; useRemote = pick !== 'phone'; if (!useRemote) S.planEdit = S.updatedAt = stampAfter(remote.data.updatedAt); // the plan chosen here is the newest, for the other phone too
   } else if (remote?.data && planned(remote.data) && !planned(S)) useRemote = true;
   S.signedOutEdits = false;
-  if (useRemote && remote?.data) applyRemote(remote.data, 'Synced from your account');
-  else pushStateSoon(syncable);
+  if (ours && remote?.data && planned(S)) settle(remote.data, 'Synced from your account'); else if (useRemote) applyRemote(remote.data, 'Synced from your account');
+  settled(uid, remote);
 }
-// Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most twice a minute,
+function settled(uid, remote) { agree(remote?.data?.updatedAt, ticksOf(remote?.data)); if (!remote) S.updatedAt ||= stampAfter(); save(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
+// Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most every three seconds,
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
 async function syncOnFocus() {
-  if (!cloud.user || Date.now() - lastPull < 30000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
-  lastPull = Date.now(); const uid = cloud.user.id;
+  if (!cloud.user || Date.now() - lastPull < 3000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
+  lastPull = Date.now(); syncTries = 0; noteActive(); if (!maySend()) return syncOnSignIn(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
-  const theirs = Date.parse(remote.data.updatedAt || ''), mine = Date.parse(S.updatedAt || '');
-  if (!(theirs > mine) || !document.getElementById('sheet').hidden) return;
-  applyRemote(remote.data, 'Updated from your other device');
+  if (!document.getElementById('sheet').hidden) return;
+  settle(remote.data, 'Updated from your other device'); pushStateSoon(syncable);
 }
 
 // The 1 and 2 on the tab bar turn into ticks: Plan once a meal is picked, Shop once the list is all ticked off. Cook never does (the app can't know you cooked).
@@ -1666,7 +1684,7 @@ async function refreshMates(force = false) {
   matesAsked = Date.now();
   try {
     const st = await mateStatus(); if (!st) return;
-    const was = !!S.mate.unlocked; S.mate.planned = st.planned; S.mate.unlocked = !!st.unlocked; save();
+    const was = !!S.mate.unlocked; S.mate.planned = st.planned; S.mate.unlocked = !!st.unlocked; saveHere();
     if (st.unlocked && !was) { toast('3 mates planned their week. FU£L is yours for life.', 3500); if (cloud.user) afterSignIn(); }
     gateScreen(); refreshTrialPill();
     document.querySelectorAll('.matescard').forEach((c) => { const d = document.createElement('div'); d.innerHTML = matesHtml(c.classList.contains('gcard')); c.replaceWith(d.firstElementChild); });
@@ -2324,7 +2342,7 @@ function onAction(e) {
     const txt = JSON.stringify({ weeks: S.weeks, activeWeek: S.activeWeek, customRecipes: S.customRecipes, customIngredients: S.customIngredients, settings: S.settings, inbox: S.inbox });
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Backup copied. Paste it somewhere safe.'), () => showText('Copy this backup', txt));
   } else if (a === 'import') {
-    askText('Paste your backup', 'Paste the backup text here').then((txt) => { if (!txt) return; try { const raw = JSON.parse(txt); if (!raw || typeof raw !== 'object' || !raw.weeks || !raw.settings) throw new Error('not a backup'); const pick = {}; for (const k of ['weeks', 'activeWeek', 'customRecipes', 'customIngredients', 'settings', 'inbox']) if (k in raw) pick[k] = raw[k]; Object.assign(S, cleanState(pick)); if (typeof S.activeWeek !== 'string') S.activeWeek = null; bustCaches(); setupWeeks(); planAdd = null; save(); render(); toast('Backup restored'); } catch { toast('That did not look like a backup.'); } });
+    askText('Paste your backup', 'Paste the backup text here').then((txt) => { if (!txt) return; try { const raw = JSON.parse(txt); if (!raw || typeof raw !== 'object' || !raw.weeks || !raw.settings) throw new Error('not a backup'); const pick = {}; for (const k of ['weeks', 'activeWeek', 'customRecipes', 'customIngredients', 'settings', 'inbox']) if (k in raw) pick[k] = raw[k]; Object.assign(S, cleanState(pick)); if (typeof S.activeWeek !== 'string') S.activeWeek = null; bustCaches(); save(); setupWeeks(); planAdd = null; render(); toast('Backup restored'); } catch { toast('That did not look like a backup.'); } });
   } else if (a === 'reset') { ask('Wipe plans, pantry and your own recipes on this phone?', 'Wipe', true).then((ok) => { if (ok) { localStorage.removeItem(KEY); location.reload(); } }); }
 }
 function addIngRow() { const t = document.getElementById('ing-row-t'); document.getElementById('ing-rows').appendChild(t.content.cloneNode(true)); }
@@ -2344,7 +2362,7 @@ function onChange(e) {
     relayout(); refreshPlan(rowSel(r.id));
   }
   else if (t.dataset.snackPick) { const r = recById(t.dataset.snackPick); if (t.checked) w.snacks[r.id] = 7; else delete w.snacks[r.id]; save(); refreshPlan(rowSel(r.id)); }
-  else if (t.dataset.tick) { const k = t.dataset.tick, on = t.checked, what = t.dataset.what || 'Item', was = !!w.done; w.ticks[k] = on; shopDone(w); save(); haptic(!was && w.done ? 'save' : 'tap'); render(); if (on) showUndo(`In the trolley: ${what}`, () => { w.ticks[k] = false; shopDone(w); save(); render(); }); else hideUndo(); } // redraw only when the shop becomes done or stops being done (green box, tick on the Shop tab); the old test compared after the change, so it never fired
+  else if (t.dataset.tick) { const k = t.dataset.tick, on = t.checked, what = t.dataset.what || 'Item', was = !!w.done; w.ticks[k] = on; shopDone(w); save(true); haptic(!was && w.done ? 'save' : 'tap'); render(); if (on) showUndo(`In the trolley: ${what}`, () => { w.ticks[k] = false; shopDone(w); save(true); render(); }); else hideUndo(); } // redraw only when the shop becomes done or stops being done (green box, tick on the Shop tab); the old test compared after the change, so it never fired
   else if (t.dataset.cookgot) { if (t.checked) cookGot.add(t.dataset.cookgot); else cookGot.delete(t.dataset.cookgot); t.closest('label')?.classList.toggle('done', t.checked); haptic('tick'); }
   else if (t.dataset.settingBool) { S.settings[t.dataset.settingBool] = t.checked; bustCaches(); save(); haptic('tick'); if (t.dataset.settingBool === 'remind') applyReminders(true); }
   else if (t.dataset.settingStr) {

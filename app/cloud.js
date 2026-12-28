@@ -59,7 +59,7 @@ export async function updatePassword(password) {
   const { error } = await cloud.client.auth.updateUser({ password });
   if (error) throw error;
 }
-export async function signOut() { try { await cloud.client.auth.signOut(); } catch {} cachePlan(null); try { localStorage.removeItem(STORE_KEY); } catch {} cloud.user = null; cloud.plan = null; cloud.planExpires = null; cloud.recovery = false; set({ status: 'signed-out' }); }
+export async function signOut() { try { await cloud.client.auth.signOut(); } catch {} cachePlan(null); try { for (const k of [STORE_KEY, 'fuel:active', 'fuel:common']) localStorage.removeItem(k); } catch {} common = null; cloud.user = null; cloud.plan = null; cloud.planExpires = null; cloud.recovery = false; set({ status: 'signed-out' }); }
 // Deletes the account and everything saved to it on the server (supabase/hardening.sql: delete_my_account). The phone's own copy is cleared by the app.
 export async function deleteAccount() {
   const { data, error } = await cloud.client.rpc('delete_my_account');
@@ -109,27 +109,52 @@ export async function claimMates(code, secret) {
 export async function refreshAccess() { if (cloud.user) await loadEntitlement(); set({ status: cloud.user ? 'signed-in' : 'signed-out' }); }
 export function hasAccess() { return !cloud.enabled || !!cloud.plan; }
 
-// ---- state sync: one JSON document per user, last write wins by updated_at ----
+// ---- state sync: one JSON document per user, the newest edit wins (data.updatedAt) ----
+// Is someone signed in on this phone? True from the first moment, while cloud.user is only known once the library has loaded.
+export function signedInHere() { try { return !!localStorage.getItem(`sb-${new URL(CONFIG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`); } catch { return false; } }
+let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
+export const ticksOf = (st) => Object.fromEntries(Object.entries(st?.weeks || {}).map(([m, w]) => [m, { ...w.ticks }]));
+// What was ticked or unticked in `from` since the two last agreed goes onto `onto`, whichever plan stays. True if that changed anything.
+export function addTicks(onto, from, had) { let any = false; for (const [m, ticks] of Object.entries(from)) for (const [k, on] of Object.entries(ticks)) if (onto[m] && !!on !== !!had.ticks[m]?.[k] && !!on !== !!onto[m].ticks?.[k]) { (onto[m].ticks ||= {})[k] = on; any = true; } return any; }
+// What this phone and the account last had in common: that version's time and what was ticked in it (and the versions sent since, in case one arrived and only the answer was lost). Kept over a restart.
+export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common?.uid === cloud.user?.id ? common : null; }
+function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
+export function agree(at, ticks) { note({ uid: cloud.user?.id, at, ticks, sent: [] }); }
+export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
+export function startSending(uid) { sendFor = uid; }
+// The account's copy; null = nothing saved there; false = it could not be read, which is not the same.
 export async function pullState() {
-  if (!cloud.user) return null;
-  const { data, error } = await cloud.client.from('user_state').select('data, updated_at').eq('user_id', cloud.user.id).maybeSingle();
-  if (error) { set({ error: error.message }); return null; }
-  return data;
+  if (!cloud.user || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false; const uid = cloud.user.id, was = agreed()?.at;
+  asking++; const { data, error } = await cloud.client.from('user_state').select('user_id, data, updated_at').eq('user_id', uid).abortSignal(AbortSignal.timeout?.(30000)).maybeSingle().then((r) => r, (e) => ({ error: e })); asking--;
+  if (error || (data && data.user_id !== uid)) { if (error) set({ error: error.message }); return false; }
+  return agreed()?.at === was ? data : false; // an upload got through while this was on its way: the answer may be older than that
 }
-let pushTimer = null, lastGet = null, unsent = false;
+let pushTimer = null, lastGet = null, unsent = false, plain = false, missed = null, lookAgain = () => {};
+export function onUnsent(fn) { lookAgain = fn; } // an upload that failed is not simply sent again: the other phone may have been at it by then, so the account is read first
 export function pushStateSoon(getState) {
   lastGet = getState;
   if (!cloud.user) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => pushState(getState()), 1500);
+  pushTimer = setTimeout(() => (asking ? pushStateSoon(getState) : pushState(getState())), 1500); // while the account is being asked, uploads wait for the answer
 }
 export async function pushState(state) {
   if (!cloud.user || !cloud.client) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { unsent = true; return; } // no signal: it is saved on the phone and goes up when the signal is back
   const uid = cloud.user.id;
-  const { error } = await cloud.client.from('user_state').upsert({ user_id: uid, data: state, updated_at: new Date().toISOString() });
+  if (!maySend()) { unsent = true; return; }
+  const had = agreed(), at = state.updatedAt, ticks = ticksOf(state); if (had?.at && at === had.at) { unsent = false; return; } // the account has this one
+  if (had) note({ ...had, sent: [...had.sent, at].slice(-20) });
+  const row = { data: state, updated_at: new Date().toISOString() }, t = cloud.client.from('user_state'), over = had?.at && !plain && had.at !== missed; // over: only written if the account still has the version this phone knows about
+  const { data, error, status } = await (over ? t.update(row).eq('user_id', uid).eq('data->>updatedAt', had.at).select('user_id') : t.upsert({ user_id: uid, ...row }));
   if (!cloud.user || cloud.user.id !== uid) return; // signed out, or someone else signed in, while it was sending
-  if (error) { unsent = true; if (/fetch|network|load failed/i.test(error.message || '')) return; set({ status: 'error', error: error.message }); } else { unsent = false; set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); }
+  if (over && error && status >= 400 && status < 500 && status !== 401) { plain = true; return pushState(state); } // a server that does not take the condition: as before
+  if (over && !error && !data?.length) { missed = had.at; unsent = true; sendFor = null; lookAgain(0); return; } // the other phone was first: nothing was written, look again. (If the account still has that version, the condition does not work there: as before)
+  if (error) { unsent = true; if (/fetch|network|load failed/i.test(error.message || '')) { sendFor = null; lookAgain(); return; } set({ status: 'error', error: error.message }); } else { unsent = false; agree(at, ticks); set({ lastSync: new Date().toISOString(), error: null, status: 'signed-in' }); }
+}
+// "Used today", for the owner's page: one 40-byte write a day, now that an open that changes nothing no longer sends the plan.
+export async function noteActive() {
+  if (!cloud.user) return; const day = `${cloud.user.id} ${new Date().toDateString()}`;
+  try { if (localStorage.getItem('fuel:active') === day) return; const { error } = await cloud.client.from('user_state').update({ updated_at: new Date().toISOString() }).eq('user_id', cloud.user.id); if (!error) localStorage.setItem('fuel:active', day); } catch {}
 }
 // Back in signal: send what could not be sent.
-if (typeof window !== 'undefined') window.addEventListener('online', () => { if (unsent && lastGet && cloud.user) pushState(lastGet()); });
+if (typeof window !== 'undefined') window.addEventListener('online', () => { if (unsent && cloud.user) { sendFor = null; lookAgain(0); } });
