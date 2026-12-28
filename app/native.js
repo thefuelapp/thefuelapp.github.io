@@ -55,6 +55,8 @@ export function reminderPlan(cookDay, { recipes = 0 } = {}) {
 export function timerNote(endMs, what) {
   return { id: NOTE.TIMER, title: 'Time is up', body: what ? `${what}: your timer has finished.` : 'Your cooking timer has finished.', schedule: { at: new Date(endMs), allowWhileIdle: true } };
 }
+// iOS shows a note without a sound unless it names one. There is no sound file: for a name with no file, iOS plays the phone's own alert sound.
+const ring = (n) => ({ ...n, sound: 'default' });
 // Asks iOS for permission the first time. True if notifications may be shown.
 export async function notifyAllowed(ask = true) {
   const N = plugin('LocalNotifications'); if (!N) return false;
@@ -66,7 +68,7 @@ export async function setReminders(on, cookDay, info) {
     await N.cancel({ notifications: [{ id: NOTE.SHOP }, { id: NOTE.COOK }] });
     if (!on) return true;
     if (!(await notifyAllowed(true))) return false;
-    await N.schedule({ notifications: reminderPlan(cookDay, info) }); return true;
+    await N.schedule({ notifications: reminderPlan(cookDay, info).map(ring) }); return true;
   } catch { return false; }
 }
 // A cooking timer that still goes off when the phone is locked or the app is in the background (a web page cannot do that).
@@ -76,7 +78,7 @@ export async function setTimerNote(endMs, what) {
     await N.cancel({ notifications: [{ id: NOTE.TIMER }] });
     if (!endMs || endMs <= Date.now()) return true;
     if (!(await notifyAllowed(true))) return false;
-    await N.schedule({ notifications: [timerNote(endMs, what)] }); return true;
+    await N.schedule({ notifications: [ring(timerNote(endMs, what))] }); return true;
   } catch { return false; }
 }
 
