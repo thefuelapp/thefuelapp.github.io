@@ -11,7 +11,7 @@ const KEY = 'fuel:v1';
 const APP_VERSION = 'v105';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
-  ['v105', '28 Dec 2026', 'Used FU£L in the last two days? From your browser or home screen it now opens at once, even on a slow signal. When there is a new version it moves over to it by itself: straight away if you have not touched anything yet, otherwise once you put the app away, or the next time you open it.'],
+  ['v105', '29 Dec 2026', 'Used FU£L in the last hour? From your browser or home screen it now opens at once, even on a slow signal. If a new version came out in that hour, you get it the time after.'],
   ['v104', '28 Dec 2026', 'Opened from your browser or home screen, FU£L now opens from the copy on your phone when the signal goes quiet, instead of leaving you looking at an empty screen. On a slow signal it opens sooner too.'],
   ['v103', '27 Nov 2026', 'Help and contact has its own page, under More and in Settings. Getting ready for the iPhone app: a proper share sheet, a tap you can feel, a cooking timer that still goes off when the phone is locked, and reminders to shop and cook.'],
   ['v102', '26 Nov 2026', 'A safety pass. A paid plan now opens with no signal. Forgot password lets you set a new one. Signing in as someone else on the same phone never shows or mixes the last person\'s plan, and Sign out can clear the phone. Two phones on one account pick up each other\'s changes. You can delete your account in Settings. Fields have sensible limits and the keyboard no longer covers a sheet.'],
@@ -436,22 +436,8 @@ async function boot() {
   window.addEventListener('focus', () => recheckAccess(false));
   setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
   if (isNative()) applyReminders(false);
-  if ('serviceWorker' in navigator && !isNative()) { navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'newer') { newer = true; moveOver(); } }); navigator.serviceWorker.controller?.postMessage('started'); }
+  if ('serviceWorker' in navigator && !isNative()) { navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.controller?.postMessage('started'); }
 }
-// sw.js opened the app from the phone and has since stored a newer version. Nobody has touched anything yet: over to it now. Otherwise when the app is next out of sight with
-// nothing half-done, or else the next open. Once at the most: an open that came from such a move does not move again.
-let newer = false, moved = true, touched = !!location.hash; // a # is a link from an email (new password): leave it be
-try { moved = !!sessionStorage.getItem('fuel:moved'); sessionStorage.removeItem('fuel:moved'); } catch {}
-for (const k of ['pointerdown', 'touchstart', 'click', 'keydown', 'input', 'wheel', 'scroll', 'focusin']) window.addEventListener(k, () => { touched = true; }, { capture: true, passive: true });
-document.addEventListener('visibilitychange', () => moveOver());
-function moveOver() {
-  if (!newer || moved) return;
-  const busy = cloud.status === 'loading' || !document.getElementById('sheet').hidden || introOpen() || CM.id; // signing in, a question on the screen, set-up, cooking
-  if (busy || touched) { if (!touched) setTimeout(moveOver, 300); if (busy || !document.hidden || !tidy()) return; }
-  moved = true; try { sessionStorage.setItem('fuel:moved', '1'); } catch { return; } location.reload();
-}
-// Out of sight, would anything be lost or in another place on coming back? A recipe or a screen under More open, scrolled down, something typed, or a change made in the last few seconds that may still be on its way to the account.
-const tidy = () => !cookView && !SUB_SCREENS.includes(S.tab) && document.getElementById('view').scrollTop < 1 && !(Date.now() - Date.parse(S.updatedAt || 0) < 5000) && ![...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]), textarea')].some((i) => i === document.activeElement || i.value !== i.defaultValue);
 // A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks) and whenever the app is brought back.
 function rollWeeks() { const before = S.thisMon; setupWeeks(); if (S.thisMon !== before) { if (!S.weeks[S.activeWeek]) S.activeWeek = S.thisMon; planAdd = null; save(); render({ top: true }); toast('New week: your plan has moved along.'); } }
 // The iPhone app: tell the App Store who is signed in, fetch Apple's price, and check what this account has bought. Once per account.
