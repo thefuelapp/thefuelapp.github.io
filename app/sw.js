@@ -40,10 +40,10 @@ async function fromPhone(e) {
 }
 // The app says it has started. Note when that was, if the site had just been asked for every file; and tell it when there is something newer than what it opened from.
 self.addEventListener('message', (e) => { const from = e.data === 'started' && held.get(e.source?.id); if (from) e.waitUntil(from.next.then((now) => (now.name !== from.name ? e.source.postMessage('newer') : from.ask.one || now.unsure ? null : from.box.put(NOTE, new Response(`${now.count} ${Date.now()}`)))).catch(() => {})); });
-// The newest whole copy on this phone. The note goes in last and says how many files belong, so one that was cut short, or that the browser has thrown files out of, is not used.
+// The newest whole copy on this phone. The note goes in last and says how many files belong, so one that was cut short, or that the browser has thrown files out of, is not used. Nor one that lacks a file on the list: the worker before this one did not know of it, and it would come from the network, late, or from another version.
 const turn = (name) => parseInt(name.slice(WHOLE.length), 10);
 async function kept() {
-  for (const name of (await caches.keys()).filter((k) => k.startsWith(WHOLE)).sort((a, b) => turn(b) - turn(a))) { const box = await caches.open(name), note = await box.match(NOTE), [count, at] = note ? (await note.text()).split(' ').map(Number) : []; if (count === (await box.keys()).length) return { name, box, count, at }; }
+  for (const name of (await caches.keys()).filter((k) => k.startsWith(WHOLE)).sort((a, b) => turn(b) - turn(a))) { const box = await caches.open(name), note = await box.match(NOTE), [count, at] = note ? (await note.text()).split(' ').map(Number) : []; const has = (await box.keys()).map((q) => q.url); if (count === has.length && FILES.every((f) => has.includes(new URL(f, HOME).href))) return { name, box, count, at }; }
   return null;
 }
 const old = (now) => now.box.put(NOTE, new Response(String(now.count))).catch(() => now.box.delete(NOTE)); // takes the time out of the note
