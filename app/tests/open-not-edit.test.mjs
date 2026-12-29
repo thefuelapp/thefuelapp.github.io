@@ -80,7 +80,7 @@ test('ticks count from both phones, unticking too, and only what changed since t
 });
 // The real settle(), applyRemote() and cleanState() out of app.js, with the screens left out.
 const SRC = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8'), cut = (from, to) => { const i = SRC.indexOf(from), j = SRC.indexOf(to, i); assert.ok(i > 0 && j > i, from); return SRC.slice(i, j); };
-const phone = (S) => { const no = () => {}, ctx = vm.createContext({ S, iso: (d) => d.toISOString().slice(0, 10), cloud: C.cloud, agreed: C.agreed, agree: C.agree, onPrint: C.onPrint, ticksOf: C.ticksOf, addTicks: C.addTicks, opened: { at: S.updatedAt, ticks: C.ticksOf(S), sent: [] }, W: () => S.weeks[MON], save: () => { const now = JSON.stringify([S.weeks, S.weights]); if (now !== ctx.last) S.updatedAt = ctx.stampAfter(S.updatedAt); ctx.last = now; }, introOpen: () => false, bustCaches: no, setupWeeks: () => { ctx.last = JSON.stringify([S.weeks, S.weights]); }, hideUndo: no, applyTheme: no, shopDone: no, render: no, toast: no, closeIntro: no, planAdd: null });
+const phone = (S) => { const no = () => {}, ctx = vm.createContext({ S, iso: (d) => d.toISOString().slice(0, 10), cloud: C.cloud, agreed: C.agreed, agree: C.agree, onPrint: C.onPrint, fromOf: C.fromOf, ticksOf: C.ticksOf, addTicks: C.addTicks, opened: { at: S.updatedAt, ticks: C.ticksOf(S), sent: [] }, W: () => S.weeks[MON], save: () => { const now = JSON.stringify([S.weeks, S.weights]); if (now !== ctx.last) S.updatedAt = ctx.stampAfter(S.updatedAt); ctx.last = now; }, introOpen: () => false, bustCaches: no, setupWeeks: () => { ctx.last = JSON.stringify([S.weeks, S.weights]); }, hideUndo: no, applyTheme: no, shopDone: no, render: no, toast: no, closeIntro: no, planAdd: null });
   vm.runInContext(cut('function baseState(', '\n') + '\n' + cut('function addDays(', '\n') + '\n' + cut('function cleanState(', 'function syncable(') + cut('function syncable(', '\n') + '\n' + cut('const editsIn', 'let lastEdits') + cut('const stampAfter', 'function save(').replace('const stampAfter', 'var stampAfter') + cut('const tidy', '// Asked again after about'), ctx); return ctx; };
 const onPhone = (min, ...on) => ({ ...plan(min, ...on), settings: { onboarded: true }, owner: 'me' });
 test('ticks made with no signal stay this phone\'s own until they have gone up, however often the other phone saves first', async () => {
@@ -280,6 +280,31 @@ test('the first open after the update: ticks go with a list that was started aga
 test('two totals from the till, kept in another order: the plans are the same, so nothing is asked', async () => {
   const till = (total) => ({ total, source: 'till' }), S = withPlan(5, { chilli: 4 }, { spendLog: { '2026-12-21': till(41.2), '2026-12-14': till(38.5) } }), app = await fresh(S, 'account'); app.opened.first = true; app.opened.uid = 'me'; app.agreed = () => null;
   S.settings = { ...app.baseState().settings, ...S.settings }; put(withPlan(3, { chilli: 4 }, { spendLog: { '2026-12-14': till(38.5), '2026-12-21': till(41.2) } })); await app.syncOnSignIn(); assert.equal(app.asked, 0);
+});
+// ---- what a fifth review found (29 Dec): a page of v103 leaves its mark on what the same device saves after its update
+const another = async () => { const c = C; const X = await import(`../cloud.js?open${++n}`); return { on: () => { C = X; Object.assign(X.cloud, { client, user: { id: 'me' } }); store.set('fuel:common:A', store.get('fuel:common') || ''); store.delete('fuel:common'); }, back: () => { C = c; const was = store.get('fuel:common:A'); if (was) store.set('fuel:common', was); } }; };
+const updated = async (min, f) => { // the other device: its page of v103 saved the account's copy at `min`, then it opens this version, and f changes something there and saves
+  const B = await another(); B.on(); const S = { ...structuredClone(row.data), owner: 'me', thisMon: MON }, app = signIn(S); app.opened.first = true; app.opened.uid = 'me'; app.pushStateSoon = () => {}; await app.syncOnSignIn(); assert.equal(app.asked, 0, 'its own copy'); f(S); S.updatedAt = at(min + 5); await up(app); assert.equal(row.data.updatedAt, at(min + 5)); assert.equal(row.data.stamp, at(min + 5)); B.back();
+};
+test('a plan made on a page of v103, and that device updates and ticks: it is not taken for an older plan', async () => {
+  for (const known of [true, false]) for (const pick of ['account', 'phone']) {
+    const S = withPlan(1, { chilli: 4 }), app = await fresh(S, pick); put(withPlan(1, { chilli: 4 })); if (!known) { delete row.data.planEdit; delete row.data.stamp; } await settled(); const old = structuredClone(row.data); S.settings.budget = 44; later(S, 5); await up(app);
+    row.data = { ...old, updatedAt: at(9) }; row.data.weeks[MON].portions = { tuna: 2 }; await updated(9, (x) => { x.weeks[MON].ticks.milk = true; x.planEdit ||= at(9); });
+    await app.syncOnFocus(); assert.equal(app.asked, 1, `known ${known}`); assert.deepEqual({ ...S.weeks[MON].portions }, pick === 'account' ? { tuna: 2 } : { chilli: 4 }); assert.deepEqual(on(S), ['milk']); await up(app); await app.syncOnFocus(); assert.equal(app.asked, 1, 'once'); }
+});
+test('a page of v103 puts the old plan back, and that device updates and changes something: the new plan is not gone without a question', async () => {
+  for (const known of [true, false]) {
+    const S = withPlan(1, { chilli: 4 }), app = await fresh(S, 'phone'); put(withPlan(1, { chilli: 4 })); if (!known) { delete row.data.planEdit; delete row.data.stamp; } await settled(); const old = structuredClone(row.data); S.weeks[MON].portions = { tuna: 2 }; later(S, 5); await up(app);
+    row.data = { ...old, updatedAt: at(9) }; await updated(9, (x) => { x.weights = [{ date: MON, kg: 80 }]; x.planEdit = at(14); }); await app.syncOnSignIn(); assert.equal(app.asked, 1, `known ${known}`); assert.deepEqual({ ...S.weeks[MON].portions }, { tuna: 2 }); }
+});
+test('a device that updated after its page of v103 had seen the newest version: nothing is asked, then or later', async () => {
+  const S = withPlan(1, { chilli: 4 }), app = await fresh(S, 'phone'); put(withPlan(1, { chilli: 4 })); await settled(); S.settings.budget = 44; later(S, 5); await up(app);
+  row.data = { ...structuredClone(row.data), updatedAt: at(9) }; row.data.weeks[MON].portions = { tuna: 2 }; await updated(9, (x) => { x.weeks[MON].ticks.milk = true; }); await app.syncOnFocus(); assert.equal(app.asked, 0); assert.deepEqual({ ...S.weeks[MON].portions }, { tuna: 2 }); assert.deepEqual(on(S), ['milk']);
+  S.settings.budget = 45; later(S, 20); await up(app); row.data = { ...structuredClone(row.data), updatedAt: at(25) }; row.data.weeks[MON].ticks.salt = true; await app.syncOnFocus(); assert.equal(app.asked, 0, 'v103 went on from that'); assert.equal(S.settings.budget, 45); assert.deepEqual(on(S), ['milk', 'salt']);
+});
+test('a note that is weeks old: weeks the app has dropped by itself do not make it another plan', async () => {
+  const S = withPlan(1, { chilli: 4 }), app = await fresh(S, 'account'); put(withPlan(1, { chilli: 4 })); await settled(); S.thisMon = '2027-01-11'; delete S.weeks[MON]; S.settings.budget = 44; later(S, 5);
+  row.data = { ...structuredClone(row.data), updatedAt: at(9) }; delete row.data.weeks[MON]; await app.syncOnFocus(); assert.equal(app.asked, 0); assert.equal(S.settings.budget, 44);
 });
 test('signing out and clearing the phone with the question left open: the phone is not cleared', async () => {
   const S = withPlan(1, { chilli: 4 }), app = await fresh(S, null); put(withPlan(1, { chilli: 4 })); await settled(); S.settings.budget = 44; later(S, 5); put(withPlan(7, { chilli: 9 })); Object.assign(app, { pushState: C.pushState, maySend: C.maySend }); vm.runInContext(cut('async function saveNow(', '\n'), app);

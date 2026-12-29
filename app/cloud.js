@@ -125,10 +125,13 @@ export function addTicks(onto, from, had, own = false) {
   }
   return [...weeks];
 }
-// What this phone and the account last had in common: that version's time, its stamp, when its plan was changed, the plan's fingerprint and what was ticked in it (and the versions sent since, in case one arrived and only the answer was lost). Kept over a restart.
+// A copy a page of v103 last saved: [the version it started from, its own time]. That page went on from what it had, whatever the account had by then, and left the time of the plan's last change as it was. The mark stays on what the same
+// device saves after its update, until the account's copy has been taken in: only then does its plan count as made with the newest one known.
+export const fromOf = (st) => (st?.stamp === st?.updatedAt ? (Array.isArray(st?.from) ? st.from : undefined) : [st.stamp || '', st.updatedAt]);
+// What this phone and the account last had in common: that version's time, its mark of v103 (fromOf), when its plan was changed, the plan's fingerprint and what was ticked in it (and the versions sent since, in case one arrived and only the answer was lost). Kept over a restart.
 export function agreed() { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common?.ticks && Array.isArray(common.sent) && common.uid === cloud.user?.id ? common : null; }
 function note(c) { common = c; try { localStorage.setItem('fuel:common', JSON.stringify(c)); } catch {} }
-export function agree(at, ticks, copy) { const had = agreed(); if (had && !had.first && at && had.at === at) return; note({ uid: cloud.user?.id, at, ticks, sent: [], stamp: copy?.stamp ?? null, plan: copy?.planEdit || at, is: copy ? print(copy) : null }); } // still the same version: what was sent since may yet arrive
+export function agree(at, ticks, copy) { const had = agreed(); if (had && !had.first && at && had.at === at) return; note({ uid: cloud.user?.id, at, ticks, sent: [], from: fromOf(copy), plan: copy?.planEdit || at, is: copy ? print(copy) : null }); } // still the same version: what was sent since may yet arrive
 let print = () => null; export function onPrint(fn) { print = fn; } // the plan's fingerprint (app.js): tells a copy that was only saved again from one that was changed
 export function firstNote(c) { try { if (c.uid && !localStorage.getItem('fuel:common')) note(c); } catch {} } // the first time this version runs: stored at once, so that what changes before the account can be read still counts as a change after a restart
 export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
