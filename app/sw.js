@@ -33,10 +33,10 @@ async function fromPhone(e) {
   const from = await Promise.race([next.catch((err) => (err === NO_ANSWER ? late : null)), wait(ANSWER).then(() => (ask.news ? wait(ARRIVE, late) : late))]);
   const page = from && await soon(from.box.match(file)); if (page) held.set(e.resultingClientId, from); return page;
 }
-// The newest whole copy on this phone. The note goes in last and says how many files belong, so one that was cut short, or that the browser has thrown files out of, is not used.
+// The newest whole copy on this phone. The note goes in last and says how many files belong, so one that was cut short, or that the browser has thrown files out of, is not used. Nor one that lacks a file on the list: the worker before this one did not know of it, and it would come from the network, late, or from another version.
 const turn = (name) => parseInt(name.slice(WHOLE.length), 10);
 async function kept() {
-  for (const name of (await caches.keys()).filter((k) => k.startsWith(WHOLE)).sort((a, b) => turn(b) - turn(a))) { const box = await caches.open(name), note = await box.match(NOTE); if (note && +(await note.text()) === (await box.keys()).length) return { name, box }; }
+  for (const name of (await caches.keys()).filter((k) => k.startsWith(WHOLE)).sort((a, b) => turn(b) - turn(a))) { const box = await caches.open(name), note = await box.match(NOTE); const has = (await box.keys()).map((q) => q.url); if (note && +(await note.text()) === has.length && FILES.every((f) => has.includes(new URL(f, HOME).href))) return { name, box }; }
   return null;
 }
 const tag = (r) => (r?.ok ? r.headers.get('etag') || r.headers.get('last-modified') || NaN : 'none'); // no tag at all: never the same, so always fetched
