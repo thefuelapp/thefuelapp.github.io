@@ -617,7 +617,7 @@ function homeTop(w) {
   const rs = planned ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true }), recipes) : null;
   const cookGone = planned && cookDate(w, S.activeWeek) < todayISO();
   const due = checkinWeeks();
-  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: !!w.done }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w)) }];
+  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: !!w.done && !(T?.byShop[w.done.shop]?.lines || []).some((l) => !w.ticks[`${w.done.shop}:${l.id}`]) }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w)) }];
   const left = steps.filter((x) => !x.done).length; const now = steps.findIndex((x) => !x.done);
   const chips = `<div class="hsteps">${steps.map((x, i) => `${i ? '<i></i>' : ''}<button class="${x.done ? 'done' : i === now ? 'now' : ''}" data-action="go-tab" data-to="${x.k}">${x.word}${x.done ? ic('check', 14) : ''}</button>`).join('')}<span>${left ? `${left} to go` : 'All done'}</span></div>`;
   let next = null;
@@ -1381,7 +1381,8 @@ function renderShop() {
   const extraRows = extras(w).map((e) => { const it = ingById(e.id); const l = chosen.lines.find((x) => x.id === e.id); return `<div class="line"><span class="grow"><span class="name">${esc(it.name)}</span><span class="sub">${e.scope === 'week' ? 'this week only' : 'every week'}${l ? ` · ${esc(l.pack.name.replace(/\s*\([^)]*\)/g, ''))}` : ' · no price at this shop'}</span></span><button class="chip" data-action="extra-qty" data-id="${e.id}" data-scope="${e.scope}">${P.fmtQty(e.qty, it.unit)}${it.unit === 'each' ? (e.qty === 1 ? ' piece' : ' pieces') : ''}</button><span class="cost">${l ? P.gbp(l.cost) : '—'}</span><button class="btn ghost small" data-action="extra-remove" data-id="${e.id}" data-scope="${e.scope}" aria-label="Remove">×</button></div>`; }).join('');
   const extrasCard = extraRows ? `<h2>Extras</h2><div class="card">${extraRows}</div>` : '';
   const complete = chosen.lines.length > 0 && chosen.lines.every((l) => w.ticks[`${chosen.shop}:${l.id}`]);
-  const doneBox = complete ? `<div class="done-box"><b>Shop done ✓</b> ${P.gbp(chosen.comparable)} at ${P.SHOP_NAMES[chosen.shop]}${w.done?.date ? ` on ${fmtDate(w.done.date)}` : ''}. Logged under Settings → Money.</div>` : '';
+  const paid = S.spendLog?.[S.activeWeek] || w.done || { total: chosen.comparable, shop: chosen.shop }; // what was logged, not today's price of the days left
+  const doneBox = complete ? `<div class="done-box"><b>Shop done ✓</b> ${P.gbp(paid.total)} at ${P.SHOP_NAMES[paid.shop]}${w.done?.date ? ` on ${fmtDate(w.done.date)}` : ''}. Logged under Settings → Money.</div>` : '';
   const notSold = chosen.notSold.map((m) => esc(m.name.replace(/\s*\([^)]*\)/g, ''))); const unpriced = chosen.unpriced.map((m) => esc(m.name));
   const missing = (notSold.length ? `<div class="warn-box">Not sold at ${P.SHOP_NAMES[chosen.shop]}: ${notSold.join(', ')}. Pick ${notSold.length > 1 ? 'them' : 'it'} up elsewhere; the price above already counts ${notSold.length > 1 ? 'them' : 'it'}.</div>` : '') + (unpriced.length ? `<div class="warn-box">No ${P.SHOP_NAMES[chosen.shop]} price on file for: ${unpriced.join(', ')}.${chosen.shop === 'lidl' ? ' Lidl publishes no prices online.' : ''}</div>` : '');
   const done = chosen.lines.filter((l) => !isStock(l.id) && w.ticks[`${chosen.shop}:${l.id}`]).length; const weekCount = chosen.lines.filter((l) => !isStock(l.id)).length;
@@ -1582,13 +1583,23 @@ const TIPS = {
   pantry: { title: 'How Pantry works', items: [`The top list is only what this week's meals need. The rest of your cupboard is folded away underneath.`, 'Only got some? Type how much. Something needs eating? Tap <b>Use up</b>, or add a use-by date.'] },
 };
 function tipCard(key) { if (S.tips && S.tips[key]) return ''; const t = TIPS[key]; return `<div class="card tipcard"><h3>${t.title}</h3><ol class="tips">${t.items.map((i) => `<li>${i}</li>`).join('')}</ol><button class="btn small" data-action="tip-done" data-tip="${key}">Got it</button></div>`; }
-// Every line at the chosen shop ticked? Then the shop is done: the total is logged for Settings → Money (and unlogged if a line is unticked).
+// Every line at the chosen shop ticked? Then the shop is done: the total is logged for Settings → Money.
+// From then on it is money spent: the days going by, new targets or a tick at another shop never price it again. Only that shop's own trolley does.
+// done.got is what each line cost when it went in, so something bought there since is added and something put back comes off. done.rest is the part with no line (not sold there, bought elsewhere).
 function shopDone(w) {
-  const b = shopTotals(w).chosen; // the same shop and the same number as the Shop page
-  const all = b && b.lines.length > 0 && b.lines.every((l) => w.ticks[`${b.shop}:${l.id}`]);
-  S.spendLog ||= {};
-  if (all) { if (!w.done) { w.done = { shop: b.shop, total: b.comparable, weekly: b.weekly, date: iso(new Date()) }; toast(`Shop done: ${P.gbp(b.comparable)} at ${P.SHOP_NAMES[b.shop]}`); } else { w.done.shop = b.shop; w.done.total = b.comparable; w.done.weekly = b.weekly; } S.spendLog[S.activeWeek] = { ...w.done, budget: S.settings.budget }; } // an extra added after the last tick keeps the log in step with the page
-  else if (w.done) { delete w.done; delete S.spendLog[S.activeWeek]; }
+  const T = shopTotals(w), b = T.chosen, key = S.activeWeek, on = (shop, id) => w.ticks[`${shop}:${id}`];
+  const all = b && b.lines.length > 0 && b.lines.every((l) => on(b.shop, l.id));
+  S.spendLog ||= {}; const typed = S.spendLog[key]?.source === 'till', log = (d) => { if (!typed) S.spendLog[key] = { ...S.spendLog[key], shop: d.shop, total: d.total, weekly: d.weekly, date: d.date, budget: S.settings.budget }; }; // a receipt typed at the check-in is what was really paid
+  const sum = (d, week, all) => Object.entries(d.got).reduce((t, [id, cost]) => t + ((all || on(d.shop, id)) && !(week && T.isStock(id)) ? cost : 0), 0);
+  const start = (d, lines) => { d.got = Object.fromEntries(lines.map((l) => [l.id, l.cost])); d.rest = { total: d.total - sum(d, false, true), weekly: d.weekly - sum(d, true, true) }; return d; };
+  const d = w.done, lines = (d && T.byShop[d.shop]?.lines) || [];
+  if (d && !d.got) start(d, lines.filter((l) => on(d.shop, l.id) !== undefined)); // finished before this was kept (false = in it, and put back just now)
+  if (d && Object.entries(w.ticks).some(([k, yes]) => yes && k.startsWith(`${d.shop}:`)) && Object.keys(d.got).every((id) => on(d.shop, id) !== undefined)) { // not all put back, and not a cleared week
+    for (const l of lines.filter((x) => on(d.shop, x.id))) if (!(l.id in d.got) || extras(w).some((e) => e.id === l.id && e.qty === T.rawNeeds[l.id])) d.got[l.id] = l.cost; // new in the trolley, or an extra whose amount was changed
+    d.total = P.round2(d.rest.total + sum(d)); d.weekly = P.round2(d.rest.weekly + sum(d, true)); log(d); return all;
+  }
+  if (d) { delete w.done; if (!typed) delete S.spendLog[key]; }
+  if (all) { w.done = start({ shop: b.shop, total: b.comparable, weekly: b.weekly, date: iso(new Date()) }, b.lines); log(w.done); toast(`Shop done: ${P.gbp(b.comparable)} at ${P.SHOP_NAMES[b.shop]}`); }
   return all;
 }
 // Plain-text version of the chosen shop's list, for sharing or pasting into an online basket.
@@ -2104,7 +2115,7 @@ const GOAL_NAMES = { build: 'Build muscle', lean: 'Stay lean and strong', lose: 
 // The targets set the portion sizes (P.sizeFor), so new targets mean new portions. Settings is updated in place (no redraw: focus stays put when you tab from weight to budget).
 // Returns true when the active week's portions really changed size (they do not on an empty week or at the 0.5× / 1.5× limits), so the toast never claims it wrongly.
 function setTargets(kcal, prot) {
-  const st = S.settings, w = W(), before = weekSizes(w, st.kcalTarget, st.proteinTarget); st.kcalTarget = kcal; st.proteinTarget = prot; bustCaches(); if (w && w.done) shopDone(w); save(); // a finished shop's logged total follows the resize, so Shop and Settings → Money never disagree
+  const st = S.settings, w = W(), before = weekSizes(w, st.kcalTarget, st.proteinTarget); st.kcalTarget = kcal; st.proteinTarget = prot; bustCaches(); save();
   for (const [k, v] of [['kcalTarget', kcal], ['proteinTarget', prot]]) {
     const r = document.querySelector(`#view input[data-setting="${k}"]`); if (r) r.value = v;
     const b = document.querySelector(`#view [data-val="${k}"]`); if (b) b.textContent = k === 'kcalTarget' ? v.toLocaleString() : v + 'g';
