@@ -24,6 +24,7 @@ const localMock = () => { try { return !isNative() && location.protocol === 'htt
 // FUEL_SIM_DEBUG is put on the page by MainViewController.swift inside `#if DEBUG && targetEnvironment(simulator)`: that code is not compiled into a
 // release (TestFlight, App Store) build at all, nor into a debug build on a real phone.
 const mockAllowed = () => localMock() || (isIOSApp() && (globalThis.FUEL_SIM_DEBUG === true || IAP().MOCK_PURCHASES === true));
+export const testBuild = () => mockAllowed() || (() => { try { return !isNative() && location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname); } catch { return false; } })(); // simulator debug builds and localhost: where a flag can be tried without changing config.js
 export const iapWanted = () => isIOSApp() || localMock();                                 // the iPhone app: never show Stripe
 export const iapMock = () => !IAP().REVENUECAT_IOS_KEY && mockAllowed();                  // the pretend shop
 export const iapReady = () => iapWanted() && (iapMock() || (!!IAP().REVENUECAT_IOS_KEY && !!plugin('Purchases')));

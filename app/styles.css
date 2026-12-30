@@ -1682,3 +1682,19 @@ body.joining #sheet { z-index: 45; } body.joining #hint { z-index: 50; }
 .card.list.onp .line .name .n { display: inline-block; margin-right: 3px; padding: 1px 6px 2px; border-radius: 6px; background: var(--pt); color: var(--p); font-size: 13.5px; font-variant-numeric: tabular-nums; } .card.list.onp .line.done .name .n { background: none; color: inherit; padding-inline: 0; }
 .pickseg button small { color: var(--muted); opacity: 1; }
 #intro .wl > .wlmark + h1 { margin-top: 30px; }
+/* the getting started list (getting-started.js): the whole list on Home, one line of it on Plan, Shop and Cook */
+.gs { padding: 16px 16px 8px; } .gs-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .gs-h .lbl { margin: 0; } .gs-h > b { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gs-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0 6px; } .gs-bar i { height: 5px; border-radius: 3px; background: var(--line); } .gs-bar i.on { background: var(--mark); }
+.gs-l { list-style: none; margin: 0; padding: 0; } .gs-l li + li { border-top: 1px solid var(--line); }
+.gs-r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; } .gs-r:not(:disabled) { cursor: pointer; } .gs-r:not(:disabled):active, .gs-strip:active { opacity: .7; }
+.gs-r .grow { min-width: 0; } .gs-r b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 16px; line-height: 1.2; font-weight: 750; letter-spacing: -.02em; } .gs-r small { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.3; font-weight: 500; color: var(--muted); }
+.gs-r em { padding: 3px 8px; border-radius: 999px; background: var(--panel-2); color: var(--text); font-size: 11.5px; line-height: 1.2; font-style: normal; font-weight: 700; letter-spacing: 0; }
+.gs-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--edge2); border-radius: 50%; font-size: 13px; line-height: 1; font-style: normal; font-weight: 750; color: var(--muted); } .gs-r.now .gs-n { border-color: var(--mark); color: var(--text); box-shadow: inset 0 0 0 1px var(--mark); }
+.gs-r.done .gs-n { border-color: var(--p); background: var(--p); color: var(--pt); } .gs-r.done b { color: var(--muted); font-weight: 650; }
+.gs-go { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--onac); }
+.gs-x { display: block; min-height: 44px; margin: 0 auto; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 600 13px/1 var(--display); } .gs-end { margin: 8px 0 12px; font-size: 16px; line-height: 1.35; font-weight: 650; } .gs-end + .btn { margin-bottom: 8px; }
+.gs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gs-strip { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 16px; padding: 12px 12px 12px 14px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; } .gs-strip .grow { min-width: 0; }
+.gs-strip small { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); } .gs-strip b { display: block; margin-top: 2px; font-size: 17px; line-height: 1.2; font-weight: 750; letter-spacing: -.025em; } .gs-strip .gs-bar { margin: 9px 0 0; }
+.gs-r:focus-visible, .gs-strip:focus-visible, .gs-x:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; border-radius: 8px; }
+.card.list.main { scroll-margin-top: calc(14px + env(safe-area-inset-top)); } /* "Do your shop" scrolls here: the list's name stays clear of the iPhone's clock */

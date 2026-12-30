@@ -36,7 +36,7 @@ may ever be committed: see "Secrets" below.
 | Path | What it is |
 | --- | --- |
 | `index.html` | The website (landing page). Hand-edited; was `app/site/index.html` in the old copy. |
-| `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `memory.js` what it remembers about a person (kitchen, allergens, streak, savings), `community.js` the Lock-In screen, `share-plan.js` a week as a link or a picture and the page the link opens, `data/` the recipes, ingredients, dated price table and `allergens.json` (a hand-written list of obvious allergens: an ingredient not in it is unknown, never safe), `tests/` the logic tests. |
+| `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `memory.js` what it remembers about a person (kitchen, allergens, streak, savings), `community.js` the Lock-In screen, `share-plan.js` a week as a link or a picture and the page the link opens, `getting-started.js` the list for new people (switched off, see below), `data/` the recipes, ingredients, dated price table and `allergens.json` (a hand-written list of obvious allergens: an ingredient not in it is unknown, never safe), `tests/` the logic tests. |
 | `landing/` | The website's photo, and `screens.css`: the look of eight of the phones on it when JavaScript is off. With it on, they copy the first phone's `<style>` in `index.html`. `npm run check` fails if the two differ. |
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 30 Dec 2026 with the public key: `growth-2.sql` and an earlier `hardening.sql` are on the live project. What to run for the launch, and in which order: `LAUNCH-STEPS.md`. |
@@ -44,6 +44,7 @@ may ever be committed: see "Secrets" below.
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
 | `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. **Run `community.sql` straight after it:** the word filter is in there, and without it nothing checks the names, titles and recipes strangers see. |
 | `supabase/community.sql` | Lock-In: the feed, the January Challenge, reports, blocks, the word filter and the owner's queue. Run after `shared-plans.sql` (it needs it, and `hardening.sql`). **Not run yet** (27 Dec 2026): until it is, the app shows no sign of Lock-In. To block another word: `insert into blocked_terms (term) values ('word');` |
+| `supabase/getting-started.sql` | Counts whether the getting started list brings people back the next day. Stands alone. **Not run yet** (30 Dec 2026): run it before switching the list on. |
 | `supabase/functions/price-refresh/` | The weekly price refresh. **Not deployed.** How to switch it on is below. |
 | `supabase/functions/payment-webhook/` | The Stripe webhook: a paid checkout becomes a row in `entitlements`. The copy here handles subscriptions (`lib.mjs` decides what each event means for access, `sales.mjs` for a creator's commission); **the one that is live does not**, see below. |
 | `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase, with creator commission (`sales.mjs`). Not deployed. |
@@ -63,7 +64,7 @@ may ever be committed: see "Secrets" below.
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 696 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 704 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
@@ -75,9 +76,24 @@ node supabase/tests/commission.test.mjs  # expect: 100 passed, 0 failed
 node supabase/tests/prices.test.mjs      # expect: 38 passed, 0 failed
 node supabase/tests/shared-plans.test.mjs # expect: 30 passed, 0 failed
 node supabase/tests/community.test.mjs   # expect: 269 passed, 0 failed
+node supabase/tests/getting-started.test.mjs # expect: 16 passed, 0 failed
 node supabase/tests/payment-webhook.test.mjs # expect: 24 passed, 0 failed (needs no PGlite)
 node supabase/tests/price-refresh.test.mjs  # expect: 57 passed, 0 failed (needs no PGlite)
 ```
+
+## The getting started list
+
+Five steps for new people, from set-up to their first shop the next day. **Off** (`FLAGS.GETTING_STARTED` in `app/config.js`): nothing is shown or counted. To test it
+fairly on real people:
+
+1. Run `supabase/getting-started.sql` in Supabase's SQL editor.
+2. Set the flag to `'half'` and release. Half of new people see the list, picked by their phone's random number. Both halves are counted the same way.
+3. From three days later: `select * from getting_started_report();` for the two halves side by side, `select getting_started_verdict();` for the answer in a sentence. It
+   answers only once each half has 300 people, and it says "still chance" until the difference is bigger than luck would give.
+4. If it helps, `'on'`. If it does not, `'off'`: the list goes from every phone at its next update.
+
+To see it without releasing: `npm run serve`, then http://localhost:8765/?getting_started=on in a private window. In the simulator: Settings → Test build only → Getting
+started list, then Reset everything. `app/config.js` points at the live database, so a test like that counts as a real phone if the SQL has been run.
 
 ## Website subscriptions
 

@@ -42,7 +42,7 @@ function phone(sv, stored, { signedIn = true, clock = 0, uid = 'me' } = {}) {
     globalThis[id] = env;
     const C = await import('data:text/javascript;base64,' + Buffer.from(`const { setTimeout, clearTimeout, Date, navigator, window, localStorage } = globalThis.${id};\n` + read('cloud.js').replace(/from '\.\//g, `from '${root.href}`)).toString('base64'));
     const S = (ph.S = { ...{ tab: 'home', weeks: {}, customRecipes: [], customIngredients: [], settings: { avoid: [] } }, ...clean(JSON.parse(store.get('fuel:v1') || '{}')) }), els = { sheet: { hidden: true }, 'sheet-inner': { style: {}, innerHTML: '' }, view: { insertAdjacentHTML() {} } }; ph.sheet = els;
-    const iso = (d) => d.toISOString().slice(0, 10), x = { ...env, ...C, S, P, M, document: { getElementById: (i) => els[i] || null, visibilityState: 'visible' }, KEY: 'fuel:v1', APP_VERSION: 'v', iso, todayISO: () => iso(new D()), RAW: () => [], REC: () => [], DATA: { bundled: [] }, ingById: () => null, isStandalone: () => false, notePlanned() {}, bustCaches() {}, applyTheme() {}, render() {}, hideUndo() {}, shopDone: (w) => ph.shop?.(w),
+    const iso = (d) => d.toISOString().slice(0, 10), x = { ...env, ...C, S, P, M, document: { getElementById: (i) => els[i] || null, visibilityState: 'visible' }, KEY: 'fuel:v1', APP_VERSION: 'v', iso, todayISO: () => iso(new D()), RAW: () => [], REC: () => [], DATA: { bundled: [] }, ingById: () => null, isStandalone: () => false, notePlanned() {}, noteStart() {}, bustCaches() {}, applyTheme() {}, render() {}, hideUndo() {}, shopDone: (w) => ph.shop?.(w),
       W: () => S.weeks[S.activeWeek], introOpen: () => false, closeIntro() {}, ensureIntro() {}, CM: { id: null }, cookGot: new Set(), fmtDate: (d) => d, esc: (s) => String(s), LOCK: { closed() {}, dismissed() {} }, addAvoidText() {}, cannotSaveText: () => '', savePhone: (k, s) => { try { env.localStorage.setItem(k, JSON.stringify(s)); return ''; } catch { return 'full'; } }, // DATA and the last three are only used once #15, #85 and #87 are in
       toast: (t) => ph.said.push(t) };
     C.cloud.enabled = true; ph.C = C;
@@ -530,4 +530,10 @@ test('set up without an account but not planned yet, and the first account could
 test('once an account has taken the plan it is that account’s: it does not come along to the next one', async () => {
   for (const how of ['nothing there', 'phone', 'account']) { const first = server(how === 'nothing there' ? null : plan()), next = server(null), n = phone(first, plan({ owner: undefined, weeks: { [WEEK]: { portions: { curry: 5 }, ticks: {}, cookDay: 6, days: Array(7).fill(true) } }, settings: avoids({ avoidText: ['peanuts'] }) }), { signedIn: false }); await n.open();
     n.signIn(); await wait(1000); if (n.asks()) await n.pick(how); if (how === 'nothing there') first.down = 503; await wait(3000); n.signOut(); await wait(1000); signInTo(n, next, 'you'); await wait(9000); assert.equal(eats(n.S), '', how); assert.deepEqual(n.S.weeks[WEEK].portions, {}, how); assert.ok(!next.row || !Object.keys(next.row.data.weeks[WEEK].portions).length, how); }
+});
+
+test('the getting started list goes with the plan to a second phone, and marking a step on it is not an edit', async () => {
+  const { planOf } = await import('../cloud.js'); const gs = { day: '2026-12-30', arm: 'on', done: { targets: '2026-12-30T10:00:00.000Z' } };
+  assert.equal('gs' in planOf({ weeks: {}, gs }), false);
+  assert.match(read('app.js'), /const keep = \{[^\n]*\bgs: rd\.gs\b/); assert.match(read('app.js'), /saveHere\(lastEdits\); \/\/ a step marked/);
 });

@@ -17,6 +17,11 @@ export const CONFIG = {
   // Help and contact (app/support.html and Settings → About). Instagram is the only public contact today.
   SUPPORT_INSTAGRAM: 'https://www.instagram.com/the.fuelapp/',
   SUPPORT_EMAIL: '',       // TODO(owner): the support address for the App Store listing. Empty = the app shows no email. PLACEHOLDER: it will be a support@ address on a domain that has not been bought yet. Never a personal address. Also fill it in on support.html and community-guidelines.html.
+  // New things that are built but not switched on. The website follows this file as soon as it is merged; the iPhone app carries its own copy, so it
+  // only changes with the next App Store version.
+  FLAGS: {
+    GETTING_STARTED: 'off',  // the getting started list for new people (getting-started.js): 'off', 'half' (a fair test: half of new people see it) or 'on'. Run supabase/getting-started.sql first, or nothing is counted.
+  },
   // The iPhone app only (Capacitor). The website and the home-screen web app pay through CHECKOUT above.
   // Yearly has a 7-day free trial (Apple's introductory offer, offered once per phone); monthly has none.
   IAP: {
