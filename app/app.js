@@ -1,4 +1,5 @@
 import * as P from './planner.js';
+import { trialFacts, trialReminderSet, onTrialReminder } from './iap.js';
 import { CONFIG } from './config.js';
 import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
@@ -142,6 +143,17 @@ const dayName = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'n
 const onTrial = () => cloud.enabled && !tiered() && !paidUp() && !matesUnlocked() && trialActive();
 // The free week, said plainly wherever it matters: which day you're on, when it ends, and that nothing is charged by itself.
 function trialSegs() { const n = trialTotalDays(), d = trialEnd() ? trialDay() : 0; return `<div class="fw-seg" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => `<i class="${i < d ? 'on' : ''}${i === d - 1 ? ' now' : ''}"></i>`).join('')}</div>`; }
+// The iPhone app's free trial of Premium, on Home for as long as it runs: the day it ends, the price after it, and the last moment to cancel.
+function trialCard() {
+  const sub = tiered() ? storePremium() : null, t = trialFacts(sub); if (!t) return '';
+  const price = iapPlans().yearly?.price, at = t.cancelBy.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), late = t.cancelBy <= new Date();
+  const say = !t.renews ? `<b>Free until ${dayName(t.ends)}.</b> You have cancelled, so nothing will be charged.`
+    : `<b>Ends ${dayName(t.ends)}.</b> ${price ? `Then ${esc(price)} a year.` : 'Then your yearly plan starts.'} ${late ? 'It may be too late to cancel this payment.' : `To pay nothing, cancel by ${at} on ${dayName(t.cancelBy)}.`}`;
+  const note = !t.renews || t.remindAt <= new Date() ? '' : trialReminderSet() ? `We will remind you on ${dayName(t.remindAt)}.` : trialReminderSet() === false ? 'FU£L is not allowed to send notifications, so we cannot remind you.' : '';
+  return `<div class="freeweek ${t.renews && t.daysLeft <= 2 ? 'soon' : ''}" id="trialcard"><div class="fw-top"><span class="fw-eyebrow">${ic('gift', 15)}Free trial · ${t.daysLeft} day${t.daysLeft === 1 ? '' : 's'} left</span></div>
+    <p style="margin-top:8px">${say}</p>${note ? `<p class="small" style="margin-top:6px">${note}</p>` : ''}${t.renews ? '<button class="btn ghost block" style="margin-top:12px" data-action="iap-manage">Manage or cancel</button>' : ''}</div>`;
+}
+onTrialReminder(() => { if (S.tab === 'home') render(); });
 function freeWeekCard() {
   if (!onTrial() || !trialEnd()) return ''; // v87: nothing about free weeks or upgrading until they have planned a week (the clock only starts then)
   const left = trialLeft(), soon = left <= 2;
@@ -662,7 +674,7 @@ function renderHome() {
   const next = homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
-  if (!planned) return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
+  if (!planned) return `${head}${memoryChips()}${next}${trialCard()}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen; const budget = st0.budget, target = st0.proteinTarget;
   const food = c ? c.weekly : 0; const pm = mealCost(food, st.filled); const over = food > budget + 0.004;
   const live = w.days.map((on, i) => on && !isPast(i)); const lowDays = st.perDay.map((p, i) => ({ p, i })).filter(({ p, i }) => live[i] && p < target);
@@ -689,7 +701,7 @@ function renderHome() {
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
   }
   const progress = isLocked() ? `<button class="card lockcard" data-action="paywall" data-why="progress"><span class="grow"><span class="lbl">${ic('scale', 15)}Your progress</span><span class="small muted">Weight trend and spending, week by week.</span></span>${lockMark()}</button>` : `${spend}${weight}`;
-  return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
+  return `${head}${memoryChips()}${next}${trialCard()}${LOCK.homeCard()}${rollCard(w)}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
 }
 // ----- More: everything that isn't a step. Recipes, Pantry and Settings are the same pages as before, reached from here. -----
 // v101: one kind of row everywhere a list of settings or links is shown. A group is a rounded panel; a row shows a label, its value and an arrow.
