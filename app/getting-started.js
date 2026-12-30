@@ -51,10 +51,10 @@ export function mark(gs, f, at = new Date().toISOString()) {
 }
 
 // ---------- what it says ----------
-/** The rows, first to last. f = { today, protein, budget, meals, slots, cost, shop, cookDay, off, left, listCost, shopped, recipe }: plain text and numbers, nothing escaped yet. */
+/** The rows, first to last. f = { today, protein, budget, meals, slots, cost, shop, cookDay, off, left, listCost, basics, shopped, recipe }: plain text and numbers, nothing escaped yet. */
 export function rows(gs, f) {
   const d = gs.done, planned = !!d.plan, short = Math.max(0, mealsNeeded(f.slots) - f.meals);
-  const things = f.left ? `${f.left} thing${f.left === 1 ? '' : 's'} at ${f.shop}, ${f.listCost}` : `Your list for ${f.shop}`;
+  const things = f.left ? `${f.left} thing${f.left === 1 ? '' : 's'} at ${f.shop}, ${f.listCost}${f.basics ? ' with basics' : ''}` : `Your list for ${f.shop}`;
   const list = [
     { k: 'targets', title: 'Set your targets', sub: `${f.protein}g protein a day on £${f.budget} a week` },
     { k: 'plan', title: 'Plan your week', sub: planned ? `${f.meals} meal${f.meals === 1 ? '' : 's'}${f.cost ? `, ${f.cost} at ${f.shop}` : ''}` : f.meals ? `${f.meals} in. ${short} more and it is planned` : 'One tap fills it to your targets and budget' },
@@ -73,7 +73,7 @@ const bar = (gs) => `<span class="gs-bar" aria-hidden="true">${STEPS.map((k) => 
 
 /** Home: the whole list. x = { esc, ic } from app.js */
 export function card(gs, f, { esc, ic }) {
-  if (isDone(gs)) return `<div class="card gs" id="gs-card"><div class="gs-h"><span class="lbl">Getting started</span><b>All done</b></div>${bar(gs)}<p class="gs-end">Planned, priced and under way. Next week takes one tap.</p><button class="btn ghost small" data-action="gs-hide">Close</button></div>`;
+  if (isDone(gs)) return `<div class="card gs" id="gs-card"><div class="gs-h"><span class="lbl">Getting started</span><b>All done</b></div>${bar(gs)}<p class="gs-end">Planned, priced and under way. Nothing left to set up.</p><button class="btn ghost small" data-action="gs-hide">Close</button></div>`;
   const line = (r, n) => `<li><button class="gs-r ${r.done ? 'done' : ''} ${r.now ? 'now' : ''}" data-action="gs-go" data-step="${r.k}" ${r.off ? 'disabled' : ''}><i class="gs-n">${r.done ? ic('check', 15) : n + 1}</i><span class="grow"><b>${esc(r.title)}${r.done ? '<span class="gs-sr"> (done)</span>' : ''}${r.tag ? `<em>${r.tag}</em>` : ''}</b><small>${esc(r.sub)}</small></span>${r.now ? `<i class="gs-go">${ic('go', 18)}</i>` : ''}</button></li>`;
   return `<div class="card gs" id="gs-card"><div class="gs-h"><span class="lbl">Getting started</span><b>${count(gs)} of ${STEPS.length} done</b></div>${bar(gs)}<ol class="gs-l">${rows(gs, f).map(line).join('')}</ol><button class="gs-x" data-action="gs-hide">Hide this list</button></div>`;
 }

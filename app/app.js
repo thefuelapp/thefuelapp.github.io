@@ -214,11 +214,13 @@ function gsFacts() {
   const had = c && S.gs.done.own ? shopTotals(w, { all: true }).byShop[c.shop] : null, off = had ? P.round2(had.comparable - c.comparable) : 0;
   const cook = meals ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true }), REC()).list.find((x) => !(w.cooked || {})[x.recipe.id]) : null;
   const left = c ? c.lines.filter((l) => !w.ticks[`${c.shop}:${l.id}`]) : [];
+  const due = P.round2(left.reduce((t, l) => t + l.cost, 0)); // more than the week's meals cost while the first shop still has basics on it
   return { today: todayISO(), protein: st.proteinTarget, budget: st.budget, meals, slots, cost: c ? P.gbp(c.weekly) : '', shop: c ? P.SHOP_NAMES[c.shop] : 'the shop', cookDay: fmtDay(cookDate(w, k)),
-    off: off > 0.004 ? P.gbp(off) : '', left: left.length, listCost: P.gbp(P.round2(left.reduce((t, l) => t + l.cost, 0))), shopped: !!w.done, recipe: cook ? `${cook.recipe.name}, ${hm(cook.recipe.cookMinutes)}` : '' };
+    off: off > 0.004 ? P.gbp(off) : '', left: left.length, listCost: P.gbp(due), basics: !!c && due > c.weekly + 0.004, shopped: !!w.done, recipe: cook ? `${cook.recipe.name}, ${hm(cook.recipe.cookMinutes)}` : '' };
 }
 const gsCard = () => (gsShown() ? G.card(S.gs, gsFacts(), { esc, ic }) : '');
-const gsStrip = () => (gsShown() && ['plan', 'shop', 'cook'].includes(S.tab) ? G.strip(S.gs, gsFacts(), { esc, ic }) : '');
+// The strip on an empty Plan page would say the same as the big card under it, so it waits for the first meal.
+const gsStrip = () => { if (!gsShown() || !['plan', 'shop', 'cook'].includes(S.tab)) return ''; const f = gsFacts(); return S.tab === 'plan' && !f.meals && !S.gs.done.plan ? '<div id="gs-strip" hidden></div>' : G.strip(S.gs, f, { esc, ic }); };
 // A step can be finished by something that only redraws part of a page (meals added by hand), so what is on screen is swapped in place.
 function gsRefresh() { for (const [id, html] of [['gs-strip', gsStrip], ['gs-card', gsCard]]) { const el = document.getElementById(id); if (el) el.outerHTML = html() || `<div id="${id}" hidden></div>`; } }
 // iPhones keep the app open overnight: coming back on a new day counts as coming back, and "Tomorrow" has to turn into "Today".
@@ -229,7 +231,7 @@ function gsGo(step) {
   const go = (tab) => { if (from === 'plan' && tab !== 'plan') firstPaywall(); if (tab !== from) pantryBase = null; S.tab = tab; save(); render({ top: true }); };
   if (step === 'plan') { if (gsCount(k).meals) { planAdd = true; go('plan'); } else autoPlan(1); } // never plan over meals they picked themselves
   else if (step === 'cook') { save(); if (from !== 'home') render(); cookDaySheet(w); }
-  else if (step === 'own') { priceOpen = true; go('shop'); cupOpen = true; render(); const c = document.querySelector('.cupcheck'); if (c) c.scrollIntoView({ block: 'center' }); else { S.prevTab = 'shop'; go('pantry'); } }
+  else if (step === 'own') { priceOpen = true; go('shop'); cupOpen = true; render(); const c = document.querySelector('.cupcheck'); if (c) { c.scrollIntoView({ block: 'center' }); toast('Tap what you already have'); } else { S.prevTab = 'shop'; go('pantry'); } }
   else if (w.done) { cookView = null; go('cook'); }
   else { go('shop'); document.querySelector('.card.list.main')?.scrollIntoView({ block: 'start' }); }
 }
