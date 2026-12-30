@@ -138,7 +138,7 @@ function trialLeft() { const e = trialEnd(); if (!e) return TRIAL_DAYS; return M
 const trialActive = () => { const e = trialEnd(); return !e || Date.now() < e.getTime(); };
 const trialTotalDays = () => { const e = trialEnd(), a = trialPlanAt(); return e && a ? Math.max(TRIAL_DAYS, Math.round((e.getTime() - Date.parse(a)) / 86400000)) : TRIAL_DAYS; };
 const trialDay = () => Math.min(trialTotalDays(), Math.max(1, trialTotalDays() - trialLeft() + 1));
-const dayName = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+const dayName = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d - Date.now() > 180 * 864e5 ? { year: 'numeric' } : {}) }).replace(',', ''); // the year once it is months away: a yearly plan renews on today's date
 const onTrial = () => cloud.enabled && !tiered() && !paidUp() && !matesUnlocked() && trialActive();
 // The free week, said plainly wherever it matters: which day you're on, when it ends, and that nothing is charged by itself.
 function trialSegs() { const n = trialTotalDays(), d = trialEnd() ? trialDay() : 0; return `<div class="fw-seg" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => `<i class="${i < d ? 'on' : ''}${i === d - 1 ? ' now' : ''}"></i>`).join('')}</div>`; }
