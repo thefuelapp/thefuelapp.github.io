@@ -132,7 +132,7 @@ test('the list of kept files has every file the app needs to start', () => {
 });
 
 // ---------- a line that is there but lets nothing through ----------
-const never = () => new Promise(() => {}), tick = () => new Promise((r) => setTimeout(r, 15));
+const never = () => new Promise(() => {}), tick = () => new Promise((r) => setTimeout(r, 60));
 test('nothing gets through: the kept copy opens after about three seconds, the library and the font with it', { timeout: 5000 }, async () => {
   const lib = 'https://cdn.jsdelivr.net/npm/thing@1/+esm', font = 'https://fonts.googleapis.com/css2?family=x';
   for (const stuck of [/./, /app\.js/, /sw\.js/]) { const { p, now } = phoneOn(siteAt('v1')); await p.install(); await p.ask(lib); await p.ask(font); await p.ask('img/meals/curry.jpg');
