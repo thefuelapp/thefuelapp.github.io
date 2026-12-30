@@ -578,10 +578,12 @@ function syncLater(ms = Math.min(300000, 1000 * 2 ** cloud.tries++) * (0.5 + Mat
 onUnsent(syncLater);
 async function syncOnSignIn() {
   clearTimeout(syncAgain); syncAgain = null; startSending(null); putOff = false;
-  if (cloud.user) startEmpty(cloud.user.id); if (cloud.user && !S.owner) { newHere(S, cloud.user.id); saveHere(); }
+  const who = cloud.user?.id, planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
+  const guest = who && S.owner && S.owner !== who && agreed(S.owner)?.guest; if (guest === true || (guest && guest === S.updatedAt)) delete S.owner; // made on this phone without an account, and the account tried first never took it: it comes along to this one. Without a planned week only if nothing was changed since: that is the first person's
+  if (who) startEmpty(who); if (who && !S.owner) { newHere(S, who, planned(S) || S.updatedAt); saveHere(); }
   const ourOwn = (had = agreed(S.owner)) => S.owner === cloud.user?.id && !S.signedOutEdits && had?.at !== ''; // the plan on this phone is this account's
-  const notYet = () => { if (cloud.user && !cloud.tries && !ourOwn()) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); }, slow = setTimeout(notYet, 6000); // an answer can also just stay away
-  const remote = await pullState(); clearTimeout(slow); const uid = cloud.user?.id; if (!uid) return;
+  const notYet = () => { if (who && cloud.user?.id === who && !cloud.tries && !ourOwn()) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); }, slow = setTimeout(notYet, 6000); // an answer can also just stay away
+  const remote = await pullState(); clearTimeout(slow); const uid = cloud.user?.id; if (!uid || uid !== who) return; // no longer wanted: dropped
   const theirs = remote?.data, ours = ourOwn((theirs && basis(theirs)) || undefined);
   if (remote === false) { notYet(); syncLater(); return; } // not read: nothing on this phone or in the account is touched
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
@@ -591,7 +593,6 @@ async function syncOnSignIn() {
     Object.assign(S, baseState(), cleanState(theirs || {}), { owner: uid, tab: 'home', mate, signedOutEdits: false });
     bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); if (theirs) agree(theirs.updatedAt, accountCopy(theirs), theirs.by); settled(uid, theirs); render({ top: true }); ensureIntro(); return;
   }
-  const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
   const had = (theirs && basis(theirs)) || agreed(uid) || asItStands(S, uid);
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).

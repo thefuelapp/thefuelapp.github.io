@@ -171,7 +171,7 @@ export function joinInto(win, lose, had, mine, newer) {
 }
 let sendFor = null, asking = 0, common; // sendFor: nothing goes up until this account has been read and it is settled which plan stays
 export const maySend = () => !!cloud.user && sendFor === cloud.user.id;
-export function startSending(uid) { sendFor = uid; }
+export function startSending(uid) { sendFor = uid; if (uid && common?.guest) { const { guest, ...c } = common; note(c); } } // from here on the plan is this account's
 // What this phone and the account last had in common: that version's time, what each piece said and what was ticked in it. sent: the last uploads that got no answer, in case one did arrive. Kept over a restart.
 export function agreed(uid = cloud.user?.id) { try { common ||= JSON.parse(localStorage.getItem('fuel:common')); } catch {} return common?.marks && Array.isArray(common.sent) && common.uid === uid ? common : null; }
 const word = () => Math.random().toString(36).slice(2, 10);
@@ -195,8 +195,8 @@ export function firstNote(st) {
     if (!common || (common.uid === st.owner && (st.updatedAt || '') < (common.at || ''))) renew(asItStands(st));
   } catch {}
 }
-// A new phone, just signed in: it has nothing in common with the account yet (at: ''). How it stands now is noted, so that what is added before the account has loaded is known to be the latest there is, also after a restart.
-export function newHere(st, uid) { st.owner = uid; renew(asItStands(st, uid, '')); }
+// A new phone, just signed in: it has nothing in common with the account yet (at: ''). How it stands now is noted, so that what is added before the account has loaded is known to be the latest there is, also after a restart. guest: the plan was made here without an account (true: with a planned week; otherwise when it was last changed), until an account has taken it.
+export function newHere(st, uid, guest) { st.owner = uid; renew({ ...asItStands(st, uid, ''), guest }); }
 // An answer older than what this phone last saw there. With no signal the website's offline copy hands out old answers, but a phone with a slow clock, on a version up to v110, can really have written one.
 // So the server itself is asked, with an update that changes nothing: those are never kept or answered from the phone.
 async function stillThere(uid, row) { const { data, error } = await cloud.client.from('user_state').update({ updated_at: row.updated_at }).eq('user_id', uid).eq('data->>updatedAt', row.data.updatedAt).select('user_id').then((r) => r, (e) => ({ error: e })); return !error && !!data?.length; }
@@ -207,6 +207,7 @@ export async function pullState() {
   if (!cloud.user || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
   const uid = cloud.user.id, had = agreed(), was = had?.at; asking++;
   const { data, error } = await cloud.client.from('user_state').select('user_id, data, updated_at').eq('user_id', uid).abortSignal(AbortSignal.timeout?.(30000)).maybeSingle().then((r) => r, (e) => ({ error: e })), old = data?.user_id === uid && had && data.data?.updatedAt < was && !(await stillThere(uid, data)), as = !data && !error && (await cloud.client.auth?.getSession?.()); asking--;
+  if (cloud.user?.id !== uid) return false; // no longer wanted: dropped
   if (error || old || (data && data.user_id !== uid) || (as && as.data?.session?.user?.id !== uid)) { if (error) set({ error: error.message }); return false; }
   cloud.lastSync = new Date().toISOString(); // “synced 12:35” in Settings: also when there was nothing to send
   if (agreed()?.at === was) { none = data ? null : uid; bare = !!data && !data.data?.updatedAt; return data; } return false; // an upload got through while this was on its way: the answer may be older than that
