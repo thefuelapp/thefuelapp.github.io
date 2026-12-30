@@ -1644,6 +1644,7 @@ function linkForm() {
 function recipeDetail(r) {
   const ing = ING();
   const custom = S.customRecipes.some((c) => c.id === r.id);
+  const wide = custom ? 'btn block" style="margin-top:12px' : 'btn grow', main = inLibrary(r.id) ? `<button class="${wide}" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button>` : `<button class="${wide}" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`; // your own recipe has a third button, Delete: three do not fit on one line
   const c = P.costPerPortion(r, ing);
   const ings = P.scaleIngredients(r, 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
   const lib = inLibrary(r.id);
@@ -1653,7 +1654,7 @@ function recipeDetail(r) {
   <h2>Method${r.tweakedMethod ? ' <span class="badge">adjusted for your changes</span>' : ''}</h2><ol class="steps">${r.method.map((m) => `<li>${esc(m)}</li>`).join('')}</ol>
   ${r.notes ? `<p class="small muted">${esc(r.notes)}</p>` : ''}
   ${r.source && r.source.startsWith('http') ? `<p class="small"><a href="${esc(r.source)}" target="_blank" rel="noopener">Source reel</a></p>` : ''}
-  <div class="row" style="margin-top:12px">${lib ? `<button class="btn grow" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button><button class="btn ghost" data-action="lib-remove" data-id="${r.id}">Remove from my recipes</button>` : `<button class="btn grow" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`}${custom ? `<button class="btn danger" data-action="delete-recipe" data-id="${r.id}">Delete</button>` : ''}</div>`;
+  ${custom ? main : ''}<div class="row" style="margin-top:12px">${custom ? '' : main}${lib ? `<button class="btn ghost${custom ? ' grow' : ''}" data-action="lib-remove" data-id="${r.id}">Remove from my recipes</button>` : ''}${custom ? `<button class="btn danger" data-action="delete-recipe" data-id="${r.id}">Delete</button>` : ''}</div>`;
 }
 // Sheet for leaving ingredients out of a recipe or adding one, for this account only.
 function tweakSheet(id) {
