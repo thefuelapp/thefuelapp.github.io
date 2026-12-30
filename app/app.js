@@ -8,6 +8,7 @@ import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden,
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
 import * as M from './memory.js';
+import { paymentsCarryOn } from './cloud.js';
 import { planScreens, drawCard } from './share-plan.js';
 import { lockIn } from './community.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
@@ -2093,9 +2094,9 @@ function gateInstallHint() {
   return `<details class="gcard ginstall"><summary><b>On iPhone? Add FU£L to your home screen first</b></summary><small>FU£L isn't on the App Store yet, so it installs from Safari. Do it before you plan: the home-screen app keeps its own copy of your plan.</small>${steps}</details>`;
 }
 // In-app replacements for confirm/alert/prompt: iOS standalone web apps often don't show the built-in ones at all.
-function ask(text, okLabel = 'Yes', danger = false) {
+function ask(text, okLabel = 'Yes', danger = false, first = '') {
   return new Promise((resolve) => {
-    openSheet(`<h3>${esc(text)}</h3><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-dlg="0">Cancel</button><button class="btn grow ${danger ? 'danger' : ''}" data-dlg="1">${esc(okLabel)}</button></div>`);
+    openSheet(`<h3>${esc(text)}</h3>${first ? `<p>${esc(first)}</p>` : ''}<div class="row" style="margin-top:14px"><button class="btn ghost grow" data-dlg="0">Cancel</button><button class="btn grow ${danger ? 'danger' : ''}" data-dlg="1">${esc(okLabel)}</button></div>`);
     document.getElementById('sheet-inner').onclick = (e) => { const b = e.target.closest('[data-dlg]'); if (!b) return; document.getElementById('sheet-inner').onclick = null; closeSheet(); resolve(b.dataset.dlg === '1'); };
   });
 }
@@ -2501,7 +2502,7 @@ function onAction(e) {
     });
   }
   else if (a === 'delete-account') {
-    ask('Delete your account? Your saved plan and your access are removed for good. This cannot be undone.', 'Delete my account', true).then(async (ok) => {
+    ask('Delete your account? Your saved plan and your access are removed for good. This cannot be undone.', 'Delete my account', true, paymentsCarryOn(cloud, storePremium())).then(async (ok) => {
       if (!ok) return; toast('Deleting…', 8000);
       try { await deleteAccount(); try { localStorage.removeItem(KEY); localStorage.removeItem('fuel:mate'); } catch {} location.reload(); }
       catch (err) { toast(err?.notInstalled ? 'Deleting from inside the app is not switched on yet. Message us (More → Help and contact) and we will delete your account for you.' : 'Could not delete the account just now. Check your signal and try again.', err?.notInstalled ? 8000 : 4500); }
