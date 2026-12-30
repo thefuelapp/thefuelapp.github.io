@@ -84,3 +84,7 @@ test('a money tip never swaps in a rice dish that would not keep where the old m
   const app = await open(); app.S.library = ['chilli', 'tuna_egg_rice_bowl']; const tips = (days) => { put(app.week(), DISHES.find((r) => r.id === 'chilli'), days); return app.run('saveIdeas(W())').list.map((x) => x.to); };
   assert.ok(tips([0]).includes('tuna_egg_rice_bowl'), 'the day after the cook it is a fair swap'); assert.ok(!tips([2, 3, 4]).includes('tuna_egg_rice_bowl'));
 });
+test('no freezer: "Make fresh each time" takes a rice dish out of the batch, so nothing is sent to the freezer', async () => {
+  const app = await open(); put(app.week(), DISHES.find((r) => r.id === 'chilli'), [0, 1, 3]); app.press('fresh-default', { id: 'chilli', on: '1' });
+  assert.deepEqual(boxes(app, 'chilli'), { fridge: [], freezer: [], late: [], onTheDay: [0, 1, 3] }); assert.doesNotMatch(cookPage(app, 'chilli'), /Freezer|Fridge/); assert.equal(app.run('weekCounts(W())').chilli, 3, 'still on the shop list');
+});
