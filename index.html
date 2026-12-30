@@ -1662,7 +1662,7 @@ try {
 // A head start for the app: once this page has loaded and gone quiet, the app's own files are fetched into the browser's cache, a few at a time,
 // so a tap on "Plan your week free" opens at once. Nothing waits for it and it never touches the links: if any of it fails, the app loads as it
 // always has. app/tests/head-start.test.mjs fails when this list is no longer what the app loads to draw its first screen.
-const FILES = [['styles.css', 'ios-fit.js'], ['app.js'], ['planner.js', 'config.js', 'cloud.js', 'growth.js', 'autoplan.js', 'native.js', 'iap.js', 'insights.js'], ['data/ingredients.json'], ['data/recipes.json']];
+const FILES = [['styles.css', 'ios-fit.js', 'fonts/manrope-latin.woff2'], ['app.js'], ['planner.js', 'config.js', 'cloud.js', 'growth.js', 'autoplan.js', 'native.js', 'iap.js', 'insights.js'], ['data/ingredients.json'], ['data/recipes.json']];
 let tapped = false, moved = 0; // after a tap the connection is the app's, and during a scroll it is this page's own pictures': ask for nothing more meanwhile
 addEventListener('click', (e) => { if (e.target.closest('a[data-app]')) tapped = true; }, true); addEventListener('scroll', () => { moved = Date.now(); }, { passive: true });
 const clear = async () => { while (!tapped && Date.now() - moved < 500) await new Promise((ok) => setTimeout(ok, 250)); return !tapped; };
