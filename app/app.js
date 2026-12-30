@@ -2379,7 +2379,8 @@ function onAction(e) {
   else if (a === 'extra-custom') { const name = el.dataset.name; closeSheet(); (async () => {
     const price = await askNumber(`${name}: what does one cost?`, '1.50', '£'); if (price === null) return; const pr = parseFloat(String(price).replace(/[^0-9.]/g, '')); if (!(pr >= 0)) { toast('Type a price'); return; }
     const id = 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    if (!ingById(id)) { S.customIngredients.push({ id, name, unit: 'each', protein: 0, kcal: 0, category: 'cupboard', packs: [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }] }); bustCaches(); }
+    const own = S.customIngredients.find((i) => i.id === id && i.unit === 'each'); if (own) { own.packs = [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }]; bustCaches(); } // added again: the price typed now is the price
+    else if (!ingById(id)) { S.customIngredients.push({ id, name, unit: 'each', protein: 0, kcal: 0, category: 'cupboard', packs: [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }] }); bustCaches(); }
     const n = await askExtraQty(ingById(id)); if (n === null) return;
     const scope = await askChoice(`Add ${name}…`, [{ value: 'week', label: 'Just this week', sub: `${weekLabel(S.activeWeek)} only` }, { value: 'always', label: 'Every week', sub: 'Stays on the list until you remove it', ghost: true }]); if (!scope) return;
     extraList(scope).push({ id, qty: n }); shopDone(W()); save(); render(); toast(`${name} added at ${P.gbp(pr)} each (your price)`);
