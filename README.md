@@ -36,6 +36,7 @@ may ever be committed: see "Secrets" below.
 | Path | What it is |
 | --- | --- |
 | `index.html` | The website (landing page). Hand-edited; was `app/site/index.html` in the old copy. |
+| `landing/` | The website's photo, and `screens.css`: the look of eight of the phones on it when JavaScript is off. With it on, they copy the first phone's `<style>` in `index.html`. `npm run check` fails if the two differ. |
 | `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `data/` the recipes, ingredients and dated price table, `tests/` the logic tests. |
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 27 Nov 2026 with the public key: `growth.sql` is on the live project; `growth-2.sql` and `hardening.sql` are **not** (their functions answer 404). |

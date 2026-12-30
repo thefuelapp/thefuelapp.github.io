@@ -19,5 +19,6 @@ for f in index.html sw.js .nojekyll site/index.html app/index.html app/app.js ap
   [ -e "$ROOT/$f" ] || { echo "CHECK FAILED: $f is missing"; exit 1; }
   case "$f" in .nojekyll) ;; *) [ -s "$ROOT/$f" ] || { echo "CHECK FAILED: $f is empty"; exit 1; } ;; esac
 done
+(cd "$ROOT" && node --test scripts/landing.test.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the front page tests fail (run: node --test scripts/landing.test.mjs)"; exit 1; }
 (cd "$SRC" && node --test tests/*.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the logic tests fail (run: cd app && node --test tests/*.mjs)"; exit 1; }
 echo "check passed: scripts parse, site files present, tests pass"
