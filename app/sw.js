@@ -7,9 +7,12 @@ const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js'
 const APP = new URL('./', self.location).href, KEEP = [APP, 'https://cdn.jsdelivr.net/npm/', 'https://fonts.googleapis.com/css2', 'https://fonts.gstatic.com/s/'], keeps = (r) => KEEP.some((k) => r.url.startsWith(k));
 const path = (r) => r.url.split(/[?#]/)[0], isPage = (r) => r.mode === 'navigate' && [APP, APP + 'index.html'].includes(path(r)), place = (r) => ASSETS.findIndex((a) => new URL(a, APP).href === path(r));
 const PATIENCE = 3000, wait = (ms) => new Promise((r) => setTimeout(r, ms)); // a line that is there but lets nothing through (a supermarket) must not keep the app shut
-let fresh; // the files of a version newer than this worker, straight from the site: the app that is open runs on these and never on a kept one. [] = everything comes from the site. null = the kept files.
+let from = VERSION, fresh; // the files of a version newer than this worker, straight from the site: the app that is open runs on these and never on a kept one. [] = everything comes from the site. null = the kept files.
 // Also noted in the cache, because the browser may stop this worker while the app is loading (it does when a newer one is ready) and start it again with an empty memory.
-const NOTE = './from-the-site', runsOn = async (files) => { fresh = files; const c = await caches.open(VERSION); await (files ? c.put(NOTE, new Response('')) : c.delete(NOTE)).catch(() => {}); };
+const NOTE = './runs-on', noted = async (k) => (await (await caches.open(k)).match(NOTE))?.text(), others = async () => (await caches.keys()).filter((k) => k !== VERSION);
+const runsOn = async (files) => { fresh = files; from = VERSION; await (await caches.open(VERSION)).put(NOTE, new Response(files ? 'site' : 'kept')).catch(() => {}); const last = await lastKept(); if (last) await caches.delete(last); };
+// A new worker takes over right after the last one has answered the page, before the page has asked for its scripts. If that page came from the last version's kept copy, its files do too: that copy stays until this worker opens the app itself.
+const lastKept = async () => { for (const k of await others()) if (await noted(k) === 'kept') return k; };
 
 // Every file as the site has it now, each one complete, or an error. A 404 is let through (a newer version may have dropped a file) unless it is the page itself.
 // They leave here without the site's "keep for 10 minutes": the browser would reuse them in the same tab without asking this worker, and mix the last version with the new one.
@@ -41,8 +44,8 @@ async function openApp(request) {
   return files[0].clone();
 }
 async function appFile(request) {
-  const c = await caches.open(VERSION); if (fresh === undefined) fresh = await c.match(NOTE) ? [] : null;
-  return (fresh ? fresh[place(request)]?.clone() : await c.match(request, { ignoreSearch: true })) || fetch(request);
+  if (fresh === undefined) { const own = await noted(VERSION), last = own ? null : await lastKept(); if (fresh === undefined) { fresh = own === 'site' ? [] : null; from = last || VERSION; } }
+  const c = await caches.open(from); return (fresh ? fresh[place(request)]?.clone() : await c.match(request, { ignoreSearch: true })) || fetch(request);
 }
 // Photos and the other pages: the site first, the kept copy if that fails or takes too long. The library and the font: the kept copy at once, a fresh one behind it.
 // An error answer (429, 503...) is never kept, or it would replace the good copy.
@@ -53,7 +56,7 @@ async function other(request) {
   return Promise.race([site.catch(() => kept), wait(own ? PATIENCE : 0).then(() => kept)]);
 }
 self.addEventListener('install', (e) => { e.waitUntil(askSite('no-cache').then(keepAll).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => caches.open(VERSION)).then((c) => c.keys().then((all) => Promise.all(all.filter((r) => !keeps(r)).map((r) => c.delete(r))))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(Promise.all([others(), lastKept()]).then(([all, last]) => Promise.all(all.filter((k) => k !== last).map((k) => caches.delete(k)))).then(() => caches.open(VERSION)).then((c) => c.keys().then((all) => Promise.all(all.filter((r) => !keeps(r)).map((r) => c.delete(r))))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET' || !keeps(r)) return;
   const answer = isPage(r) ? openApp(r) : place(r) >= 0 && r.mode !== 'navigate' ? appFile(r) : other(r);
