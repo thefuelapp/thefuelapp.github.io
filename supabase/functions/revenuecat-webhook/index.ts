@@ -9,6 +9,10 @@
 // The app sets RevenueCat's app_user_id to the Supabase user id once someone signs in (app/iap.js: configure / logIn). A purchase made
 // before signing in sits under an anonymous id ($RCAnonymousID:…) and is skipped here until a later event carries the account id.
 //
+// Creators (30 Dec 2026): a payment by somebody who came with a creator's code is recorded for that creator, and taken back off on a refund
+// (sales.mjs, supabase/growth-3.sql: run it BEFORE deploying this). A free trial earns nothing; the payment that ends it does. A sandbox
+// purchase never earns. Bought before signing in: kept, and credited on the first event that names the account.
+//
 // Deploy:  npx supabase functions deploy revenuecat-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk
 // Secrets: npx supabase secrets set REVENUECAT_WEBHOOK_AUTH=<a long random string> --project-ref htdmdthyrehhvzflajuk
 //          Put the SAME string in RevenueCat → Project → Integrations → Webhooks → "Authorization header value".
@@ -17,6 +21,7 @@
 // Optional: REVENUECAT_ENTITLEMENT (default 'premium'), REVENUECAT_ALLOW_SANDBOX=1 while testing with a sandbox Apple ID.
 // Check the event fields below against RevenueCat's current webhook docs before going live: https://www.revenuecat.com/docs/integrations/webhooks
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { appleRefund, appleSale, buyerIds } from './sales.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
@@ -41,6 +46,19 @@ Deno.serve(async (req) => {
   const ids: string[] = [evt.app_user_id, evt.original_app_user_id, ...(evt.aliases || [])].filter((x) => typeof x === 'string' && UUID.test(x));
   let userId: string | null = null;
   for (const id of ids) { const { data, error } = await admin.auth.admin.getUserById(id); if (!error && data?.user) { userId = id; break; } }
+  // Money first noted, then access: each can be repeated safely, and one failing never stops the other (RevenueCat sends a 5xx again).
+  const sale = appleSale(evt), refund = appleRefund(evt); let missed = false;
+  const note = async (fn: string, args: object) => { const { data, error } = await admin.rpc(fn, args); if (error) missed ||= error.code !== 'PGRST202'; console.log(JSON.stringify({ event: evt.id, commission: fn, result: data, error: error?.message || null })); };
+  if (sale) await note('record_payment', { p_user: userId, ...sale });
+  else if (userId) await note('claim_payments', { p_user: userId, p_buyers: buyerIds(evt) });
+  if (refund) await note(refund.fn, refund.args);
+  const res = await access(admin, evt, userId);
+  return missed && res.status < 500 ? new Response('commission not recorded, try again', { status: 503 }) : res;
+});
+
+// What the event means for access to Premium.
+// deno-lint-ignore no-explicit-any
+async function access(admin: any, evt: any, userId: string | null): Promise<Response> {
   if (!userId) { console.log(JSON.stringify({ event: evt.id, type: evt.type, problem: 'no account matches' })); return new Response('no matching user', { status: 202 }); }
   const txn = String(evt.original_transaction_id || evt.transaction_id || evt.id || '');
   const { data: have } = await admin.from('entitlements').select('plan, source, expires_at').eq('user_id', userId).maybeSingle();
@@ -64,4 +82,4 @@ Deno.serve(async (req) => {
   // TRANSFER (a purchase moved to another account by Restore purchases) is left for a human for now: it is logged, nothing is changed.
   console.log(JSON.stringify({ event: evt.id, type: evt.type, note: 'not handled' }));
   return new Response('ignored');
-});
+}

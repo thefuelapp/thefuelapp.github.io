@@ -37,6 +37,11 @@ import { CONFIG } from './config.js';
 const $ = (id) => document.getElementById(id); const main = $('main');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const gbp = (p) => '£' + (p / 100).toFixed(2);
+// What they earn, in words: a percentage (creators added since 30 Dec 2026), or the fixed amount agreed before that.
+const plain = (n) => String(+(+n).toFixed(2));
+const rate = (d) => (d.commission_pct == null ? gbp(d.commission_pence) : `${plain(d.commission_pct)}%`);
+const each = (d) => { if (d.commission_pct == null) return ''; const p = CONFIG.PRICES, of = (x) => gbp(Math.round(Math.round(x * 100) * d.commission_pct / 100)); return d.basis === 'net' ? ' of what is left after the payment provider\'s fees' : ` of what they pay: ${of(p.yearly)} on the yearly plan (£${p.yearly}), ${of(p.monthly)} on a month (£${p.monthly})`; };
+const often = (d) => (d.commission_pct == null || d.renewal_months === 0 ? 'once each, on their first payment' : d.renewal_months ? `on every payment in their first ${d.renewal_months} months` : 'on every payment, renewals too');
 const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const [code, secret] = decodeURIComponent(location.hash.slice(1)).split('.');
 async function load() {
@@ -52,26 +57,27 @@ async function load() {
   const days = d.by_day || []; const top = Math.max(1, ...days.map((x) => x.visits));
   main.innerHTML = `
   <h1>Hi${d.name ? ' ' + esc(d.name.split(' ')[0]) : ''}.</h1>
-  <p class="muted">${d.active ? '' : '<b>Your code is paused.</b> '}Every number here is live. You earn <b>${gbp(d.commission_pence)}</b> for every person who subscribes to FU£L on the website after coming through your link: once each, on their first payment.</p>
+  <p class="muted">${d.active ? '' : '<b>Your code is paused.</b> '}Every number here is live. You earn <b>${rate(d)}</b>${each(d)}, for every person who subscribes to FU£L after coming through your link: ${often(d)}.</p>
   <h2>Your link</h2><div class="card"><div class="linkbox"><code id="lnk">${esc(link)}</code><button id="copy">Copy</button></div>
     <p class="small muted" style="margin:10px 0 0">Or tell people your code: <b>${esc(d.code)}</b>. Put the link in your bio or stories. It works on iPhone and Android, and the first week in FU£L is free, so it's an easy yes.</p></div>
   <h2>So far</h2><div class="grid">
     <div class="card stat"><b>${opened}</b><span>opened your link</span><small>phones, counted once each</small></div>
     <div class="card stat sun"><b>${st.planned || 0}</b><span>planned a week</span><small>in their free week</small></div>
-    <div class="card stat navy"><b>${d.sales}</b><span>bought FU£L</span><small>${d.refunded ? `${d.refunded} refunded, not counted` : 'through your link'}</small></div>
+    <div class="card stat navy"><b>${d.sales}</b><span>bought FU£L</span><small>${[d.renewals ? `plus ${d.renewals} renewal${d.renewals > 1 ? 's' : ''}` : '', d.refunded ? `${d.refunded} refunded, not counted` : ''].filter(Boolean).join(' · ') || 'through your link'}</small></div>
     <div class="card stat lime"><b>${gbp(d.earned_pence)}</b><span>earned</span><small>all time</small></div>
     <div class="card stat"><b>${gbp(d.payable_pence)}</b><span>ready to pay you</span><small>past the 14-day refund window</small></div>
     <div class="card stat"><b>${gbp(d.paid_pence)}</b><span>paid to you</span><small>${d.on_hold_pence ? `${gbp(d.on_hold_pence)} more on hold` : 'nothing on hold'}</small></div>
   </div>
   <div class="card"><b>Last 30 days</b><span class="small muted"> · purple: opened your link · pink: sales</span><div class="bars">${days.map((x) => x.sales ? `<i class="s" title="${day(x.day)}: ${x.sales} sale${x.sales > 1 ? 's' : ''}" style="height:${Math.max(8, (x.visits / top) * 100)}%"></i>` : `<i title="${day(x.day)}: ${x.visits} opened" style="height:${(x.visits / top) * 100}%"></i>`).join('')}</div></div>
-  ${(d.recent || []).length ? `<h2>Sales</h2><div class="card"><table><thead><tr><th>Date</th><th>You earn</th><th>Status</th></tr></thead><tbody>${d.recent.map((r) => `<tr><td>${day(r.at)}</td><td>${gbp(r.pence)}</td><td>${r.status === 'paid' ? '<span class="pill paid">paid to you</span>' : r.status === 'void' ? '<span class="pill void">refunded</span>' : r.payable ? '<span class="pill ready">ready to pay</span>' : '<span class="pill hold">on hold</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  ${(d.recent || []).length ? `<h2>Sales</h2><div class="card"><table><thead><tr><th>Date</th><th>You earn</th><th>Status</th></tr></thead><tbody>${d.recent.map((r) => `<tr><td>${day(r.at)}</td><td>${r.needs_price ? 'being worked out' : gbp(r.pence)}${r.pct != null && r.of ? ` <span class="muted">${plain(r.pct)}% of ${gbp(r.of)}</span>` : ''}${r.renewal ? ' <span class="muted">renewal</span>' : ''}</td><td>${r.status === 'paid' ? '<span class="pill paid">paid to you</span>' : r.status === 'void' ? '<span class="pill void">refunded</span>' : r.payable ? '<span class="pill ready">ready to pay</span>' : '<span class="pill hold">on hold</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}
   <h2>Your free FU£L</h2><div class="card"><p style="margin:0 0 8px">Your lifetime-access code: <b style="font-family:'JetBrains Mono',monospace">${esc(d.promo_code || '')}</b></p>
     <ol class="small"><li>Open <a href="https://thefuelapp.github.io/app/">thefuelapp.github.io/app</a> (on iPhone, add it to your home screen first).</li><li>Settings (the ⚙ top right) → Account → <b>Save to an account</b>.</li><li>Then <b>Have a code?</b> and type the code above.</li></ol></div>
   <h2>How it works</h2><div class="card small">
     <ul>
-      <li>You earn <b>${gbp(d.commission_pence)}</b> for each purchase by someone whose first visit came through your link or code. Free weeks don't earn; purchases do, whenever they happen.</li>
+      <li>You earn <b>${rate(d)}</b>${each(d)}, when someone whose first visit came through your link or code pays: ${often(d)}. Free weeks and free trials don't earn; payments do, whenever they happen.</li>
+      <li>It counts on the website and in the iPhone app, as long as they use the FU£L account they made after opening your link. Someone who goes straight to the App Store can't be matched to you, so send people to your link.</li>
       <li>Each sale is held for <b>14 days</b> in case of a refund, then it's ready to pay. Cam pays what's ready by bank transfer in the first week of each month.</li>
-      <li>Refunded purchases are taken off. Buying through your own link doesn't count.</li>
+      <li>Refunds are taken off. Buying through your own link doesn't count.</li>
       <li><b>Label every post about FU£L as an ad</b> (#ad at the start of the caption, or the platform's paid-partnership label). It's the law in the UK because you get free access and earn per sale.</li>
       <li>Only say what's true for you: no made-up savings, results or health claims.</li>
     </ul>

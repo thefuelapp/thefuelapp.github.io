@@ -137,7 +137,7 @@ const MOCK_KEY = 'fuel:mock-store';
 const DAY = 86400000;
 const MOCK = {
   yearly: () => ({ identifier: PRODUCTS().yearly, title: 'FU£L Premium, yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', subscriptionPeriod: 'P1Y', introPrice: { price: 0, cycles: 1, periodUnit: 'DAY', periodNumberOfUnits: 7 } }),
-  monthly: () => ({ identifier: PRODUCTS().monthly, title: 'FU£L Premium, monthly', price: 4.99, priceString: '£4.99', currencyCode: 'GBP', subscriptionPeriod: 'P1M', introPrice: null }),
+  monthly: () => ({ identifier: PRODUCTS().monthly, title: 'FU£L Premium, monthly', price: 3.99, priceString: '£3.99', currencyCode: 'GBP', subscriptionPeriod: 'P1M', introPrice: null }),
 };
 function mockState() { try { return JSON.parse(localStorage.getItem(MOCK_KEY) || '{}') || {}; } catch { return {}; } }
 function mockSave(m) { try { localStorage.setItem(MOCK_KEY, JSON.stringify(m)); } catch {} }

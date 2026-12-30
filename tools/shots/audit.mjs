@@ -13,7 +13,7 @@ async function phone(h = 812) {
   await p.clock.install({ time: new Date(process.env.FUEL_DATE || '2026-10-05T09:41:00') });
   await p.route('http://fuel.local/**', (route) => {
     let u = new URL(route.request().url()).pathname; if (u.endsWith('/')) u += 'index.html';
-    if (u === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: "export const CONFIG={SUPABASE_URL:'https://dummy.invalid',SUPABASE_ANON_KEY:'x',CHECKOUT:{yearly:'https://buy.stripe.com/test',monthly:'https://buy.stripe.com/test'},PRICES:{yearly:19.99,monthly:4.99,currency:'GBP'},APP_NAME:'Fuel'};" });
+    if (u === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: "export const CONFIG={SUPABASE_URL:'https://dummy.invalid',SUPABASE_ANON_KEY:'x',CHECKOUT:{yearly:'https://buy.stripe.com/test',monthly:'https://buy.stripe.com/test'},PRICES:{yearly:19.99,monthly:3.99,currency:'GBP'},APP_NAME:'Fuel'};" });
     const f = path.join(APP, u); if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: '' });
     route.fulfill({ contentType: types[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });

@@ -102,12 +102,12 @@ test('in-app purchase: the yearly and monthly plans are found in the offerings, 
   assert.equal(I.pickPlans({ current: { availablePackages: [y2] } }).yearly, y2);
   assert.deepEqual(I.pickPlans(null), { yearly: null, monthly: null });
 });
-test('paywall numbers: £19.99 a year is £1.67 a month and saves 67% on twelve months at £4.99; a 1-week offer is 7 days free', () => {
+test('paywall numbers: £19.99 a year is £1.67 a month and saves 58% on twelve months at £3.99; a 1-week offer is 7 days free', () => {
   const yearly = { identifier: 'com.thefuelapp.fuel.yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', introPrice: { price: 0, cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 } };
-  const monthly = { identifier: 'com.thefuelapp.fuel.monthly', price: 4.99, priceString: '£4.99', currencyCode: 'GBP', introPrice: null };
+  const monthly = { identifier: 'com.thefuelapp.fuel.monthly', price: 3.99, priceString: '£3.99', currencyCode: 'GBP', introPrice: null };
   const f = I.planFacts({ yearly: { product: yearly }, monthly: { product: monthly } });
-  assert.deepEqual(f.yearly, { id: 'com.thefuelapp.fuel.yearly', price: '£19.99', per: 'year', perMonth: '£1.67', trialDays: 7, save: 67 });
-  assert.deepEqual(f.monthly, { id: 'com.thefuelapp.fuel.monthly', price: '£4.99', per: 'month', trialDays: 0 });
+  assert.deepEqual(f.yearly, { id: 'com.thefuelapp.fuel.yearly', price: '£19.99', per: 'year', perMonth: '£1.67', trialDays: 7, save: 58 });
+  assert.deepEqual(f.monthly, { id: 'com.thefuelapp.fuel.monthly', price: '£3.99', per: 'month', trialDays: 0 });
   assert.equal(I.planFacts({ monthly: { product: { ...monthly, introPrice: yearly.introPrice } } }).monthly.trialDays, 0, 'monthly never offers a trial');
   assert.equal(I.introDays({ introPrice: { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 7 } }), 7);
   assert.equal(I.introDays({ introPrice: { price: 0.99, periodUnit: 'MONTH', periodNumberOfUnits: 1 } }), 0, 'a cheap first month is not a free trial');
@@ -158,7 +158,7 @@ test('test shop: 7 days free on yearly once per phone, none on monthly; a new Ap
   globalThis.FUEL_SIM_DEBUG = true;
   try {
     fakeApp(); await I.mockAction('reset'); await I.mockAction('phone'); assert.equal(await I.iapSync(), true);
-    const p = I.iapPlans(); assert.equal(p.yearly.price, '£19.99'); assert.equal(p.yearly.perMonth, '£1.67'); assert.equal(p.yearly.save, 67); assert.equal(p.monthly.price, '£4.99');
+    const p = I.iapPlans(); assert.equal(p.yearly.price, '£19.99'); assert.equal(p.yearly.perMonth, '£1.67'); assert.equal(p.yearly.save, 58); assert.equal(p.monthly.price, '£3.99');
     assert.equal(I.iapTrialDays('yearly'), 7); assert.equal(I.iapTrialDays('monthly'), 0); assert.equal(I.storePremium(), null);
     let r = await I.iapBuy('yearly'); assert.equal(r.sub.trial, true); const left = Date.parse(r.sub.until) - Date.now(); assert.ok(left > 6.9 * 864e5 && left < 7.1 * 864e5);
     assert.equal(store.get('fuel:device:trialUsed'), '1', 'the phone is marked');
@@ -180,7 +180,7 @@ test('people who paid before keep access: lifetime and founder for good, year an
 });
 test('in-app purchase, with a key: no account needed to buy, sign-in moves to RevenueCat; Apple decides the trial and starting one marks the phone', async () => {
   const y = { identifier: '$rc_annual', packageType: 'ANNUAL', product: { identifier: 'com.thefuelapp.fuel.yearly', price: 19.99, priceString: '£19.99', currencyCode: 'GBP', introPrice: { price: 0, cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 } } };
-  const m = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'com.thefuelapp.fuel.monthly', price: 4.99, priceString: '£4.99', currencyCode: 'GBP' } };
+  const m = { identifier: '$rc_monthly', packageType: 'MONTHLY', product: { identifier: 'com.thefuelapp.fuel.monthly', price: 3.99, priceString: '£3.99', currencyCode: 'GBP' } };
   const trial = { entitlements: { active: { premium: { isActive: true, productIdentifier: 'com.thefuelapp.fuel.yearly', periodType: 'TRIAL', expirationDate: new Date(Date.now() + 7 * 864e5).toISOString(), willRenew: true } } }, managementURL: 'https://apps.apple.com/account/subscriptions' };
   const none = { entitlements: { active: {} } };
   const log = []; let eligible = 2;

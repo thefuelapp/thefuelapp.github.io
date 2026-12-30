@@ -21,15 +21,15 @@ that this repo was only a deploy target: a private working copy held the source 
 **The deploy flow now: merging to `main` = the live GitHub Pages deploy.** Work on a branch, bump the versions if the app changed,
 `npm run check`, open a pull request, merge. There is no build step and no script. Details in `README.md`.
 
-## FU£L Premium: subscriptions, the free version and the paywall (prices and trial changed 27 December 2026)
+## FU£L Premium: subscriptions, the free version and the paywall (prices and trial changed 27 December 2026, monthly to £3.99 on 30 December)
 
 | Plan | Product ID (App Store Connect and RevenueCat) | Price (UK) | Free trial |
 | --- | --- | --- | --- |
-| Yearly (preselected, "Save 67%") | `com.thefuelapp.fuel.yearly` | £19.99 a year, shown as £1.67/month | 7 days, once per phone |
-| Monthly | `com.thefuelapp.fuel.monthly` | £4.99 a month | None |
+| Yearly (preselected, "Save 58%") | `com.thefuelapp.fuel.yearly` | £19.99 a year, shown as £1.67/month | 7 days, once per phone |
+| Monthly | `com.thefuelapp.fuel.monthly` | £3.99 a month | None |
 
-This replaces the earlier £2.99 a month, the "no free trial" decision and the ids `fuel_yearly` / `fuel_monthly`. £19.99 against twelve payments of
-£4.99 (£59.88) is 66.6% less, shown as 67%. The app works both figures out from the prices the App Store returns, so they follow a price change.
+This replaces the earlier £4.99 and £2.99 a month, the "no free trial" decision and the ids `fuel_yearly` / `fuel_monthly`. £19.99 against twelve payments of
+£3.99 (£47.88) is 58.2% less, shown as 58%. The app works both figures out from the prices the App Store returns, so they follow a price change.
 
 - **App Review 3.1.2:** the yearly card shows "£1.67/month" with "billed £19.99/year" under it, larger. Guideline 3.1.2 wants the amount billed to be the
   clearest price, so do not shrink it. The trial line under the button gives the length, the price after it and how to cancel. Restore, Terms and Privacy are there.
@@ -91,14 +91,15 @@ App Store Connect (needs the Apple Developer Program):
 2. **Your app → Monetization → Subscriptions:** create ONE subscription group, "FU£L Premium".
 3. In it, two **auto-renewable subscriptions** on the same level:
    - `com.thefuelapp.fuel.yearly`: 1 year, £19.99.
-   - `com.thefuelapp.fuel.monthly`: 1 month, £4.99.
+   - `com.thefuelapp.fuel.monthly`: 1 month, **£3.99**. If it was already made at £4.99: Subscriptions → FU£L Premium → the monthly one → Subscription Prices → + → £3.99. Do it **before it
+     goes on sale**: Apple moves everybody already subscribed to a lower price, and it cannot be undone (README, "Changing a price").
    - For each: a display name, a description and a review screenshot of the paywall.
    - Product IDs are permanent and can never be reused. If you pick others, change `IAP.PRODUCTS` in `app/config.js`.
 4. **Introductory offer on the yearly product only:** Subscription Prices → + → Create Introductory Offer → all countries you sell in → no end date →
    **Free** → **1 week**. Do not add one to monthly.
 5. **Users and Access → Integrations → In-App Purchase:** generate an In-App Purchase key (.p8) for RevenueCat.
 6. **App Privacy:** add "Purchases" (purchase history), used for App Functionality, linked to the user when signed in.
-7. Optional, later: **Offer Codes** for creators (they replace the website's 14-day creator codes inside the app).
+7. Optional, later: **Offer Codes** for creators (they replace the website's longer free week for creator codes inside the app).
 
 RevenueCat:
 
@@ -109,7 +110,8 @@ RevenueCat:
    Monthly (`$rc_monthly`) → `com.thefuelapp.fuel.monthly`.
 5. API keys: copy the **public** Apple key (starts `appl_`) into `app/config.js` → `IAP.REVENUECAT_IOS_KEY`. Never put a secret key (`sk_…`) in this repo.
 6. Webhook: deploy `supabase/functions/revenuecat-webhook` (commands in its header), then in RevenueCat → Integrations → Webhooks
-   use `https://htdmdthyrehhvzflajuk.supabase.co/functions/v1/revenuecat-webhook` and the `REVENUECAT_WEBHOOK_AUTH` value.
+   use `https://htdmdthyrehhvzflajuk.supabase.co/functions/v1/revenuecat-webhook` and the `REVENUECAT_WEBHOOK_AUTH` value. Run `./tools/growth-3-setup.sh` first: this
+   webhook also records creators' commission. RevenueCat has no prices of its own: it reads £3.99 from the App Store.
 7. Test with a sandbox Apple ID on a real phone. Check all of these: the trial starts and shows its end date; cancelling in it charges nothing;
    deleting and reinstalling the app offers no second trial; monthly has none; Restore works. Sandbox periods are minutes long, so you can watch a renewal.
 
@@ -293,7 +295,7 @@ The code is `supabase/functions/payment-webhook/index.ts` (in this repo since 27
 2. Stripe calls a Supabase Edge Function, `payment-webhook`, on `checkout.session.completed`. It checks Stripe's signature
    (`STRIPE_WEBHOOK_SECRET`, held in Supabase secrets), finds the account by that id (or, failing that, by the receipt email), and
    upserts `entitlements` with `plan = 'lifetime'`, `source = 'stripe:<session>|<payment intent>'` using the service-role key that
-   Supabase gives every function. It then records the sale for creator commission (`record_purchase`).
+   Supabase gives every function. It then records the sale for creator commission (`record_purchase`; `record_payment` in the version not deployed yet).
 3. On `charge.refunded` it voids the commission and, for a full refund, deletes the `entitlements` row for that payment.
 4. The app polls `entitlements` when it comes back to the foreground and for 90 seconds after a Buy tap.
 
@@ -343,7 +345,7 @@ Apple's price, no Stripe link, no code box, Restore purchases, the reminders swi
 Subscriptions, in order:
 
 1. Join the Apple Developer Program, then App Store Connect: Paid Apps agreement, bank and tax, the subscription group, `com.thefuelapp.fuel.yearly`
-   (£19.99, with the 1-week free introductory offer) and `com.thefuelapp.fuel.monthly` (£4.99, no offer), the In-App Purchase key.
+   (£19.99, with the 1-week free introductory offer) and `com.thefuelapp.fuel.monthly` (£3.99, no offer), the In-App Purchase key.
 2. RevenueCat: the app, the `premium` entitlement, the `default` offering, the public key into `config.js`.
 3. Deploy the RevenueCat webhook and test with a sandbox Apple ID on a real phone: subscribe, cancel, renew, restore,
    refund.

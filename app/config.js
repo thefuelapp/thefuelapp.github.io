@@ -4,9 +4,12 @@ export const CONFIG = {
   SUPABASE_URL: 'https://htdmdthyrehhvzflajuk.supabase.co',        // e.g. https://abcdefgh.supabase.co
   SUPABASE_ANON_KEY: 'sb_publishable_ghYVovG_UYVNy6fxnUFd8w_Au3Tryvm',   // the "anon public" key from Supabase → Project Settings → API
   APP_NAME: 'Fuel',
-  // FU£L Premium is a subscription everywhere (27 Dec 2026): £4.99 a month or £19.99 a year. These are the UK prices the WEBSITE shows;
+  // FU£L Premium is a subscription everywhere (27 Dec 2026; monthly was £4.99 until 30 Dec): £3.99 a month or £19.99 a year. These are the UK prices the WEBSITE shows;
   // the iPhone app shows whatever the App Store answers. Keep them the same as the prices in Stripe and App Store Connect.
-  PRICES: { yearly: 19.99, monthly: 4.99, currency: 'GBP' },
+  PRICES: { yearly: 19.99, monthly: 3.99, currency: 'GBP' },
+  // How long the website's free week is for somebody who came with a creator's code (everyone else: 7). NOT DECIDED (Cameron): 14 is what it has
+  // been since v86; put 7 here to give them the same as everybody. Nobody who has already been given their days loses any.
+  CREATOR_TRIAL_DAYS: 14,
   // The website only. TODO(owner): two Stripe Payment Links for SUBSCRIPTIONS, made after the new payment-webhook is deployed (README, "Website
   // subscriptions"). Never put the old £4.99 one-off link back here. While both are empty nobody can pay on the website, so nobody is locked out either.
   CHECKOUT: { yearly: '', monthly: '' },

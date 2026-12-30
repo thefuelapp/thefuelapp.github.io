@@ -1,9 +1,11 @@
 // Supabase Edge Function: Stripe webhook. The version with subscriptions (27 Dec 2026) is NOT DEPLOYED YET: the one that is live gives lifetime access
 // for any paid checkout, so deploy this BEFORE a subscription Payment Link exists (README, "Website subscriptions"). What each event means is in lib.mjs.
-// Events to send it: checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid, customer.subscription.deleted, charge.refunded.
+// Events to send it: checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid, invoice_payment.paid, customer.subscription.deleted,
+// charge.refunded.
 // On a one-off checkout it grants lifetime access to the buyer; on a subscription, Premium to the end of the paid period. Then (since 3 Oct 2026)
-// record the sale for the creator whose code they came with (supabase/growth.sql: record_purchase). On charge.refunded, cancel that
-// creator's commission if it hasn't been paid out (void_purchase). The unlock never waits on, or fails because of, the commission step.
+// record the payment for the creator whose code they came with (sales.mjs, supabase/growth-3.sql: record_payment). On charge.refunded, take
+// that back off if it hasn't been paid out (refund_payment). Access is always written first. If only the commission step fails, Stripe is
+// asked to send the event again: every step can be repeated safely. Run growth-3.sql BEFORE deploying this.
 // Deploy:  npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk
 // Secrets: npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_... --project-ref htdmdthyrehhvzflajuk
 //          (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to functions automatically.)
@@ -11,6 +13,7 @@
 // so the session carries the user id. If it's missing, we fall back to matching the email.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { decide, later, mayWrite, subSource } from './lib.mjs';
+import { checkoutSale, invoiceLink, invoiceSale, refundOf } from './sales.mjs';
 
 async function verifyStripe(req: Request, body: string): Promise<boolean> {
   const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET') || '';
@@ -28,6 +31,14 @@ async function verifyStripe(req: Request, body: string): Promise<boolean> {
   const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
   return v1s.some((v) => same(hex, v));
 }
+// The commission step. Nothing to do counts as done; a failure is logged and Stripe sends the event again (PGRST202 = growth-3.sql is not in: trying again will not help).
+// deno-lint-ignore no-explicit-any
+async function commission(admin: any, fn: string, args: object | null): Promise<Response> {
+  if (!args) return new Response('ok');
+  const { data, error } = await admin.rpc(fn, args);
+  console.log(JSON.stringify({ commission: fn, ...args, result: data, error: error?.message || null }));
+  return error && error.code !== 'PGRST202' ? new Response('commission not recorded, try again', { status: 503 }) : new Response('ok');
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
@@ -39,16 +50,17 @@ Deno.serve(async (req) => {
     const ch = evt.data?.object || {}; const intent = typeof ch.payment_intent === 'string' ? ch.payment_intent : ch.payment_intent?.id;
     if (!intent || !/^pi_[A-Za-z0-9]+$/.test(String(intent))) return new Response('ignored');
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const { data, error } = await admin.rpc('void_purchase', { p_intent: String(intent) });
     // v102: a FULL refund also takes the access back (a part refund leaves it). The unlock row remembers which payment bought it.
     let removed = 0;
     if (ch.refunded === true) {
       const { data: gone, error: e3 } = await admin.from('entitlements').delete().like('source', `stripe:%|${intent}`).select('user_id');
       removed = gone?.length || 0; if (e3) console.log(JSON.stringify({ refund: true, removeError: e3.message }));
     }
-    console.log(JSON.stringify({ refund: true, voided: data, accessRemoved: removed, error: error?.message || null }));
-    return new Response('ok');
+    console.log(JSON.stringify({ refund: true, accessRemoved: removed }));
+    return commission(admin, 'refund_payment', refundOf(ch));
   }
+  const link = invoiceLink(evt);
+  if (link) return commission(createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!), 'link_payment', link);
   const act = decide(evt);
   if (act.do === 'ignore') return new Response(`ignored: ${act.why}`);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -64,7 +76,7 @@ Deno.serve(async (req) => {
     if (!row) { console.log(JSON.stringify({ sub: act.sub, problem: 'invoice paid, no account yet' })); return new Response('no account for this subscription yet', { status: act.first ? 503 : 202 }); }
     const { error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', subSource(act.sub));
     if (e2) return new Response(e2.message, { status: 500 });
-    return new Response('ok');
+    const paid = invoiceSale(evt.data.object); return commission(admin, 'record_payment', paid && { p_user: row.user_id, ...paid });
   }
   const s = act.session;
   // Who paid: the account id the app put on the link, but only if it is a real account. Anything else falls back to the email on the receipt.
@@ -91,11 +103,6 @@ Deno.serve(async (req) => {
   const { error } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'lifetime', expires_at: null, source: `stripe:${s.id}|${intentId}`, updated_at: new Date().toISOString() });
   if (error) return new Response(error.message, { status: 500 });
   }
-  // Creator commission + the "paid" step. Best effort: a problem here is logged, never turned into a failed unlock.
-  try {
-    const intent = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id || null;
-    const { data, error: e2 } = await admin.rpc('record_purchase', { p_user: userId, p_session: s.id, p_intent: intent, p_amount: s.amount_total ?? null });
-    console.log(JSON.stringify({ sale: s.id, referral: data, error: e2?.message || null }));
-  } catch (e) { console.log(JSON.stringify({ sale: s.id, referralError: String(e) })); }
-  return new Response('ok');
+  // Creator commission + the "paid" step. A subscription's comes with its invoice.
+  const paid = checkoutSale(s); return commission(admin, 'record_payment', paid && { p_user: userId, ...paid });
 });

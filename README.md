@@ -39,15 +39,16 @@ may ever be committed: see "Secrets" below.
 | `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `memory.js` what it remembers about a person (kitchen, allergens, streak, savings), `community.js` the Lock-In screen, `share-plan.js` a week as a link or a picture and the page the link opens, `data/` the recipes, ingredients, dated price table and `allergens.json` (a hand-written list of obvious allergens: an ingredient not in it is unknown, never safe), `tests/` the logic tests. |
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 27 Nov 2026 with the public key: `growth.sql` is on the live project; `growth-2.sql` and `hardening.sql` are **not** (their functions answer 404). |
+| `supabase/growth-3.sql` | Creators on a percentage of what is actually paid (20% by default), for Stripe and Apple sales. Run after `hardening.sql`, and **again after `growth.sql` if that is ever re-run**. **Not run yet** (30 Dec 2026). See "Creator commission" below. |
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
 | `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. |
 | `supabase/community.sql` | Lock-In: the feed, the January Challenge, reports, blocks, the word filter and the owner's queue. Run after `shared-plans.sql` (it needs it, and `hardening.sql`). **Not run yet** (27 Dec 2026): until it is, the app shows no sign of Lock-In. To block another word: `insert into blocked_terms (term) values ('word');` |
 | `supabase/functions/price-refresh/` | The weekly price refresh. **Not deployed.** How to switch it on is below. |
-| `supabase/functions/payment-webhook/` | The Stripe webhook: a paid checkout becomes a row in `entitlements`. The copy here handles subscriptions (`lib.mjs` decides what each event means); **the one that is live does not**, see below. |
-| `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase. Not deployed. |
+| `supabase/functions/payment-webhook/` | The Stripe webhook: a paid checkout becomes a row in `entitlements`. The copy here handles subscriptions (`lib.mjs` decides what each event means for access, `sales.mjs` for a creator's commission); **the one that is live does not**, see below. |
+| `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase, with creator commission (`sales.mjs`). Not deployed. |
 | `supabase/tests/` | Tests for the SQL on a real Postgres in Node (PGlite). How to run them is below. |
 | `supabase/config.toml` | Supabase CLI config (local defaults; secrets are `env(...)` references, not values). |
-| `tools/hardening-setup.sh`, `growth-setup.sh`, `growth-2-setup.sh` | One-off installers for the SQL above: they put the file on the clipboard, open Supabase's SQL editor, and check it went in. Still to run, in this order: `growth-2-setup.sh`, then `hardening-setup.sh` (it also re-deploys the payment webhook). |
+| `tools/hardening-setup.sh`, `growth-setup.sh`, `growth-2-setup.sh`, `growth-3-setup.sh` | One-off installers for the SQL above: they put the file on the clipboard, open Supabase's SQL editor, and check it went in. Still to run, in this order: `growth-2-setup.sh`, then `hardening-setup.sh` (it also re-deploys the payment webhook), then `growth-3-setup.sh`. |
 | `tools/set-stripe-secret.sh` | Stores the Stripe webhook signing secret in Supabase from the clipboard, so it is never typed or saved. |
 | `tools/prices/` | Supermarket price-refresh tooling. Its `README.md` is the routine. |
 | `tools/shots/`, `tools/compact/` | Screenshot / screen-recording scripts (need Playwright) and a CSS density experiment. |
@@ -60,7 +61,7 @@ may ever be committed: see "Secrets" below.
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 144 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 146 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
@@ -68,6 +69,7 @@ mkdir -p /tmp/pg && (cd /tmp/pg && npm i @electric-sql/pglite@0.3)
 export PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js
 node supabase/tests/growth.test.mjs      # expect: 41 passed, 0 failed
 node supabase/tests/hardening.test.mjs   # expect: 28 passed, 0 failed
+node supabase/tests/commission.test.mjs  # expect: 100 passed, 0 failed
 node supabase/tests/prices.test.mjs      # expect: 33 passed, 0 failed
 node supabase/tests/shared-plans.test.mjs # expect: 30 passed, 0 failed
 node supabase/tests/community.test.mjs   # expect: 182 passed, 0 failed
@@ -77,18 +79,54 @@ node supabase/tests/price-refresh.test.mjs  # expect: 48 passed, 0 failed (needs
 
 ## Website subscriptions
 
-The website shows £4.99 a month and £19.99 a year, but `CHECKOUT` in `app/config.js` is empty, so nobody can pay yet. While it is empty nobody is locked out after
+The website shows £3.99 a month (it was £4.99 until 30 December 2026) and £19.99 a year, but `CHECKOUT` in `app/config.js` is empty, so nobody can pay yet. While it is empty nobody is locked out after
 their free week either. In this order, because the webhook that is live today gives **lifetime** access for any paid checkout:
 
-1. Deploy the new webhook: `npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk`.
-2. Stripe → Developers → Webhooks → the existing endpoint: also send `checkout.session.async_payment_succeeded`, `invoice.paid` and `customer.subscription.deleted`.
-3. Stripe → Product catalogue: "FU£L Premium" with two recurring prices, £19.99 a year and £4.99 a month. No trial: the free week, which needs no card, comes first.
+1. Run `./tools/growth-3-setup.sh`, then deploy the new webhook: `npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk`.
+2. Stripe → Developers → Webhooks → the existing endpoint: also send `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice_payment.paid` and `customer.subscription.deleted` (it already sends
+   `checkout.session.completed` and `charge.refunded`). `invoice_payment.paid` is how a refund finds the creator's commission.
+3. Stripe → Product catalogue: "FU£L Premium" with two recurring prices, £19.99 a year and **£3.99** a month. If a £4.99 monthly price was made already, see "Changing a price" below. No trial: the free week, which needs no card, comes first.
 4. A Payment Link for each, returning to `https://thefuelapp.github.io/app/`. Test both in Stripe's test mode first.
 5. Turn on Stripe's customer portal, so people can cancel by themselves. Put its login link in `BILLING_PORTAL_URL` and the two links in `CHECKOUT`.
 6. Switch off the old £4.99 one-off Payment Link. People who used it keep their access.
 
-To refund a subscriber, refund the payment **and** cancel the subscription: the cancellation is what closes their access. A refund does not take back a creator's
-commission by itself for a subscription; check `app/owner.html` before paying creators.
+To refund a subscriber, refund the payment **and** cancel the subscription: the cancellation is what closes their access. A refund takes the creator's
+commission off by itself if it has not been paid out yet. A lost card dispute does not: check for those in Stripe before paying creators.
+
+### Changing a price, and people who already pay
+
+Nobody already paying is moved to another price by anything in this repo: the code only shows prices and records what was paid.
+
+- **Stripe:** the amount of a Price cannot be edited. Make a **new** £3.99 monthly Price and a new Payment Link for it, and put that link in `CHECKOUT.monthly`. Existing
+  subscriptions stay on the Price they started with until somebody changes that subscription, so do not touch them. Switch the old £4.99 link off, then archive
+  the old Price: archiving stops new sales only.
+- **App Store:** a lower price is different. Apple moves **every** existing subscriber to it at their next renewal, does not offer to keep the old price, and it cannot
+  be undone. So if `com.thefuelapp.fuel.monthly` is not on sale yet, set it to £3.99 before it is and there is nobody to move. If it ever has subscribers at
+  £4.99, stop and decide first; the way to leave them alone is a new product id at £3.99 (`IAP.PRODUCTS` in `app/config.js`).
+- **The old £4.99 one-off:** those people have Premium for life. Nothing changes for them.
+
+## Creator commission
+
+New creators earn **20% of what is actually paid**: £4.00 on £19.99, 80p on £3.99. The rate is per creator (owner page, "Change %") and is written on each sale, so
+changing it never changes old sales. Creators added before 30 December 2026 keep their fixed amount until you press "Change %". Every creator gets a free lifetime code.
+
+- **What earns:** a person's first real payment, by Stripe or Apple, when their account came with the creator's code. A free trial earns nothing; the payment that ends it does.
+- **Refunds:** all of it back, no commission. Part of it back, 20% of what was kept. Money already sent to a creator is not clawed back.
+- **Repeated events** are recognised by the invoice or transaction id. If the database is down, Stripe and RevenueCat are asked to send the event again.
+- **Another currency:** the sale shows on the owner page and earns nothing until you type what it was worth in pounds.
+- **Bought in the iPhone app before signing in:** kept, and credited on the first event after they sign in (often the next renewal).
+- **Cannot be credited:** somebody who watches a creator's video and goes straight to the App Store. Apple does not pass the link on. They have to open the link and make an account.
+- **RevenueCat reports a refund only for the latest period**, and Apple refunds can come weeks after the 14-day hold.
+
+**Not decided yet**, so they are settings. They start as the terms creators were already given:
+
+| Question | Now | To change it (Supabase → SQL Editor; affects payments from then on) |
+| --- | --- | --- |
+| Before or after Stripe's and Apple's cut? | Before (`gross`) | `update commission_settings set stripe_fee_pct = …, stripe_fee_pence = …, apple_fee_pct = …, basis = 'net';` |
+| Do renewals earn? | No, first payment only | `update commission_settings set renewal_months = 12;` (payments less than 12 months after the first; `null` = always) |
+| Free days for a creator's visitors on the website | 14 (everyone else 7) | `CREATOR_TRIAL_DAYS` in `app/config.js` |
+
+If one of the first two changes, change `app/creator-terms.html` too: it promises creators 14 days' notice. The dashboards follow by themselves.
 
 ## The January Challenge link
 
