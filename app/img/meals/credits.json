@@ -1,1586 +1,1023 @@
 {
- "friedrice-3.jpg": {
-  "recipe": "egg_fried_rice",
-  "shows": "egg fried rice with spring onion",
-  "author": "@herryshani",
-  "author_url": "https://unsplash.com/@herryshani",
-  "title": "",
-  "source": "https://unsplash.com/photos/a-bowl-of-rice-with-vegetables-MVMohJBieo4",
-  "licence": "Unsplash Licence",
-  "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
  "chilli.jpg": {
-  "recipe": "chilli",
-  "shows": "beef chilli with beans and soured cream",
+  "recipes": [
+   "chilli"
+  ],
   "author": "@briewilly",
   "author_url": "https://unsplash.com/@briewilly",
   "title": "",
   "source": "https://unsplash.com/photos/chili-bowl-with-cheese-and-cream-HNVi6m5KCr8",
   "licence": "Unsplash Licence",
   "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
+  "changes": "Resized to 640px wide."
  },
  "bolognese.jpg": {
-  "recipe": "bolognese",
-  "shows": "penne topped with beef bolognese sauce",
-  "author": "Yortw",
-  "author_url": "https://www.flickr.com/photos/52293377@N03",
-  "title": "Day Seventeen - Home Made Penne Bolognese",
-  "source": "https://www.flickr.com/photos/52293377@N03/5374978924",
-  "licence": "CC BY 2.0",
-  "licence_url": "https://creativecommons.org/licenses/by/2.0/",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "red_curry.jpg": {
-  "recipe": "red_curry",
-  "shows": "Thai red chicken curry in coconut sauce with rice and red chilli",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/red_curry.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (coconut-red-chicken-curry.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
+  "recipes": [
+   "bolognese"
+  ],
+  "author": "@emanuelekstrom",
+  "author_url": "https://unsplash.com/@emanuelekstrom",
+  "title": "",
+  "source": "https://unsplash.com/photos/pasta-dish-on-white-ceramic-bowl-KJOUnsGXq58",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
  },
  "fajitas.jpg": {
-  "recipe": "fajitas",
-  "shows": "chicken fajitas in soft tortillas with peppers and a skillet of chicken and peppers",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/fajitas.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-fajitas.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "tuna_melt.jpg": {
-  "recipe": "tuna_melt",
-  "shows": "tuna melt toastie cut in half",
-  "author": "bertwagner",
-  "author_url": "https://www.flickr.com/photos/80658919@N00",
-  "title": "Tuna Melt w/ Swiss",
-  "source": "https://www.flickr.com/photos/80658919@N00/4373726833",
-  "licence": "CC BY 2.0",
-  "licence_url": "https://creativecommons.org/licenses/by/2.0/",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "boiled-eggs.jpg": {
-  "recipe": "snack_boiled_eggs",
-  "shows": "halved boiled eggs",
-  "author": "@forgohill",
-  "author_url": "https://unsplash.com/@forgohill",
+  "recipes": [
+   "fajitas"
+  ],
+  "author": "@ahmdrzarzai",
+  "author_url": "https://unsplash.com/@ahmdrzarzai",
   "title": "",
-  "source": "https://unsplash.com/photos/hard-boiled-eggs-are-sitting-on-a-tray-3VwmIANzmNQ",
+  "source": "https://unsplash.com/photos/a-pan-filled-with-chicken-and-vegetables-on-a-cutting-board-EdJA7qaLUIU",
   "licence": "Unsplash Licence",
   "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
+  "changes": "Resized to 640px wide."
  },
- "hash.jpg": {
-  "recipe": "egg_potato_hash",
-  "shows": "skillet of potatoes, eggs and greens",
-  "author": "@meganmarkham",
-  "author_url": "https://unsplash.com/@meganmarkham",
+ "burrito.jpg": {
+  "recipes": [
+   "beef_bean_burrito",
+   "breakfast_burrito",
+   "black_bean_burritos",
+   "slow_cooker_chicken_burritos"
+  ],
+  "author": "@snappr",
+  "author_url": "https://unsplash.com/@snappr",
   "title": "",
-  "source": "https://unsplash.com/photos/black-round-plate-with-cooked-food-hzxxLzqaEjU",
+  "source": "https://unsplash.com/photos/a-burrito-cut-in-half-on-a-plate-3b4X4tqij1A",
   "licence": "Unsplash Licence",
   "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
+  "changes": "Resized to 640px wide."
  },
- "dhal.jpg": {
-  "recipe": "coconut_lentil_dhal",
-  "shows": "red lentil dhal",
-  "author": "@zayed_ahmed_zadu",
-  "author_url": "https://unsplash.com/@zayed_ahmed_zadu",
+ "tuna-pasta.jpg": {
+  "recipes": [
+   "tuna_pasta"
+  ],
+  "author": "@moein_nrm",
+  "author_url": "https://unsplash.com/@moein_nrm",
   "title": "",
-  "source": "https://unsplash.com/photos/a-bowl-of-vibrant-orange-soup-garnished-with-fresh-herbs-VNYi27uNrxE",
+  "source": "https://unsplash.com/photos/brown-ceramic-bowl-on-brown-wooden-table-OX2C3V_boPM",
   "licence": "Unsplash Licence",
   "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "quesadilla.jpg": {
-  "recipe": "bean_cheese_quesadilla",
-  "shows": "quesadillas with salsa",
-  "author": "@benjaminguardia",
-  "author_url": "https://unsplash.com/@benjaminguardia",
-  "title": "",
-  "source": "https://unsplash.com/photos/a-plate-topped-with-a-quesadilla-cut-in-half-_BW-YmENFcM",
-  "licence": "Unsplash Licence",
-  "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "nuts.jpg": {
-  "recipe": "snack_nuts",
-  "shows": "bowl of mixed nuts and dried fruit",
-  "author": "@metinozer",
-  "author_url": "https://unsplash.com/@metinozer",
-  "title": "",
-  "source": "https://unsplash.com/photos/a-white-bowl-filled-with-nuts-on-top-of-a-table-emgaZL0cGqw",
-  "licence": "Unsplash Licence",
-  "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "slow_cooker_chicken_burritos.jpg": {
-  "recipe": "slow_cooker_chicken_burritos",
-  "shows": "shredded chicken, rice, black bean and sweetcorn burritos cut in half with salsa",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/slow_cooker_chicken_burritos.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (slow-cooker-chicken-rice-burrito.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "biryani.jpg": {
-  "recipe": "oven_chicken_biryani",
-  "shows": "chicken biryani",
-  "author": "@potofgold07",
-  "author_url": "https://unsplash.com/@potofgold07",
-  "title": "",
-  "source": "https://unsplash.com/photos/white-ceramic-bowl-with-green-leaf-2hpTXgfy6pg",
-  "licence": "Unsplash Licence",
-  "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "bacon_chicken_ranch_pasta.jpg": {
-  "recipe": "bacon_chicken_ranch_pasta",
-  "shows": "creamy penne with chicken, bacon and spring onion",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/bacon_chicken_ranch_pasta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (korean-bbq-bacon-chicken-ranch-pasta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "sandwich.jpg": {
-  "recipe": "cucumber_tuna_salad",
-  "shows": "tuna salad on toasted bread",
-  "author": "@myerslk88",
-  "author_url": "https://unsplash.com/@myerslk88",
-  "title": "",
-  "source": "https://unsplash.com/photos/a-sandwich-on-a-plate-CDAOrX5Jq9I",
-  "licence": "Unsplash Licence",
-  "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "curry.jpg": {
-  "use": "welcome",
-  "shows": "chickpea and spinach coconut curry (welcome screen only)",
-  "author": "@brunabranco",
-  "author_url": "https://unsplash.com/@brunabranco",
-  "title": "",
-  "source": "https://unsplash.com/photos/black-ceramic-bowl-with-soup-0wn-DdavPa4",
-  "licence": "Unsplash Licence",
-  "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
+  "changes": "Resized to 640px wide."
  },
  "eggs.jpg": {
-  "use": "welcome",
-  "shows": "fried eggs with spinach (welcome screen only)",
+  "recipes": [
+   "eggs_toast",
+   "snack_avocado_egg_toast"
+  ],
   "author": "@coffeefyworkafe",
   "author_url": "https://unsplash.com/@coffeefyworkafe",
   "title": "",
   "source": "https://unsplash.com/photos/sunny-side-up-egg-on-black-ceramic-plate-uh0zvg5VjlA",
   "licence": "Unsplash Licence",
   "licence_url": "https://unsplash.com/license",
-  "changes": "resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "pb_chicken_wrap.jpg": {
-  "recipe": "pb_chicken_wrap",
-  "shows": "chicken wraps with crunchy salad and a peanut sauce dip",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/pb_chicken_wrap.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (peanut-butter-chicken-wrap.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "eggs-on-toast.jpg": {
-  "recipe": "eggs_toast",
-  "shows": "two fried eggs with runny yolks on two slices of buttered wholemeal toast",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/eggs-on-toast.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (eggs-on-toast.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "skyr-protein-bowl.jpg": {
-  "recipe": "skyr_bowl",
-  "shows": "thick natural skyr in a bowl topped with mixed berries (blueberries, raspberries, strawberries) and a drizzle of honey",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-protein-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (skyr-protein-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "bang-bang-crispy-rice-chicken-salad.jpg": {
-  "recipe": "bang_bang_salad",
-  "shows": "bang bang chicken salad: sliced crispy paprika-crusted chicken breast over crispy fried basmati rice and sliced cucumber, drizzled with a creamy pink sriracha and sweet chilli sauce, sesame seeds on top",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/bang-bang-crispy-rice-chicken-salad.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (bang-bang-crispy-rice-chicken-salad.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "soy-sesame-chicken-rice-box.jpg": {
-  "recipe": "soy_chicken_box",
-  "shows": "soy sesame chicken rice bowl: glossy soy-glazed sliced chicken breast on fluffy basmati rice with sliced cucumber, a swirl of creamy sriracha sauce and sesame seeds",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/soy-sesame-chicken-rice-box.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (soy-sesame-chicken-rice-box.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "spicy-cucumber-noodle-salad-with-crispy-beef.jpg": {
-  "recipe": "beef_noodle_salad",
-  "shows": "spicy cucumber noodle salad: rice noodles tossed with smashed cucumber in a soy, honey and chilli dressing, topped with crispy browned beef mince, sesame seeds and chilli flakes",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/spicy-cucumber-noodle-salad-with-crispy-beef.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (spicy-cucumber-noodle-salad-with-crispy-beef.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "tuna-pasta-cottage-cheese-tomato-sauce.jpg": {
-  "recipe": "tuna_pasta",
-  "shows": "tuna penne pasta in a creamy tomato and cottage cheese sauce with flaked tuna, topped with melted grated cheddar",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-pasta-cottage-cheese-tomato-sauce.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (tuna-pasta-cottage-cheese-tomato-sauce.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "jacket-sweet-potato-tuna-and-cheese.jpg": {
-  "recipe": "jacket_sp_tuna",
-  "shows": "a baked jacket sweet potato split open and filled with flaked tuna, melted grated cheddar, a spoon of thick yoghurt and a drizzle of sriracha",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/jacket-sweet-potato-tuna-and-cheese.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (jacket-sweet-potato-tuna-and-cheese.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "soy-garlic-honey-chicken-with-rice-and-broccoli.jpg": {
-  "recipe": "soy_honey_chicken",
-  "shows": "soy garlic honey chicken: sticky glazed chicken breast pieces on basmati rice with steamed broccoli florets, sesame seeds on top",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/soy-garlic-honey-chicken-with-rice-and-broccoli.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (soy-garlic-honey-chicken-with-rice-and-broccoli.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "one-pan-soy-chicken-coconut-rice.jpg": {
-  "recipe": "coconut_rice_chicken",
-  "shows": "one-pan soy chicken coconut rice: golden soy and honey glazed chicken thigh pieces on creamy coconut basmati rice with broccoli florets",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/one-pan-soy-chicken-coconut-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (one-pan-soy-chicken-coconut-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "kbbq-garlic-chicken-bowls.jpg": {
-  "recipe": "kbbq_chicken",
-  "shows": "Korean BBQ garlic chicken bowl: sticky spicy glazed chicken thigh pieces on basmati rice with sliced cucumber, sesame seeds and chilli flakes",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/kbbq-garlic-chicken-bowls.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (kbbq-garlic-chicken-bowls.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "satay-chicken-skewers.jpg": {
-  "recipe": "satay_chicken",
-  "shows": "chicken satay skewers: grilled chicken breast on wooden skewers with a bowl of peanut satay sauce, served with basmati rice and cucumber slices",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/satay-chicken-skewers.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (satay-chicken-skewers.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "buffalo-chicken-pasta.jpg": {
-  "recipe": "buffalo_pasta",
-  "shows": "buffalo chicken penne: penne in a creamy orange hot sauce with seared chicken breast pieces and red pepper",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/buffalo-chicken-pasta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (buffalo-chicken-pasta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-sweet-potato-and-broccoli.jpg": {
-  "recipe": "chicken_sp_broccoli",
-  "shows": "sliced paprika-roasted chicken breast with roasted sweet potato wedges and broccoli florets",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-sweet-potato-and-broccoli.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-sweet-potato-and-broccoli.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-and-sweet-potato-hash.jpg": {
-  "recipe": "beef_sweet_potato",
-  "shows": "beef and sweet potato hash: browned lean beef mince with diced roasted sweet potato, red peppers and onions, spiced with paprika and cumin, in a dark skillet",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-sweet-potato-hash.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-and-sweet-potato-hash.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "sambal-satay-chicken-coconut-rice.jpg": {
-  "recipe": "sambal_satay",
-  "shows": "sambal satay chicken: sticky spicy peanut-glazed chicken thigh pieces on fluffy coconut rice with sliced cucumber and a lime wedge",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sambal-satay-chicken-coconut-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (sambal-satay-chicken-coconut-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "green-goddess-chicken-and-potato-salad.jpg": {
-  "recipe": "green_goddess",
-  "shows": "green goddess chicken and potato salad: sliced chicken breast and halved baby potatoes tossed in a creamy green avocado, parsley and lemon dressing, with small dots of red nduja",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/green-goddess-chicken-and-potato-salad.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (green-goddess-chicken-and-potato-salad.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "crispy-chicken-and-creamy-pesto-pasta.jpg": {
-  "recipe": "pesto_gnocchi",
-  "shows": "crispy breaded chicken breast, sliced, on top of penne in a creamy green pesto sauce, finished with grated parmesan, parsley and a lemon wedge",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/crispy-chicken-and-creamy-pesto-pasta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (crispy-chicken-and-creamy-pesto-pasta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-chilli-enchiladas.jpg": {
-  "recipe": "beef_enchiladas",
-  "shows": "beef chilli enchiladas: rolled tortillas filled with beef mince and kidney beans, baked in red chilli tomato sauce under melted cheddar, with a spoon of thick yoghurt",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-chilli-enchiladas.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-chilli-enchiladas.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "spicy-red-chicken-curry-with-rice.jpg": {
-  "recipe": "chicken_curry",
-  "shows": "spicy red chicken curry: chicken breast pieces and red pepper in a thick red tomato and coconut curry sauce, with a portion of basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/spicy-red-chicken-curry-with-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (spicy-red-chicken-curry-with-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-and-red-lentil-curry.jpg": {
-  "recipe": "chicken_lentil_curry",
-  "shows": "chicken and red lentil curry: chicken thigh pieces in a thick golden lentil and coconut curry, with basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-red-lentil-curry.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-and-red-lentil-curry.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-meatballs-in-tomato-sauce-penne.jpg": {
-  "recipe": "chicken_meatballs",
-  "shows": "chicken meatballs in a rich tomato sauce over penne, topped with grated parmesan",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-meatballs-in-tomato-sauce-penne.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-meatballs-in-tomato-sauce-penne.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "honey-soy-pork-mince-rice-bowls.jpg": {
-  "recipe": "pork_stirfry",
-  "shows": "honey soy pork mince rice bowl: glossy browned pork mince with red peppers and broccoli on basmati rice, topped with a fried egg",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/honey-soy-pork-mince-rice-bowls.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (honey-soy-pork-mince-rice-bowls.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-burrito-bowl.jpg": {
-  "recipe": "burrito_bowl",
-  "shows": "chicken burrito bowl: fajita-spiced sliced chicken on rice with kidney beans, sweetcorn, peppers, red onion, grated cheddar, jalapeños, a spoon of thick yoghurt and coriander",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-burrito-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-burrito-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-and-bean-burritos.jpg": {
-  "recipe": "beef_bean_burrito",
-  "shows": "beef and bean burritos: a large tortilla burrito cut in half showing spiced beef mince, kidney beans, rice, peppers and melted cheddar",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-bean-burritos.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-and-bean-burritos.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "tuna-and-egg-rice-bowl.jpg": {
-  "recipe": "tuna_egg_rice_bowl",
-  "shows": "tuna and egg rice bowl: flaked tuna and a halved soft-boiled egg on basmati rice with sliced cucumber, drizzled with soy, sriracha mayo and sesame oil",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-and-egg-rice-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (tuna-and-egg-rice-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "lemon-garlic-chicken-wraps-with-cucumber-skyr.jpg": {
-  "recipe": "lemon_chicken_wraps",
-  "shows": "lemon garlic chicken wraps: tortilla wraps cut in half showing paprika lemon chicken, red pepper and cucumber with a creamy cucumber yoghurt sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/lemon-garlic-chicken-wraps-with-cucumber-skyr.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (lemon-garlic-chicken-wraps-with-cucumber-skyr.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "egg-and-cheese-breakfast-wraps.jpg": {
-  "recipe": "egg_cheese_wraps",
-  "shows": "egg and cheese breakfast wraps: tortilla wraps cut in half showing fluffy scrambled egg, melted cheddar and red pepper, a little sriracha",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-and-cheese-breakfast-wraps.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (egg-and-cheese-breakfast-wraps.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "cottage-cheese-protein-pancakes.jpg": {
-  "recipe": "protein_pancakes",
-  "shows": "a stack of thick cottage cheese oat pancakes topped with sliced banana and a drizzle of honey",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cottage-cheese-protein-pancakes.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (cottage-cheese-protein-pancakes.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "peanut-butter-banana-skyr-bowl.jpg": {
-  "recipe": "pb_banana_skyr",
-  "shows": "peanut butter banana skyr bowl: thick skyr topped with sliced banana, a swirl of peanut butter and a drizzle of honey",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-butter-banana-skyr-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (peanut-butter-banana-skyr-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "banana-with-peanut-butter.jpg": {
-  "recipe": "snack_banana_pb",
-  "shows": "a sliced banana with a small dish of peanut butter for dipping",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/banana-with-peanut-butter.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (banana-with-peanut-butter.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "skyr-pot-with-honey.jpg": {
-  "recipe": "snack_skyr_pot",
-  "shows": "a small pot of thick natural skyr with a drizzle of golden honey",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-pot-with-honey.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (skyr-pot-with-honey.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "cottage-cheese-and-cucumber.jpg": {
-  "recipe": "snack_cottage_cucumber",
-  "shows": "a small bowl of cottage cheese with cucumber sticks and a drizzle of sriracha",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cottage-cheese-and-cucumber.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (cottage-cheese-and-cucumber.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "peanut-butter-on-toast.jpg": {
-  "recipe": "snack_pb_toast",
-  "shows": "two slices of wholemeal toast spread with peanut butter",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-butter-on-toast.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (peanut-butter-on-toast.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "protein-shake.jpg": {
-  "recipe": "snack_shake",
-  "shows": "a tall glass of chocolate protein shake made with milk",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/protein-shake.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (protein-shake.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "cheese-and-cucumber-wrap-roll.jpg": {
-  "recipe": "snack_cheese_wrap",
-  "shows": "a tortilla wrap rolled around grated cheddar and cucumber sticks, cut into halves",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cheese-and-cucumber-wrap-roll.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (cheese-and-cucumber-wrap-roll.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "garlic-butter-chicken-with-rice-and-broccoli.jpg": {
-  "recipe": "garlic_butter_chicken_rice",
-  "shows": "garlic butter chicken: golden chicken breast pieces in garlic butter with parsley and lemon, on basmati rice with steamed broccoli",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/garlic-butter-chicken-with-rice-and-broccoli.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (garlic-butter-chicken-with-rice-and-broccoli.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-pesto-pasta.jpg": {
-  "recipe": "chicken_pesto_pasta",
-  "shows": "chicken pesto penne: penne in a creamy green pesto sauce with seared chicken breast pieces and red pepper, topped with grated parmesan",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-pesto-pasta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-pesto-pasta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "sweet-chilli-chicken-noodles.jpg": {
-  "recipe": "sweet_chilli_chicken_noodles",
-  "shows": "sweet chilli chicken noodles: rice noodles stir-fried with chicken breast strips, red pepper and broccoli in a glossy sweet chilli soy sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sweet-chilli-chicken-noodles.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (sweet-chilli-chicken-noodles.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-and-broccoli-rice-bowls.jpg": {
-  "recipe": "beef_broccoli_rice",
-  "shows": "beef and broccoli rice bowl: glossy soy, honey and ginger beef mince with broccoli florets on basmati rice, sesame seeds on top",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-broccoli-rice-bowls.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-and-broccoli-rice-bowls.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-and-broccoli-pasta-bake.jpg": {
-  "recipe": "chicken_broccoli_bake",
-  "shows": "chicken and broccoli pasta bake: penne, chicken breast and broccoli in a creamy tomato sauce under golden melted cheddar, in a dark baking dish",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-broccoli-pasta-bake.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-and-broccoli-pasta-bake.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "spicy-eggs-in-tomatoes-with-toast.jpg": {
-  "recipe": "spicy_eggs_tomatoes",
-  "shows": "spicy eggs in tomatoes: eggs poached in a spiced tomato, pepper and onion sauce in a dark pan, with slices of wholemeal toast",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/spicy-eggs-in-tomatoes-with-toast.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (spicy-eggs-in-tomatoes-with-toast.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-fried-rice.jpg": {
-  "recipe": "chicken_fried_rice",
-  "shows": "chicken fried rice: basmati rice stir-fried with chicken breast pieces, scrambled egg, peas, carrots and sweetcorn",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-fried-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-fried-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "yogurt-tikka-chicken-with-rice.jpg": {
-  "recipe": "tikka_chicken_rice",
-  "shows": "yogurt tikka chicken: charred spiced tikka chicken breast pieces on basmati rice with cucumber slices and a lemon wedge",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/yogurt-tikka-chicken-with-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (yogurt-tikka-chicken-with-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "protein-porridge.jpg": {
-  "recipe": "protein_porridge",
-  "shows": "a bowl of creamy protein porridge oats topped with sliced banana and a drizzle of honey",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/protein-porridge.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (protein-porridge.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "greek-chicken-rice-bowl.jpg": {
-  "recipe": "greek_chicken_bowl",
-  "shows": "Greek chicken rice bowl: lemon garlic chicken breast slices on basmati rice with diced cucumber, a spoon of thick yoghurt sauce and parsley",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/greek-chicken-rice-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (greek-chicken-rice-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "sweet-chilli-pork-meatballs-with-rice.jpg": {
-  "recipe": "sweet_chilli_pork_meatballs",
-  "shows": "sweet chilli pork meatballs: glossy sweet chilli glazed pork meatballs on basmati rice with broccoli florets",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sweet-chilli-pork-meatballs-with-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (sweet-chilli-pork-meatballs-with-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "tuna-pasta-salad.jpg": {
-  "recipe": "tuna_pasta_salad",
-  "shows": "tuna pasta salad: penne with flaked tuna, cucumber, red pepper and grated cheddar in a light creamy lemon dressing",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-pasta-salad.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (tuna-pasta-salad.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "satay-chicken-noodles.jpg": {
-  "recipe": "satay_noodles",
-  "shows": "satay chicken noodles: rice noodles with chicken breast strips and broccoli in a creamy peanut satay sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/satay-chicken-noodles.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (satay-chicken-noodles.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "egg-and-veg-muffins.jpg": {
-  "recipe": "egg_veg_muffins",
-  "shows": "egg and veg muffins: baked egg muffins studded with red pepper, spinach and cheddar",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-and-veg-muffins.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (egg-and-veg-muffins.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "banana-egg-pancakes.jpg": {
-  "recipe": "banana_egg_pancakes",
-  "shows": "a stack of small banana and oat pancakes topped with sliced banana and honey",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/banana-egg-pancakes.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (banana-egg-pancakes.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "breakfast-burrito.jpg": {
-  "recipe": "breakfast_burrito",
-  "shows": "breakfast burrito cut in half showing scrambled egg, black beans and melted cheddar, a little sriracha",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/breakfast-burrito.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (breakfast-burrito.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "cottage-cheese-and-tomato-toast.jpg": {
-  "recipe": "cottage_tomato_toast",
-  "shows": "wholemeal toast topped with cottage cheese and halved cherry tomatoes, black pepper",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cottage-cheese-and-tomato-toast.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (cottage-cheese-and-tomato-toast.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "peanut-butter-banana-toast.jpg": {
-  "recipe": "pb_banana_toast",
-  "shows": "wholemeal toast spread with peanut butter and topped with banana slices",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-butter-banana-toast.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (peanut-butter-banana-toast.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "mushroom-and-cheese-omelette.jpg": {
-  "recipe": "mushroom_cheese_omelette",
-  "shows": "a folded mushroom and cheddar omelette with sautéed mushrooms visible",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/mushroom-and-cheese-omelette.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (mushroom-and-cheese-omelette.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "skyr-with-peanut-butter-and-honey.jpg": {
-  "recipe": "skyr_pb_bowl",
-  "shows": "thick skyr with a swirl of peanut butter and a drizzle of honey",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-with-peanut-butter-and-honey.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (skyr-with-peanut-butter-and-honey.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-pitta-pockets-with-cucumber-skyr.jpg": {
-  "recipe": "chicken_pitta_pockets",
-  "shows": "chicken pitta pockets: wholemeal pittas filled with paprika lemon chicken, cucumber and a creamy cucumber yoghurt sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-pitta-pockets-with-cucumber-skyr.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-pitta-pockets-with-cucumber-skyr.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-and-sweetcorn-soup.jpg": {
-  "recipe": "chicken_sweetcorn_soup",
-  "shows": "chicken and sweetcorn soup: shredded chicken, sweetcorn and ribbons of egg in a clear broth",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-sweetcorn-soup.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-and-sweetcorn-soup.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "creamy-chicken-and-mushroom-pasta.jpg": {
-  "recipe": "chicken_mushroom_pasta",
-  "shows": "creamy chicken and mushroom penne with sliced mushrooms, seared chicken breast and grated parmesan",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-chicken-and-mushroom-pasta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (creamy-chicken-and-mushroom-pasta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-pea-and-lemon-rice.jpg": {
-  "recipe": "chicken_pea_rice",
-  "shows": "chicken, pea and lemon rice: sliced chicken breast on lemony basmati rice with green peas and grated parmesan",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-pea-and-lemon-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-pea-and-lemon-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-and-chickpea-curry.jpg": {
-  "recipe": "chicken_chickpea_curry",
-  "shows": "chicken and chickpea curry: chicken breast pieces, chickpeas and spinach in a creamy tomato coconut curry, with basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-chickpea-curry.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-and-chickpea-curry.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-and-black-bean-rice-bowl.jpg": {
-  "recipe": "chicken_black_bean_bowl",
-  "shows": "chicken and black bean rice bowl: fajita-spiced chicken on rice with black beans, sweetcorn, peppers and a spoon of thick yoghurt",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-black-bean-rice-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-and-black-bean-rice-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "lemon-chicken-with-baby-potatoes-and-peas.jpg": {
-  "recipe": "lemon_chicken_potatoes",
-  "shows": "lemon chicken breast with roasted baby potatoes and green peas, lemon slices",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/lemon-chicken-with-baby-potatoes-and-peas.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (lemon-chicken-with-baby-potatoes-and-peas.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-and-veg-noodle-stir-fry.jpg": {
-  "recipe": "chicken_veg_noodles",
-  "shows": "chicken and veg noodle stir-fry: rice noodles with chicken strips, carrots, red pepper and broccoli in a honey soy sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-veg-noodle-stir-fry.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-and-veg-noodle-stir-fry.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "sticky-honey-soy-thigh-traybake.jpg": {
-  "recipe": "sticky_thigh_traybake",
-  "shows": "sticky honey soy glazed chicken thighs with roasted sweet potato and broccoli, served in a bowl rather than a tray",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sticky-honey-soy-thigh-traybake.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (sticky-honey-soy-thigh-traybake.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-spinach-and-tomato-pasta.jpg": {
-  "recipe": "chicken_spinach_tomato_pasta",
-  "shows": "chicken, spinach and tomato penne with pesto, blistered cherry tomatoes and a little melted cheddar",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-spinach-and-tomato-pasta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-spinach-and-tomato-pasta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "coconut-chicken-noodle-soup.jpg": {
-  "recipe": "coconut_chicken_noodle_soup",
-  "shows": "coconut chicken noodle soup: rice noodles, sliced chicken, mushrooms and spinach in a red curry coconut broth",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/coconut-chicken-noodle-soup.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (coconut-chicken-noodle-soup.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "shawarma-spiced-chicken-bowl.jpg": {
-  "recipe": "shawarma_chicken_bowl",
-  "shows": "shawarma chicken bowl: spiced chicken thigh slices on rice with cucumber, cherry tomatoes and a garlic yoghurt sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/shawarma-spiced-chicken-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (shawarma-spiced-chicken-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "sweet-chilli-chicken-wraps.jpg": {
-  "recipe": "sweet_chilli_chicken_wraps",
-  "shows": "sweet chilli chicken wraps cut in half, with chicken, cucumber, grated carrot and a creamy yoghurt sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sweet-chilli-chicken-wraps.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (sweet-chilli-chicken-wraps.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "turkey-chilli-with-black-beans.jpg": {
-  "recipe": "turkey_chilli",
-  "shows": "turkey chilli with black beans and peppers in tomato sauce, with rice; the turkey looks like chunks or meatballs rather than mince",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-chilli-with-black-beans.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (turkey-chilli-with-black-beans.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "turkey-burgers-in-pitta.jpg": {
-  "recipe": "turkey_burger_pitta",
-  "shows": "turkey burgers in wholemeal pitta with cherry tomatoes and a creamy yoghurt sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-burgers-in-pitta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (turkey-burgers-in-pitta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "turkey-and-veg-rice-stir-fry.jpg": {
-  "recipe": "turkey_veg_rice",
-  "shows": "turkey and veg rice stir-fry: browned turkey mince with carrots, peas and egg in honey soy rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-and-veg-rice-stir-fry.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (turkey-and-veg-rice-stir-fry.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-and-rice-stuffed-peppers.jpg": {
-  "recipe": "beef_stuffed_peppers",
-  "shows": "beef and rice stuffed red peppers topped with melted cheddar",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-rice-stuffed-peppers.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-and-rice-stuffed-peppers.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-and-sweet-potato-shepherds-pie.jpg": {
-  "recipe": "sweet_potato_shepherds_pie",
-  "shows": "beef and sweet potato shepherd's pie: beef mince, carrots and peas under a golden mashed sweet potato topping",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-sweet-potato-shepherds-pie.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-and-sweet-potato-shepherds-pie.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chilli-topped-jacket-sweet-potato.jpg": {
-  "recipe": "chilli_jacket_sweet_potato",
-  "shows": "a jacket sweet potato topped with beef and kidney bean chilli, melted cheddar and a spoon of yoghurt",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chilli-topped-jacket-sweet-potato.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chilli-topped-jacket-sweet-potato.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "pork-and-mushroom-ragu-with-penne.jpg": {
-  "recipe": "pork_mushroom_ragu",
-  "shows": "pork and mushroom ragu over penne, topped with grated parmesan",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/pork-and-mushroom-ragu-with-penne.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (pork-and-mushroom-ragu-with-penne.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chilli-garlic-chicken-mince-rice.jpg": {
-  "recipe": "chicken_mince_basil_rice",
-  "shows": "chilli garlic chicken mince with red peppers on basmati rice, topped with a fried egg",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chilli-garlic-chicken-mince-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chilli-garlic-chicken-mince-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-burgers-with-sweet-potato-wedges.jpg": {
-  "recipe": "chicken_burgers_wedges",
-  "shows": "chicken burgers (patties) with sweet potato wedges and a creamy yoghurt dip",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-burgers-with-sweet-potato-wedges.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-burgers-with-sweet-potato-wedges.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "pork-and-sweetcorn-fried-rice.jpg": {
-  "recipe": "pork_sweetcorn_fried_rice",
-  "shows": "pork and sweetcorn fried rice with peas and scrambled egg",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/pork-and-sweetcorn-fried-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (pork-and-sweetcorn-fried-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "turkey-keema-with-peas-and-rice.jpg": {
-  "recipe": "turkey_keema",
-  "shows": "turkey keema with peas, served with basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-keema-with-peas-and-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (turkey-keema-with-peas-and-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "salmon-potato-and-broccoli-traybake.jpg": {
-  "recipe": "salmon_traybake",
-  "shows": "roast salmon fillet with baby potatoes and broccoli florets, lemon wedges",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/salmon-potato-and-broccoli-traybake.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (salmon-potato-and-broccoli-traybake.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "salmon-pesto-pasta-with-peas.jpg": {
-  "recipe": "salmon_pesto_pasta",
-  "shows": "salmon pesto penne: flaked salmon and peas in a creamy pesto sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/salmon-pesto-pasta-with-peas.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (salmon-pesto-pasta-with-peas.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "garlic-chilli-prawn-noodles.jpg": {
-  "recipe": "garlic_chilli_prawn_noodles",
-  "shows": "garlic chilli prawn noodles: rice noodles with king prawns, red pepper and broccoli in a garlic chilli soy sauce, lemon wedge",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/garlic-chilli-prawn-noodles.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (garlic-chilli-prawn-noodles.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "prawn-and-egg-fried-rice.jpg": {
-  "recipe": "prawn_egg_fried_rice",
-  "shows": "prawn and egg fried rice with king prawns, peas and scrambled egg",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/prawn-and-egg-fried-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (prawn-and-egg-fried-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "tuna-and-sweetcorn-pasta-bake.jpg": {
-  "recipe": "tuna_sweetcorn_pasta_bake",
-  "shows": "tuna and sweetcorn pasta bake: penne, tuna and sweetcorn in creamy tomato sauce under golden melted cheddar, in a dark baking dish",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-and-sweetcorn-pasta-bake.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (tuna-and-sweetcorn-pasta-bake.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "tuna-chickpea-and-tomato-salad-with-pitta.jpg": {
-  "recipe": "tuna_chickpea_salad",
-  "shows": "tuna, chickpea and cherry tomato salad with cucumber and lemon, with toasted wholemeal pitta",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-chickpea-and-tomato-salad-with-pitta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (tuna-chickpea-and-tomato-salad-with-pitta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "prawn-coconut-curry.jpg": {
-  "recipe": "prawn_coconut_curry",
-  "shows": "prawn coconut curry: king prawns and spinach in a red coconut curry, with basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/prawn-coconut-curry.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (prawn-coconut-curry.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chickpea-and-spinach-curry.jpg": {
-  "recipe": "chickpea_spinach_curry",
-  "shows": "chickpea and spinach curry in a tomato coconut sauce, with basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chickpea-and-spinach-curry.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chickpea-and-spinach-curry.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "black-bean-and-cheese-burritos.jpg": {
-  "recipe": "black_bean_burritos",
-  "shows": "burritos cut in half with black beans, sweetcorn, rice and melted cheese; some shredded chicken is visible although the recipe has none",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/black-bean-and-cheese-burritos.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (black-bean-and-cheese-burritos.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "egg-curry-with-rice.jpg": {
-  "recipe": "egg_curry",
-  "shows": "egg curry: halved boiled eggs in a tomato coconut curry sauce with spinach, with basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-curry-with-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (egg-curry-with-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "lentil-bolognese.jpg": {
-  "recipe": "lentil_bolognese",
-  "shows": "lentil bolognese: red lentil, carrot and mushroom tomato sauce over penne, topped with grated parmesan",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/lentil-bolognese.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (lentil-bolognese.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "loaded-sweet-potato-with-cottage-cheese-and-beans.jpg": {
-  "recipe": "loaded_sweet_potato",
-  "shows": "loaded sweet potato: a baked sweet potato topped with cottage cheese, black beans, sweetcorn and sriracha",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/loaded-sweet-potato-with-cottage-cheese-and-beans.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (loaded-sweet-potato-with-cottage-cheese-and-beans.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "cheesy-bean-pitta-melts.jpg": {
-  "recipe": "cheesy_bean_pitta",
-  "shows": "cheesy bean pitta melts: wholemeal pittas topped with spiced kidney beans and bubbling melted cheddar",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cheesy-bean-pitta-melts.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (cheesy-bean-pitta-melts.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "peanut-noodle-bowl-with-egg.jpg": {
-  "recipe": "peanut_noodle_bowl",
-  "shows": "peanut noodle bowl: rice noodles in peanut sauce with carrots, red pepper, cucumber and a halved soft-boiled egg",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-noodle-bowl-with-egg.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (peanut-noodle-bowl-with-egg.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "creamy-mushroom-and-spinach-pasta.jpg": {
-  "recipe": "mushroom_spinach_pasta",
-  "shows": "creamy mushroom and spinach penne with grated parmesan",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-mushroom-and-spinach-pasta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (creamy-mushroom-and-spinach-pasta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "three-bean-chilli.jpg": {
-  "recipe": "three_bean_chilli",
-  "shows": "three-bean chilli with kidney beans, black beans and chickpeas in tomato sauce, with basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/three-bean-chilli.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (three-bean-chilli.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "carrot-and-red-lentil-soup-with-pitta.jpg": {
-  "recipe": "carrot_lentil_soup",
-  "shows": "carrot and red lentil soup with toasted wholemeal pitta on the side",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/carrot-and-red-lentil-soup-with-pitta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (carrot-and-red-lentil-soup-with-pitta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chicken-carrot-and-pea-soup.jpg": {
-  "recipe": "chicken_veg_soup",
-  "shows": "chicken, carrot and pea soup with baby potatoes",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-carrot-and-pea-soup.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chicken-carrot-and-pea-soup.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "quick-hummus-with-carrot-sticks.jpg": {
-  "recipe": "snack_hummus_carrots",
-  "shows": "a bowl of hummus with carrot sticks",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/quick-hummus-with-carrot-sticks.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (quick-hummus-with-carrot-sticks.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "egg-mayo-half-pitta.jpg": {
-  "recipe": "snack_egg_pitta",
-  "shows": "egg mayo in half a wholemeal pitta",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-mayo-half-pitta.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (egg-mayo-half-pitta.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "tuna-and-sweetcorn-pot.jpg": {
-  "recipe": "snack_tuna_sweetcorn",
-  "shows": "a small pot of tuna and sweetcorn mayo",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-and-sweetcorn-pot.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (tuna-and-sweetcorn-pot.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "skyr-with-peanut-butter.jpg": {
-  "recipe": "snack_skyr_pb",
-  "shows": "thick skyr with a swirl of peanut butter",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-with-peanut-butter.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (skyr-with-peanut-butter.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "avocado-and-egg-on-toast.jpg": {
-  "recipe": "snack_avocado_egg_toast",
-  "shows": "wholemeal toast topped with sliced avocado and a fried egg",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/avocado-and-egg-on-toast.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (avocado-and-egg-on-toast.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "protein-bar-shop-bought.jpg": {
-  "recipe": "snack_protein_bar",
-  "shows": "an unbranded protein bar, half unwrapped, with a piece broken off",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/protein-bar-shop-bought.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (protein-bar-shop-bought.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "high-protein-yogurt-pot.jpg": {
-  "recipe": "snack_protein_yogurt",
-  "shows": "a bowl of thick high-protein yoghurt topped with berries, nuts and seeds (a bowl, not a plain pot)",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/high-protein-yogurt-pot.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (high-protein-yogurt-pot.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-jerky.jpg": {
-  "recipe": "snack_beef_jerky",
-  "shows": "beef jerky strips on a dark slate board",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-jerky.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-jerky.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "ready-made-protein-shake.jpg": {
-  "recipe": "snack_rtd_shake",
-  "shows": "an unbranded ready-made protein shake bottle beside a glass of chocolate shake",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/ready-made-protein-shake.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (ready-made-protein-shake.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "babybel-and-an-apple.jpg": {
-  "recipe": "snack_babybel_apple",
-  "shows": "two small red wax-wrapped mini cheeses (one opened) and a whole apple, no logos",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/babybel-and-an-apple.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (babybel-and-an-apple.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "chipotle-chicken-and-egg-smash.jpg": {
-  "recipe": "chipotle_chicken_egg_smash",
-  "shows": "chipotle chicken and egg smash on wholemeal toast with red onion, sweetcorn, jalapeños, cheddar, soured cream and lime",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chipotle-chicken-and-egg-smash.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (chipotle-chicken-and-egg-smash.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "creamy-chicken-and-egg-smash.jpg": {
-  "recipe": "chicken_egg_smash",
-  "shows": "creamy chicken and egg smash on wholemeal toast with spring onions, sun-dried tomatoes, gherkins, dill and cheddar",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-chicken-and-egg-smash.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (creamy-chicken-and-egg-smash.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-egg-and-chilli-mayo-rice-bowl.jpg": {
-  "recipe": "beef_egg_rice_bowl",
-  "shows": "beef, egg and chilli mayo rice bowl: beef mince, sweetcorn, spring onions and a fried egg on rice, drizzled with chilli mayo and crispy chilli oil",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-egg-and-chilli-mayo-rice-bowl.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-egg-and-chilli-mayo-rice-bowl.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "apple-crumble-overnight-oats.jpg": {
-  "recipe": "apple_crumble_overnight_oats",
-  "shows": "apple crumble overnight oats in a glass jar with chopped apple, Greek yoghurt and crumble topping",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/apple-crumble-overnight-oats.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (apple-crumble-overnight-oats.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "beef-and-egg-chipotle-bowls-mince-or-steak.jpg": {
-  "recipe": "steak_egg_yumyum_bowl",
-  "shows": "beef and egg chipotle bowl: sliced steak and a fried egg on jasmine rice with peppers, cherry tomatoes, jalapeños and a chipotle yoghurt sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-egg-chipotle-bowls-mince-or-steak.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (beef-and-egg-chipotle-bowls-mince-or-steak.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "creamy-sun-dried-tomato-chicken-and-rice.jpg": {
-  "recipe": "sundried_tomato_chicken_rice",
-  "shows": "creamy sun-dried tomato chicken: sliced chicken breast in creamy sauce with sun-dried tomatoes and spinach, on basmati rice",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-sun-dried-tomato-chicken-and-rice.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (creamy-sun-dried-tomato-chicken-and-rice.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
- },
- "bbq-bacon-chicken-wraps.jpg": {
-  "recipe": "bbq_bacon_chicken_wraps",
-  "shows": "BBQ bacon chicken wraps cut in half, with chicken, crispy bacon, rice, cheddar and BBQ sauce",
-  "author": "Fuel",
-  "author_url": "https://thefuelapp.github.io/",
-  "title": "AI-generated for Fuel, 28 Nov 2026",
-  "source": "https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/bbq-bacon-chicken-wraps.jpg",
-  "licence": "CC0",
-  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "changes": "AI-generated studio photo made for Fuel on 28 Nov 2026 (bbq-bacon-chicken-wraps.jpg), resized to 640px wide",
-  "checked": "2026-11-28"
+  "changes": "Resized to 640px wide."
+ },
+ "curry.jpg": {
+  "recipes": [
+   "red_curry",
+   "prawn_coconut_curry"
+  ],
+  "author": "@brunabranco",
+  "author_url": "https://unsplash.com/@brunabranco",
+  "title": "",
+  "source": "https://unsplash.com/photos/black-ceramic-bowl-with-soup-0wn-DdavPa4",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "bowl.jpg": {
+  "recipes": [
+   "burrito_bowl",
+   "chicken_black_bean_bowl"
+  ],
+  "author": "@andrew_relf",
+  "author_url": "https://unsplash.com/@andrew_relf",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-food-iku1zhSNRU8",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "chilli-2.jpg": {
+  "recipes": [
+   "turkey_chilli",
+   "three_bean_chilli"
+  ],
+  "author": "@arturkornakov",
+  "author_url": "https://unsplash.com/@arturkornakov",
+  "title": "",
+  "source": "https://unsplash.com/photos/cooked-food-on-black-bowl-kwJhh14nUcs",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pasta-red.jpg": {
+  "recipes": [
+   "chicken_spinach_tomato_pasta"
+  ],
+  "author": "@dino_trexx",
+  "author_url": "https://unsplash.com/@dino_trexx",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-close-up-of-a-plate-of-food-with-pasta-iXzStLbERMk",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "ragu.jpg": {
+  "recipes": [
+   "pork_mushroom_ragu",
+   "lentil_bolognese"
+  ],
+  "author": "@ndg_visuals",
+  "author_url": "https://unsplash.com/@ndg_visuals",
+  "title": "",
+  "source": "https://unsplash.com/photos/pasta-dish-on-black-ceramic-bowl-d9jcPTRD9fo",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "meatballs.jpg": {
+  "recipes": [
+   "chicken_meatballs"
+  ],
+  "author": "@atinaw",
+  "author_url": "https://unsplash.com/@atinaw",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-spaghetti-with-meatballs-and-tomatoes-gsmVrUEPH5c",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pasta-cream-1.jpg": {
+  "recipes": [
+   "chicken_mushroom_pasta"
+  ],
+  "author": "@kimick",
+  "author_url": "https://unsplash.com/@kimick",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-pasta-971_E-LvZuc",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pasta-cream-2.jpg": {
+  "recipes": [
+   "mushroom_spinach_pasta",
+   "bacon_chicken_ranch_pasta"
+  ],
+  "author": "@rabbit_in_blue",
+  "author_url": "https://unsplash.com/@rabbit_in_blue",
+  "title": "",
+  "source": "https://unsplash.com/photos/black-frying-pan-with-pasta-NRDfttoK8qw",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pesto.jpg": {
+  "recipes": [
+   "pesto_gnocchi",
+   "chicken_pesto_pasta",
+   "salmon_pesto_pasta"
+  ],
+  "author": "@nerfee",
+  "author_url": "https://unsplash.com/@nerfee",
+  "title": "",
+  "source": "https://unsplash.com/photos/white-ceramic-bowl-with-green-vegetable-dish-cBrhiz8XHAs",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pasta-rose.jpg": {
+  "recipes": [
+   "buffalo_pasta"
+  ],
+  "author": "@jasbir1612",
+  "author_url": "https://unsplash.com/@jasbir1612",
+  "title": "",
+  "source": "https://unsplash.com/photos/pasta-dish-on-white-ceramic-plate-2Djzc4AOqxs",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pasta-bake.jpg": {
+  "recipes": [
+   "chicken_broccoli_bake",
+   "tuna_sweetcorn_pasta_bake"
+  ],
+  "author": "@jonathanpielmayer",
+  "author_url": "https://unsplash.com/@jonathanpielmayer",
+  "title": "",
+  "source": "https://unsplash.com/photos/bake-mac-on-brown-ceramic-bowl-beside-fork-and-knife-RKJElwIyCQw",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pasta-salad.jpg": {
+  "recipes": [
+   "tuna_pasta_salad"
+  ],
+  "author": "@shootdelicious",
+  "author_url": "https://unsplash.com/@shootdelicious",
+  "title": "",
+  "source": "https://unsplash.com/photos/vegetable-salad-in-white-ceramic-bowl-mW0LIBBHNdE",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "curry-2.jpg": {
+  "recipes": [
+   "chicken_lentil_curry",
+   "egg_curry"
+  ],
+  "author": "@potofgold07",
+  "author_url": "https://unsplash.com/@potofgold07",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-pan-filled-with-meat-and-vegetables-on-top-of-a-stove-jjoyL1hk1Vo",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "curry-3.jpg": {
+  "recipes": [
+   "chicken_chickpea_curry",
+   "chickpea_spinach_curry"
+  ],
+  "author": "@sheclicks",
+  "author_url": "https://unsplash.com/@sheclicks",
+  "title": "",
+  "source": "https://unsplash.com/photos/black-ceramic-bowl-with-vegetable-dish-Xnb826JWdDI",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "tikka.jpg": {
+  "recipes": [
+   "tikka_chicken_rice",
+   "turkey_keema"
+  ],
+  "author": "@charlesdeluvio",
+  "author_url": "https://unsplash.com/@charlesdeluvio",
+  "title": "",
+  "source": "https://unsplash.com/photos/green-vegetable-on-white-ceramic-plate-PqsImnjuElM",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "curry-4.jpg": {
+  "recipes": [
+   "chicken_curry"
+  ],
+  "author": "@steven__chan",
+  "author_url": "https://unsplash.com/@steven__chan",
+  "title": "",
+  "source": "https://unsplash.com/photos/skewed-meat-in-bowl-beside-knife-and-fork-al9eh9QkdPA",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "dhal.jpg": {
+  "recipes": [
+   "coconut_lentil_dhal"
+  ],
+  "author": "@zayed_ahmed_zadu",
+  "author_url": "https://unsplash.com/@zayed_ahmed_zadu",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-bowl-of-vibrant-orange-soup-garnished-with-fresh-herbs-VNYi27uNrxE",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "biryani.jpg": {
+  "recipes": [
+   "oven_chicken_biryani"
+  ],
+  "author": "@potofgold07",
+  "author_url": "https://unsplash.com/@potofgold07",
+  "title": "",
+  "source": "https://unsplash.com/photos/white-ceramic-bowl-with-green-leaf-2hpTXgfy6pg",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "ricebowl-1.jpg": {
+  "recipes": [
+   "soy_chicken_box",
+   "sambal_satay",
+   "sweet_chilli_pork_meatballs"
+  ],
+  "author": "@zayed_ahmed_zadu",
+  "author_url": "https://unsplash.com/@zayed_ahmed_zadu",
+  "title": "",
+  "source": "https://unsplash.com/photos/fried-rice-bowl-with-glazed-chicken-ZK8kPP8I4rY",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "ricebowl-2.jpg": {
+  "recipes": [
+   "kbbq_chicken"
+  ],
+  "author": "@jon__kelvin",
+  "author_url": "https://unsplash.com/@jon__kelvin",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-delicious-meal-of-grilled-salmon-with-rice-and-vegetables-fahnPDK0GQA",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "ricebowl-3.jpg": {
+  "recipes": [
+   "soy_honey_chicken",
+   "shawarma_chicken_bowl",
+   "sundried_tomato_chicken_rice"
+  ],
+  "author": "@_3puncte_",
+  "author_url": "https://unsplash.com/@_3puncte_",
+  "title": "",
+  "source": "https://unsplash.com/photos/delicious-stir-fried-chicken-and-vegetables-with-rice-HU64ydv7xhA",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "ricebowl-4.jpg": {
+  "recipes": [
+   "coconut_rice_chicken",
+   "greek_chicken_bowl"
+  ],
+  "author": "@huyenbui30",
+  "author_url": "https://unsplash.com/@huyenbui30",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-board-DqnkZIUL3e4",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "beefbowl.jpg": {
+  "recipes": [
+   "pork_stirfry",
+   "chicken_mince_basil_rice",
+   "beef_egg_rice_bowl"
+  ],
+  "author": "@kurisuchanxx",
+  "author_url": "https://unsplash.com/@kurisuchanxx",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-person-holding-a-bowl-of-food-with-chopsticks-2q_VZ3JFMdY",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "beef-broccoli.jpg": {
+  "recipes": [
+   "beef_broccoli_rice"
+  ],
+  "author": "@sheri_silver",
+  "author_url": "https://unsplash.com/@sheri_silver",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-bowl-of-beef-and-broccoli-with-white-rice-BA2UZ6w8JfY",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "eggbowl.jpg": {
+  "recipes": [
+   "tuna_egg_rice_bowl",
+   "steak_egg_yumyum_bowl"
+  ],
+  "author": "@vshnv_c",
+  "author_url": "https://unsplash.com/@vshnv_c",
+  "title": "",
+  "source": "https://unsplash.com/photos/food-photography-of-sandwich-and-cooked-meat-fU5_WBTXa_Y",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "friedrice-1.jpg": {
+  "recipes": [
+   "chicken_fried_rice",
+   "turkey_veg_rice",
+   "pork_sweetcorn_fried_rice"
+  ],
+  "author": "@hanxiaoyaaaaa",
+  "author_url": "https://unsplash.com/@hanxiaoyaaaaa",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-rice-and-peas-on-a-stove-42UmsPkOETM",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "friedrice-2.jpg": {
+  "recipes": [
+   "prawn_egg_fried_rice"
+  ],
+  "author": "@picoftasty",
+  "author_url": "https://unsplash.com/@picoftasty",
+  "title": "",
+  "source": "https://unsplash.com/photos/fry-rice-with-prawn-dish-dTNNDTbZr8I",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "friedrice-3.jpg": {
+  "recipes": [
+   "egg_fried_rice",
+   "chicken_pea_rice"
+  ],
+  "author": "@herryshani",
+  "author_url": "https://unsplash.com/@herryshani",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-bowl-of-rice-with-vegetables-MVMohJBieo4",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "noodles-1.jpg": {
+  "recipes": [
+   "beef_noodle_salad",
+   "sweet_chilli_chicken_noodles",
+   "chicken_veg_noodles",
+   "garlic_chilli_prawn_noodles"
+  ],
+  "author": "@his_and",
+  "author_url": "https://unsplash.com/@his_and",
+  "title": "",
+  "source": "https://unsplash.com/photos/pasta-dish-on-black-plate-pbc2wXbQYpI",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "noodles-2.jpg": {
+  "recipes": [
+   "satay_noodles",
+   "peanut_noodle_bowl"
+  ],
+  "author": "@his_and",
+  "author_url": "https://unsplash.com/@his_and",
+  "title": "",
+  "source": "https://unsplash.com/photos/ramen-bowl-with-egg-and-chili-RwAXb8Hv_sU",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "soup-noodle.jpg": {
+  "recipes": [
+   "coconut_chicken_noodle_soup"
+  ],
+  "author": "@diegonacho",
+  "author_url": "https://unsplash.com/@diegonacho",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-bowl-of-ramen-with-chopsticks-and-a-glass-of-beer-mE6kjov4rTg",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "soup-lentil.jpg": {
+  "recipes": [
+   "chicken_sweetcorn_soup",
+   "carrot_lentil_soup"
+  ],
+  "author": "@jezebelrose",
+  "author_url": "https://unsplash.com/@jezebelrose",
+  "title": "",
+  "source": "https://unsplash.com/photos/soup-in-white-ceramic-bowl-KGw62KtHzxA",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "soup-2.jpg": {
+  "recipes": [
+   "chicken_veg_soup"
+  ],
+  "author": "@stevetsang",
+  "author_url": "https://unsplash.com/@stevetsang",
+  "title": "",
+  "source": "https://unsplash.com/photos/soup-in-maroon-ceramic-pot-MP_A0OK_O60",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "wrap-1.jpg": {
+  "recipes": [
+   "lemon_chicken_wraps",
+   "sweet_chilli_chicken_wraps"
+  ],
+  "author": "@philton88",
+  "author_url": "https://unsplash.com/@philton88",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-wooden-plate-topped-with-a-burrito-covered-in-toppings-DgrrHdcPKQ8",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "wrap-2.jpg": {
+  "recipes": [
+   "pb_chicken_wrap",
+   "egg_cheese_wraps",
+   "snack_cheese_wrap",
+   "bbq_bacon_chicken_wraps"
+  ],
+  "author": "@bayuajiabiyu",
+  "author_url": "https://unsplash.com/@bayuajiabiyu",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-burrito-with-meat-and-vegetables-on-a-cutting-board-_JIRNUeDGy8",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "quesadilla.jpg": {
+  "recipes": [
+   "bean_cheese_quesadilla"
+  ],
+  "author": "@benjaminguardia",
+  "author_url": "https://unsplash.com/@benjaminguardia",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-topped-with-a-quesadilla-cut-in-half-_BW-YmENFcM",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "enchiladas.jpg": {
+  "recipes": [
+   "beef_enchiladas"
+  ],
+  "author": "@le_y0u",
+  "author_url": "https://unsplash.com/@le_y0u",
+  "title": "",
+  "source": "https://unsplash.com/photos/crispy-tacos-topped-with-diced-onions-and-cilantro-tlfjDBm-fXc",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "salad-1.jpg": {
+  "recipes": [
+   "green_goddess",
+   "tuna_chickpea_salad"
+  ],
+  "author": "@ferhadd",
+  "author_url": "https://unsplash.com/@ferhadd",
+  "title": "",
+  "source": "https://unsplash.com/photos/vegetable-salad-on-white-ceramic-bowl-LJ49dflDcH8",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "salad-2.jpg": {
+  "recipes": [
+   "bang_bang_salad",
+   "snack_tuna_sweetcorn"
+  ],
+  "author": "@victoriakosmo",
+  "author_url": "https://unsplash.com/@victoriakosmo",
+  "title": "",
+  "source": "https://unsplash.com/photos/bowl-of-vegetable-salad-4acsnIWXm3k",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "sandwich.jpg": {
+  "recipes": [
+   "cucumber_tuna_salad"
+  ],
+  "author": "@myerslk88",
+  "author_url": "https://unsplash.com/@myerslk88",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-sandwich-on-a-plate-CDAOrX5Jq9I",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "eggsalad.jpg": {
+  "recipes": [
+   "chipotle_chicken_egg_smash",
+   "chicken_egg_smash"
+  ],
+  "author": "@visualsbyroyalz",
+  "author_url": "https://unsplash.com/@visualsbyroyalz",
+  "title": "",
+  "source": "https://unsplash.com/photos/breakfast-bowl-with-eggs-avocado-potatoes-and-tomatoes-OuPWHKkN2aU",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "jacket.jpg": {
+  "recipes": [
+   "jacket_sp_tuna",
+   "chilli_jacket_sweet_potato",
+   "loaded_sweet_potato"
+  ],
+  "author": "@lazizli",
+  "author_url": "https://unsplash.com/@lazizli",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-couple-of-plates-of-food-on-a-table-kEH-EJNxlOc",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "traybake.jpg": {
+  "recipes": [
+   "lemon_chicken_potatoes"
+  ],
+  "author": "@mealpro",
+  "author_url": "https://unsplash.com/@mealpro",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-close-up-of-a-plate-of-food-with-broccoli-MJaF6pVNEfk",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "chicken-broccoli.jpg": {
+  "recipes": [
+   "garlic_butter_chicken_rice"
+  ],
+  "author": "@mealpro",
+  "author_url": "https://unsplash.com/@mealpro",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-close-up-of-a-plate-of-food-with-broccoli-KqxOGBFtPOo",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "traybake-2.jpg": {
+  "recipes": [
+   "sticky_thigh_traybake"
+  ],
+  "author": "@jamesrkern",
+  "author_url": "https://unsplash.com/@jamesrkern",
+  "title": "",
+  "source": "https://unsplash.com/photos/carrots-garlic-onions-and-herb-spicing-meat-on-skillet-qufi5Rm9j2U",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "chicken-veg.jpg": {
+  "recipes": [
+   "chicken_sp_broccoli"
+  ],
+  "author": "@np1991",
+  "author_url": "https://unsplash.com/@np1991",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-food-5lFfglgMaao",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "salmon.jpg": {
+  "recipes": [
+   "salmon_traybake"
+  ],
+  "author": "@_carolineattwood",
+  "author_url": "https://unsplash.com/@_carolineattwood",
+  "title": "",
+  "source": "https://unsplash.com/photos/grilled-fish-cooked-vegetables-and-fork-on-plate-bpPTlXWTOvg",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "skewers.jpg": {
+  "recipes": [
+   "satay_chicken"
+  ],
+  "author": "@zayed_ahmed_zadu",
+  "author_url": "https://unsplash.com/@zayed_ahmed_zadu",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-blue-plate-topped-with-meat-and-vegetables-2EhrT8L_IWo",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "burger.jpg": {
+  "recipes": [
+   "chicken_burgers_wedges"
+  ],
+  "author": "@diegoarenasderodrigo",
+  "author_url": "https://unsplash.com/@diegoarenasderodrigo",
+  "title": "",
+  "source": "https://unsplash.com/photos/juicy-burger-with-lettuce-tomato-and-fries-AFX6POIAG-w",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "peppers.jpg": {
+  "recipes": [
+   "beef_stuffed_peppers"
+  ],
+  "author": "@diegoarenasderodrigo",
+  "author_url": "https://unsplash.com/@diegoarenasderodrigo",
+  "title": "",
+  "source": "https://unsplash.com/photos/baked-apples-stuffed-with-filling-on-a-plate-o_rg4bVXnIk",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pie.jpg": {
+  "recipes": [
+   "sweet_potato_shepherds_pie"
+  ],
+  "author": "@atikahakhtar",
+  "author_url": "https://unsplash.com/@atikahakhtar",
+  "title": "",
+  "source": "https://unsplash.com/photos/brown-soup-in-red-ceramic-bowl-TTHXisQG1UA",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pitta.jpg": {
+  "recipes": [
+   "chicken_pitta_pockets"
+  ],
+  "author": "@myerslk88",
+  "author_url": "https://unsplash.com/@myerslk88",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-food-t97ZUtiJ6hc",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pitta-2.jpg": {
+  "recipes": [
+   "turkey_burger_pitta",
+   "cheesy_bean_pitta",
+   "snack_egg_pitta"
+  ],
+  "author": "@angelopantazis",
+  "author_url": "https://unsplash.com/@angelopantazis",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-close-up-of-a-sandwich-on-a-plate-TiTp2KE9Bfw",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "toastie.jpg": {
+  "recipes": [
+   "tuna_melt"
+  ],
+  "author": "@nate_dumlao",
+  "author_url": "https://unsplash.com/@nate_dumlao",
+  "title": "",
+  "source": "https://unsplash.com/photos/person-holding-brown-and-white-bread-_wA_5FSU4NQ",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "shakshuka.jpg": {
+  "recipes": [
+   "spicy_eggs_tomatoes"
+  ],
+  "author": "@bigwigphotography",
+  "author_url": "https://unsplash.com/@bigwigphotography",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-pan-filled-with-food-on-top-of-a-wooden-table-Uv0l0WKBBQI",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "omelette.jpg": {
+  "recipes": [
+   "mushroom_cheese_omelette"
+  ],
+  "author": "@haleytruong",
+  "author_url": "https://unsplash.com/@haleytruong",
+  "title": "",
+  "source": "https://unsplash.com/photos/black-frying-pan-on-stove-d1Z-4emDsAQ",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "eggbake.jpg": {
+  "recipes": [
+   "egg_veg_muffins"
+  ],
+  "author": "@eaterscollective",
+  "author_url": "https://unsplash.com/@eaterscollective",
+  "title": "",
+  "source": "https://unsplash.com/photos/omelette-on-black-plate-6rtm6a_aVyE",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "hash.jpg": {
+  "recipes": [
+   "beef_sweet_potato",
+   "egg_potato_hash"
+  ],
+  "author": "@meganmarkham",
+  "author_url": "https://unsplash.com/@meganmarkham",
+  "title": "",
+  "source": "https://unsplash.com/photos/black-round-plate-with-cooked-food-hzxxLzqaEjU",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "yoghurt-1.jpg": {
+  "recipes": [
+   "skyr_bowl"
+  ],
+  "author": "@itsmaemedia",
+  "author_url": "https://unsplash.com/@itsmaemedia",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-bowl-of-cereal-with-blueberries-and-granola-z71M3cfW40c",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "yoghurt-2.jpg": {
+  "recipes": [
+   "snack_skyr_pot",
+   "snack_protein_yogurt"
+  ],
+  "author": "@lisa_weinstein",
+  "author_url": "https://unsplash.com/@lisa_weinstein",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-bowl-of-cereal-with-milk-and-berries-Xw_oQ3pVBP0",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "yoghurt-pb.jpg": {
+  "recipes": [
+   "pb_banana_skyr",
+   "skyr_pb_bowl",
+   "snack_skyr_pb"
+  ],
+  "author": "@esraafsar",
+  "author_url": "https://unsplash.com/@esraafsar",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-healthy-smoothie-bowl-with-fruit-and-granola-fMc7IIC70ig",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "pancakes.jpg": {
+  "recipes": [
+   "protein_pancakes",
+   "banana_egg_pancakes"
+  ],
+  "author": "@calumlewis",
+  "author_url": "https://unsplash.com/@calumlewis",
+  "title": "",
+  "source": "https://unsplash.com/photos/blue-and-white-ceramic-plate-with-pancakes-8Nc_oQsc2qQ",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "porridge.jpg": {
+  "recipes": [
+   "protein_porridge"
+  ],
+  "author": "@wilcrza",
+  "author_url": "https://unsplash.com/@wilcrza",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-food-VeRTm8WMTNM",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "oats.jpg": {
+  "recipes": [
+   "apple_crumble_overnight_oats"
+  ],
+  "author": "@williamwallace",
+  "author_url": "https://unsplash.com/@williamwallace",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-healthy-fruit-and-granola-bowl-with-sliced-bananas-F-wdTiqETDs",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "toast-pb.jpg": {
+  "recipes": [
+   "snack_pb_toast"
+  ],
+  "author": "@gladysaguayoa",
+  "author_url": "https://unsplash.com/@gladysaguayoa",
+  "title": "",
+  "source": "https://unsplash.com/photos/cooked-sandwich-jTWG3u7MExc",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "bar.jpg": {
+  "recipes": [
+   "snack_protein_bar"
+  ],
+  "author": "@sofizz",
+  "author_url": "https://unsplash.com/@sofizz",
+  "title": "",
+  "source": "https://unsplash.com/photos/biscuits-with-chocolate-chips-and-nuts-on-a-plate-DOgKwhAKVxs",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "boiled-eggs.jpg": {
+  "recipes": [
+   "snack_boiled_eggs"
+  ],
+  "author": "@forgohill",
+  "author_url": "https://unsplash.com/@forgohill",
+  "title": "",
+  "source": "https://unsplash.com/photos/hard-boiled-eggs-are-sitting-on-a-tray-3VwmIANzmNQ",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "shake.jpg": {
+  "recipes": [
+   "snack_shake",
+   "snack_rtd_shake"
+  ],
+  "author": "@louishansel",
+  "author_url": "https://unsplash.com/@louishansel",
+  "title": "",
+  "source": "https://unsplash.com/photos/person-putting-sliced-banana-fruit-on-top-of-jar-0BF_Kpcmyig",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "hummus.jpg": {
+  "recipes": [
+   "snack_hummus_carrots"
+  ],
+  "author": "@cowiijay",
+  "author_url": "https://unsplash.com/@cowiijay",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-pan-of-food-ArGWd4sK6RM",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "nuts.jpg": {
+  "recipes": [
+   "snack_nuts"
+  ],
+  "author": "@metinozer",
+  "author_url": "https://unsplash.com/@metinozer",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-white-bowl-filled-with-nuts-on-top-of-a-table-emgaZL0cGqw",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "banana.jpg": {
+  "recipes": [
+   "snack_banana_pb",
+   "pb_banana_toast"
+  ],
+  "author": "@drunkenchimp",
+  "author_url": "https://unsplash.com/@drunkenchimp",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-piece-of-bread-with-bananas-and-nuts-on-it-iFa7eAcmfs8",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "cottage.jpg": {
+  "recipes": [
+   "snack_cottage_cucumber"
+  ],
+  "author": "@gennady107",
+  "author_url": "https://unsplash.com/@gennady107",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-cup-of-coffee-and-a-bowl-of-cottage-cheese-KmUj3vChQQc",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "cottage-toast.jpg": {
+  "recipes": [
+   "cottage_tomato_toast"
+  ],
+  "author": "@rafaelmaggion",
+  "author_url": "https://unsplash.com/@rafaelmaggion",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-blue-plate-topped-with-a-piece-of-bread-covered-in-cheese-and-veggies-IQfKlQIbcxw",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "jerky.jpg": {
+  "recipes": [
+   "snack_beef_jerky"
+  ],
+  "author": "@alexbayev",
+  "author_url": "https://unsplash.com/@alexbayev",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-wood-cutting-board-with-brown-objects-on-it-nlBelQEqwZQ",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
+ },
+ "apple.jpg": {
+  "recipes": [
+   "snack_babybel_apple"
+  ],
+  "author": "@miguelheezg",
+  "author_url": "https://unsplash.com/@miguelheezg",
+  "title": "",
+  "source": "https://unsplash.com/photos/a-plate-of-cheese-crackers-and-fruit-on-a-table-1yuNunHHV-A",
+  "licence": "Unsplash Licence",
+  "licence_url": "https://unsplash.com/license",
+  "changes": "Resized to 640px wide."
  }
 }

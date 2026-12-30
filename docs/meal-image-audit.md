@@ -1,3 +1,5 @@
+> **History, not in use.** On 29 December 2026 Cameron chose to keep the live app's own photos. What is shown now: `app/tests/live-photos.json`.
+
 # Meal photo audit, 28 November 2026
 
 Cameron noticed meal photos that did not show the meal (for example "Beef and sweet potato" showing only sweet potato fries, and

@@ -1,143 +1,89 @@
 # Meal photo credits
 
-Generated from `credits.json` (the source of truth: photographer, source page, licence, what each photo shows, when it was checked).
-The app shows the same credits on `app/credits.html`. Audit and rules: `docs/meal-image-audit.md`.
+Every photo in this folder is from Unsplash under the Unsplash Licence (free for commercial use, no attribution required). Credit is kept here as good practice. Downloaded 26 to 27 Nov 2026, resized to 640px wide. They show a similar dish, not FU£L's exact recipe; `photo` in app/data/recipes.json says which recipe uses which file.
 
-Rules for adding a photo: it must show that exact dish (protein, carb and format); free licences that allow commercial use and
-changes only (Unsplash Licence, CC0, public domain, CC BY, CC BY-SA; never NC or ND, never images from recipe sites or search
-results); no visible brands or faces; one photo per meal, never shared. Use `tools/meal-images/`, then run the tests.
+Rules for adding more: Unsplash or Pexels free-licence photos only (never Unsplash+, never images taken from recipe sites or search results); no visible brands or faces; dark or neutral backgrounds; add a row here.
 
-| File | Meal | Photographer | Licence | Source |
-|---|---|---|---|---|
-| apple-crumble-overnight-oats.jpg | Apple crumble overnight oats | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/apple-crumble-overnight-oats.jpg |
-| avocado-and-egg-on-toast.jpg | Avocado and egg on toast | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/avocado-and-egg-on-toast.jpg |
-| babybel-and-an-apple.jpg | Babybel and an apple | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/babybel-and-an-apple.jpg |
-| bacon_chicken_ranch_pasta.jpg | Creamy bacon chicken ranch pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/bacon_chicken_ranch_pasta.jpg |
-| banana-egg-pancakes.jpg | Banana egg pancakes | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/banana-egg-pancakes.jpg |
-| banana-with-peanut-butter.jpg | Banana with peanut butter | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/banana-with-peanut-butter.jpg |
-| bang-bang-crispy-rice-chicken-salad.jpg | Bang bang crispy rice chicken salad | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/bang-bang-crispy-rice-chicken-salad.jpg |
-| bbq-bacon-chicken-wraps.jpg | BBQ bacon chicken wraps | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/bbq-bacon-chicken-wraps.jpg |
-| beef-and-bean-burritos.jpg | Beef & bean burritos | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-bean-burritos.jpg |
-| beef-and-broccoli-rice-bowls.jpg | Beef and broccoli rice bowls | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-broccoli-rice-bowls.jpg |
-| beef-and-egg-chipotle-bowls-mince-or-steak.jpg | Beef & egg chipotle bowls (mince or steak) | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-egg-chipotle-bowls-mince-or-steak.jpg |
-| beef-and-rice-stuffed-peppers.jpg | Beef and rice stuffed peppers | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-rice-stuffed-peppers.jpg |
-| beef-and-sweet-potato-hash.jpg | Beef and sweet potato hash | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-sweet-potato-hash.jpg |
-| beef-and-sweet-potato-shepherds-pie.jpg | Beef and sweet potato shepherd's pie | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-and-sweet-potato-shepherds-pie.jpg |
-| beef-chilli-enchiladas.jpg | Beef chilli enchiladas | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-chilli-enchiladas.jpg |
-| beef-egg-and-chilli-mayo-rice-bowl.jpg | Beef, egg & chilli mayo rice bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-egg-and-chilli-mayo-rice-bowl.jpg |
-| beef-jerky.jpg | Beef jerky | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/beef-jerky.jpg |
-| biryani.jpg | One-dish oven chicken biryani | @potofgold07 | Unsplash Licence | https://unsplash.com/photos/white-ceramic-bowl-with-green-leaf-2hpTXgfy6pg |
-| black-bean-and-cheese-burritos.jpg | Black bean and cheese burritos | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/black-bean-and-cheese-burritos.jpg |
-| boiled-eggs.jpg | Two boiled eggs | @forgohill | Unsplash Licence | https://unsplash.com/photos/hard-boiled-eggs-are-sitting-on-a-tray-3VwmIANzmNQ |
-| bolognese.jpg | Bolognese and penne | Yortw | CC BY 2.0 | https://www.flickr.com/photos/52293377@N03/5374978924 |
-| breakfast-burrito.jpg | Breakfast burrito | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/breakfast-burrito.jpg |
-| buffalo-chicken-pasta.jpg | Buffalo chicken pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/buffalo-chicken-pasta.jpg |
-| carrot-and-red-lentil-soup-with-pitta.jpg | Carrot and red lentil soup with pitta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/carrot-and-red-lentil-soup-with-pitta.jpg |
-| cheese-and-cucumber-wrap-roll.jpg | Cheese and cucumber wrap roll | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cheese-and-cucumber-wrap-roll.jpg |
-| cheesy-bean-pitta-melts.jpg | Cheesy bean pitta melts | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cheesy-bean-pitta-melts.jpg |
-| chicken-and-black-bean-rice-bowl.jpg | Chicken and black bean rice bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-black-bean-rice-bowl.jpg |
-| chicken-and-broccoli-pasta-bake.jpg | Chicken and broccoli pasta bake | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-broccoli-pasta-bake.jpg |
-| chicken-and-chickpea-curry.jpg | Chicken and chickpea curry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-chickpea-curry.jpg |
-| chicken-and-red-lentil-curry.jpg | Chicken & red lentil curry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-red-lentil-curry.jpg |
-| chicken-and-sweetcorn-soup.jpg | Chicken and sweetcorn soup | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-sweetcorn-soup.jpg |
-| chicken-and-veg-noodle-stir-fry.jpg | Chicken and veg noodle stir-fry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-and-veg-noodle-stir-fry.jpg |
-| chicken-burgers-with-sweet-potato-wedges.jpg | Chicken burgers with sweet potato wedges | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-burgers-with-sweet-potato-wedges.jpg |
-| chicken-burrito-bowl.jpg | Chicken burrito bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-burrito-bowl.jpg |
-| chicken-carrot-and-pea-soup.jpg | Chicken, carrot and pea soup | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-carrot-and-pea-soup.jpg |
-| chicken-fried-rice.jpg | Chicken fried rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-fried-rice.jpg |
-| chicken-meatballs-in-tomato-sauce-penne.jpg | Chicken meatballs in tomato sauce, penne | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-meatballs-in-tomato-sauce-penne.jpg |
-| chicken-pea-and-lemon-rice.jpg | Chicken, pea and lemon rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-pea-and-lemon-rice.jpg |
-| chicken-pesto-pasta.jpg | Chicken pesto pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-pesto-pasta.jpg |
-| chicken-pitta-pockets-with-cucumber-skyr.jpg | Chicken pitta pockets with cucumber skyr | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-pitta-pockets-with-cucumber-skyr.jpg |
-| chicken-spinach-and-tomato-pasta.jpg | Chicken, spinach and tomato pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-spinach-and-tomato-pasta.jpg |
-| chicken-sweet-potato-and-broccoli.jpg | Chicken, sweet potato and broccoli | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chicken-sweet-potato-and-broccoli.jpg |
-| chickpea-and-spinach-curry.jpg | Chickpea and spinach curry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chickpea-and-spinach-curry.jpg |
-| chilli-garlic-chicken-mince-rice.jpg | Chilli garlic chicken mince rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chilli-garlic-chicken-mince-rice.jpg |
-| chilli-topped-jacket-sweet-potato.jpg | Chilli-topped jacket sweet potato | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chilli-topped-jacket-sweet-potato.jpg |
-| chilli.jpg | Chilli con carne | @briewilly | Unsplash Licence | https://unsplash.com/photos/chili-bowl-with-cheese-and-cream-HNVi6m5KCr8 |
-| chipotle-chicken-and-egg-smash.jpg | Chipotle chicken & egg smash | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/chipotle-chicken-and-egg-smash.jpg |
-| coconut-chicken-noodle-soup.jpg | Coconut chicken noodle soup | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/coconut-chicken-noodle-soup.jpg |
-| cottage-cheese-and-cucumber.jpg | Cottage cheese and cucumber | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cottage-cheese-and-cucumber.jpg |
-| cottage-cheese-and-tomato-toast.jpg | Cottage cheese and tomato toast | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cottage-cheese-and-tomato-toast.jpg |
-| cottage-cheese-protein-pancakes.jpg | Cottage cheese protein pancakes | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/cottage-cheese-protein-pancakes.jpg |
-| creamy-chicken-and-egg-smash.jpg | Creamy chicken & egg smash | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-chicken-and-egg-smash.jpg |
-| creamy-chicken-and-mushroom-pasta.jpg | Creamy chicken and mushroom pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-chicken-and-mushroom-pasta.jpg |
-| creamy-mushroom-and-spinach-pasta.jpg | Creamy mushroom and spinach pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-mushroom-and-spinach-pasta.jpg |
-| creamy-sun-dried-tomato-chicken-and-rice.jpg | Creamy sun-dried tomato chicken & rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/creamy-sun-dried-tomato-chicken-and-rice.jpg |
-| crispy-chicken-and-creamy-pesto-pasta.jpg | Crispy chicken & creamy pesto pasta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/crispy-chicken-and-creamy-pesto-pasta.jpg |
-| curry.jpg | welcome screen | @brunabranco | Unsplash Licence | https://unsplash.com/photos/black-ceramic-bowl-with-soup-0wn-DdavPa4 |
-| dhal.jpg | Coconut red lentil dhal | @zayed_ahmed_zadu | Unsplash Licence | https://unsplash.com/photos/a-bowl-of-vibrant-orange-soup-garnished-with-fresh-herbs-VNYi27uNrxE |
-| egg-and-cheese-breakfast-wraps.jpg | Egg & cheese breakfast wraps | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-and-cheese-breakfast-wraps.jpg |
-| egg-and-veg-muffins.jpg | Egg and veg muffins | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-and-veg-muffins.jpg |
-| egg-curry-with-rice.jpg | Egg curry with rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-curry-with-rice.jpg |
-| egg-mayo-half-pitta.jpg | Egg mayo half pitta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/egg-mayo-half-pitta.jpg |
-| eggs-on-toast.jpg | Eggs on toast | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/eggs-on-toast.jpg |
-| eggs.jpg | welcome screen | @coffeefyworkafe | Unsplash Licence | https://unsplash.com/photos/sunny-side-up-egg-on-black-ceramic-plate-uh0zvg5VjlA |
-| fajitas.jpg | Chicken fajitas | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/fajitas.jpg |
-| friedrice-3.jpg | Egg fried rice | @herryshani | Unsplash Licence | https://unsplash.com/photos/a-bowl-of-rice-with-vegetables-MVMohJBieo4 |
-| garlic-butter-chicken-with-rice-and-broccoli.jpg | Garlic butter chicken with rice and broccoli | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/garlic-butter-chicken-with-rice-and-broccoli.jpg |
-| garlic-chilli-prawn-noodles.jpg | Garlic chilli prawn noodles | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/garlic-chilli-prawn-noodles.jpg |
-| greek-chicken-rice-bowl.jpg | Greek chicken rice bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/greek-chicken-rice-bowl.jpg |
-| green-goddess-chicken-and-potato-salad.jpg | Green goddess chicken & potato salad | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/green-goddess-chicken-and-potato-salad.jpg |
-| hash.jpg | Egg, potato and pepper hash | @meganmarkham | Unsplash Licence | https://unsplash.com/photos/black-round-plate-with-cooked-food-hzxxLzqaEjU |
-| high-protein-yogurt-pot.jpg | High-protein yogurt pot | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/high-protein-yogurt-pot.jpg |
-| honey-soy-pork-mince-rice-bowls.jpg | Honey soy pork mince rice bowls | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/honey-soy-pork-mince-rice-bowls.jpg |
-| jacket-sweet-potato-tuna-and-cheese.jpg | Jacket sweet potato, tuna and cheese | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/jacket-sweet-potato-tuna-and-cheese.jpg |
-| kbbq-garlic-chicken-bowls.jpg | KBBQ garlic chicken bowls | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/kbbq-garlic-chicken-bowls.jpg |
-| lemon-chicken-with-baby-potatoes-and-peas.jpg | Lemon chicken with baby potatoes and peas | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/lemon-chicken-with-baby-potatoes-and-peas.jpg |
-| lemon-garlic-chicken-wraps-with-cucumber-skyr.jpg | Lemon garlic chicken wraps with cucumber skyr | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/lemon-garlic-chicken-wraps-with-cucumber-skyr.jpg |
-| lentil-bolognese.jpg | Lentil bolognese | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/lentil-bolognese.jpg |
-| loaded-sweet-potato-with-cottage-cheese-and-beans.jpg | Loaded sweet potato with cottage cheese and beans | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/loaded-sweet-potato-with-cottage-cheese-and-beans.jpg |
-| mushroom-and-cheese-omelette.jpg | Mushroom and cheese omelette | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/mushroom-and-cheese-omelette.jpg |
-| nuts.jpg | Handful of mixed nuts | @metinozer | Unsplash Licence | https://unsplash.com/photos/a-white-bowl-filled-with-nuts-on-top-of-a-table-emgaZL0cGqw |
-| one-pan-soy-chicken-coconut-rice.jpg | One-pan soy chicken coconut rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/one-pan-soy-chicken-coconut-rice.jpg |
-| pb_chicken_wrap.jpg | Peanut butter chicken wrap | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/pb_chicken_wrap.jpg |
-| peanut-butter-banana-skyr-bowl.jpg | Peanut butter banana skyr bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-butter-banana-skyr-bowl.jpg |
-| peanut-butter-banana-toast.jpg | Peanut butter banana toast | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-butter-banana-toast.jpg |
-| peanut-butter-on-toast.jpg | Peanut butter on toast | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-butter-on-toast.jpg |
-| peanut-noodle-bowl-with-egg.jpg | Peanut noodle bowl with egg | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/peanut-noodle-bowl-with-egg.jpg |
-| pork-and-mushroom-ragu-with-penne.jpg | Pork and mushroom ragu with penne | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/pork-and-mushroom-ragu-with-penne.jpg |
-| pork-and-sweetcorn-fried-rice.jpg | Pork and sweetcorn fried rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/pork-and-sweetcorn-fried-rice.jpg |
-| prawn-and-egg-fried-rice.jpg | Prawn and egg fried rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/prawn-and-egg-fried-rice.jpg |
-| prawn-coconut-curry.jpg | Prawn coconut curry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/prawn-coconut-curry.jpg |
-| protein-bar-shop-bought.jpg | Protein bar (shop-bought) | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/protein-bar-shop-bought.jpg |
-| protein-porridge.jpg | Protein porridge | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/protein-porridge.jpg |
-| protein-shake.jpg | Protein shake | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/protein-shake.jpg |
-| quesadilla.jpg | Bean and cheese quesadillas | @benjaminguardia | Unsplash Licence | https://unsplash.com/photos/a-plate-topped-with-a-quesadilla-cut-in-half-_BW-YmENFcM |
-| quick-hummus-with-carrot-sticks.jpg | Quick hummus with carrot sticks | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/quick-hummus-with-carrot-sticks.jpg |
-| ready-made-protein-shake.jpg | Ready-made protein shake | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/ready-made-protein-shake.jpg |
-| red_curry.jpg | Coconut chicken red curry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/red_curry.jpg |
-| salmon-pesto-pasta-with-peas.jpg | Salmon pesto pasta with peas | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/salmon-pesto-pasta-with-peas.jpg |
-| salmon-potato-and-broccoli-traybake.jpg | Salmon, potato and broccoli traybake | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/salmon-potato-and-broccoli-traybake.jpg |
-| sambal-satay-chicken-coconut-rice.jpg | Sambal satay chicken, coconut rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sambal-satay-chicken-coconut-rice.jpg |
-| sandwich.jpg | Cucumber tuna salad on toast | @myerslk88 | Unsplash Licence | https://unsplash.com/photos/a-sandwich-on-a-plate-CDAOrX5Jq9I |
-| satay-chicken-noodles.jpg | Satay chicken noodles | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/satay-chicken-noodles.jpg |
-| satay-chicken-skewers.jpg | Satay chicken skewers | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/satay-chicken-skewers.jpg |
-| shawarma-spiced-chicken-bowl.jpg | Shawarma-spiced chicken bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/shawarma-spiced-chicken-bowl.jpg |
-| skyr-pot-with-honey.jpg | Skyr pot with honey | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-pot-with-honey.jpg |
-| skyr-protein-bowl.jpg | Skyr protein bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-protein-bowl.jpg |
-| skyr-with-peanut-butter-and-honey.jpg | Skyr with peanut butter and honey | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-with-peanut-butter-and-honey.jpg |
-| skyr-with-peanut-butter.jpg | Skyr with peanut butter | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/skyr-with-peanut-butter.jpg |
-| slow_cooker_chicken_burritos.jpg | Slow cooker chicken & rice burritos | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/slow_cooker_chicken_burritos.jpg |
-| soy-garlic-honey-chicken-with-rice-and-broccoli.jpg | Soy garlic honey chicken with rice and broccoli | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/soy-garlic-honey-chicken-with-rice-and-broccoli.jpg |
-| soy-sesame-chicken-rice-box.jpg | Soy sesame chicken rice box | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/soy-sesame-chicken-rice-box.jpg |
-| spicy-cucumber-noodle-salad-with-crispy-beef.jpg | Spicy cucumber noodle salad with crispy beef | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/spicy-cucumber-noodle-salad-with-crispy-beef.jpg |
-| spicy-eggs-in-tomatoes-with-toast.jpg | Spicy eggs in tomatoes with toast | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/spicy-eggs-in-tomatoes-with-toast.jpg |
-| spicy-red-chicken-curry-with-rice.jpg | Spicy red chicken curry with rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/spicy-red-chicken-curry-with-rice.jpg |
-| sticky-honey-soy-thigh-traybake.jpg | Sticky honey soy thigh traybake | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sticky-honey-soy-thigh-traybake.jpg |
-| sweet-chilli-chicken-noodles.jpg | Sweet chilli chicken noodles | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sweet-chilli-chicken-noodles.jpg |
-| sweet-chilli-chicken-wraps.jpg | Sweet chilli chicken wraps | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sweet-chilli-chicken-wraps.jpg |
-| sweet-chilli-pork-meatballs-with-rice.jpg | Sweet chilli pork meatballs with rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/sweet-chilli-pork-meatballs-with-rice.jpg |
-| three-bean-chilli.jpg | Three-bean chilli | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/three-bean-chilli.jpg |
-| tuna_melt.jpg | Tuna melt toastie | bertwagner | CC BY 2.0 | https://www.flickr.com/photos/80658919@N00/4373726833 |
-| tuna-and-egg-rice-bowl.jpg | Tuna & egg rice bowl | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-and-egg-rice-bowl.jpg |
-| tuna-and-sweetcorn-pasta-bake.jpg | Tuna and sweetcorn pasta bake | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-and-sweetcorn-pasta-bake.jpg |
-| tuna-and-sweetcorn-pot.jpg | Tuna and sweetcorn pot | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-and-sweetcorn-pot.jpg |
-| tuna-chickpea-and-tomato-salad-with-pitta.jpg | Tuna, chickpea and tomato salad with pitta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-chickpea-and-tomato-salad-with-pitta.jpg |
-| tuna-pasta-cottage-cheese-tomato-sauce.jpg | Tuna pasta, cottage cheese tomato sauce | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-pasta-cottage-cheese-tomato-sauce.jpg |
-| tuna-pasta-salad.jpg | Tuna pasta salad | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/tuna-pasta-salad.jpg |
-| turkey-and-veg-rice-stir-fry.jpg | Turkey and veg rice stir-fry | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-and-veg-rice-stir-fry.jpg |
-| turkey-burgers-in-pitta.jpg | Turkey burgers in pitta | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-burgers-in-pitta.jpg |
-| turkey-chilli-with-black-beans.jpg | Turkey chilli with black beans | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-chilli-with-black-beans.jpg |
-| turkey-keema-with-peas-and-rice.jpg | Turkey keema with peas and rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/turkey-keema-with-peas-and-rice.jpg |
-| yogurt-tikka-chicken-with-rice.jpg | Yogurt tikka chicken with rice | Fuel (AI-generated for Fuel, 28 Nov 2026) | CC0 | https://github.com/thefuelapp/thefuelapp.github.io/blob/main/app/img/meals/yogurt-tikka-chicken-with-rice.jpg |
+| File | Photographer | Unsplash page |
+|---|---|---|
+| chilli.jpg | @briewilly | https://unsplash.com/photos/chili-bowl-with-cheese-and-cream-HNVi6m5KCr8 |
+| bolognese.jpg | @emanuelekstrom | https://unsplash.com/photos/pasta-dish-on-white-ceramic-bowl-KJOUnsGXq58 |
+| fajitas.jpg | @ahmdrzarzai | https://unsplash.com/photos/a-pan-filled-with-chicken-and-vegetables-on-a-cutting-board-EdJA7qaLUIU |
+| burrito.jpg | @snappr | https://unsplash.com/photos/a-burrito-cut-in-half-on-a-plate-3b4X4tqij1A |
+| tuna-pasta.jpg | @moein_nrm | https://unsplash.com/photos/brown-ceramic-bowl-on-brown-wooden-table-OX2C3V_boPM |
+| eggs.jpg | @coffeefyworkafe | https://unsplash.com/photos/sunny-side-up-egg-on-black-ceramic-plate-uh0zvg5VjlA |
+| curry.jpg | @brunabranco | https://unsplash.com/photos/black-ceramic-bowl-with-soup-0wn-DdavPa4 |
+| bowl.jpg | @andrew_relf | https://unsplash.com/photos/a-plate-of-food-iku1zhSNRU8 |
+| chilli-2.jpg | @arturkornakov | https://unsplash.com/photos/cooked-food-on-black-bowl-kwJhh14nUcs |
+| pasta-red.jpg | @dino_trexx | https://unsplash.com/photos/a-close-up-of-a-plate-of-food-with-pasta-iXzStLbERMk |
+| ragu.jpg | @ndg_visuals | https://unsplash.com/photos/pasta-dish-on-black-ceramic-bowl-d9jcPTRD9fo |
+| meatballs.jpg | @atinaw | https://unsplash.com/photos/a-plate-of-spaghetti-with-meatballs-and-tomatoes-gsmVrUEPH5c |
+| pasta-cream-1.jpg | @kimick | https://unsplash.com/photos/a-plate-of-pasta-971_E-LvZuc |
+| pasta-cream-2.jpg | @rabbit_in_blue | https://unsplash.com/photos/black-frying-pan-with-pasta-NRDfttoK8qw |
+| pesto.jpg | @nerfee | https://unsplash.com/photos/white-ceramic-bowl-with-green-vegetable-dish-cBrhiz8XHAs |
+| pasta-rose.jpg | @jasbir1612 | https://unsplash.com/photos/pasta-dish-on-white-ceramic-plate-2Djzc4AOqxs |
+| pasta-bake.jpg | @jonathanpielmayer | https://unsplash.com/photos/bake-mac-on-brown-ceramic-bowl-beside-fork-and-knife-RKJElwIyCQw |
+| pasta-salad.jpg | @shootdelicious | https://unsplash.com/photos/vegetable-salad-in-white-ceramic-bowl-mW0LIBBHNdE |
+| curry-2.jpg | @potofgold07 | https://unsplash.com/photos/a-pan-filled-with-meat-and-vegetables-on-top-of-a-stove-jjoyL1hk1Vo |
+| curry-3.jpg | @sheclicks | https://unsplash.com/photos/black-ceramic-bowl-with-vegetable-dish-Xnb826JWdDI |
+| tikka.jpg | @charlesdeluvio | https://unsplash.com/photos/green-vegetable-on-white-ceramic-plate-PqsImnjuElM |
+| curry-4.jpg | @steven__chan | https://unsplash.com/photos/skewed-meat-in-bowl-beside-knife-and-fork-al9eh9QkdPA |
+| dhal.jpg | @zayed_ahmed_zadu | https://unsplash.com/photos/a-bowl-of-vibrant-orange-soup-garnished-with-fresh-herbs-VNYi27uNrxE |
+| biryani.jpg | @potofgold07 | https://unsplash.com/photos/white-ceramic-bowl-with-green-leaf-2hpTXgfy6pg |
+| ricebowl-1.jpg | @zayed_ahmed_zadu | https://unsplash.com/photos/fried-rice-bowl-with-glazed-chicken-ZK8kPP8I4rY |
+| ricebowl-2.jpg | @jon__kelvin | https://unsplash.com/photos/a-delicious-meal-of-grilled-salmon-with-rice-and-vegetables-fahnPDK0GQA |
+| ricebowl-3.jpg | @_3puncte_ | https://unsplash.com/photos/delicious-stir-fried-chicken-and-vegetables-with-rice-HU64ydv7xhA |
+| ricebowl-4.jpg | @huyenbui30 | https://unsplash.com/photos/a-bowl-of-food-on-a-wooden-board-DqnkZIUL3e4 |
+| beefbowl.jpg | @kurisuchanxx | https://unsplash.com/photos/a-person-holding-a-bowl-of-food-with-chopsticks-2q_VZ3JFMdY |
+| beef-broccoli.jpg | @sheri_silver | https://unsplash.com/photos/a-bowl-of-beef-and-broccoli-with-white-rice-BA2UZ6w8JfY |
+| eggbowl.jpg | @vshnv_c | https://unsplash.com/photos/food-photography-of-sandwich-and-cooked-meat-fU5_WBTXa_Y |
+| friedrice-1.jpg | @hanxiaoyaaaaa | https://unsplash.com/photos/a-plate-of-rice-and-peas-on-a-stove-42UmsPkOETM |
+| friedrice-2.jpg | @picoftasty | https://unsplash.com/photos/fry-rice-with-prawn-dish-dTNNDTbZr8I |
+| friedrice-3.jpg | @herryshani | https://unsplash.com/photos/a-bowl-of-rice-with-vegetables-MVMohJBieo4 |
+| noodles-1.jpg | @his_and | https://unsplash.com/photos/pasta-dish-on-black-plate-pbc2wXbQYpI |
+| noodles-2.jpg | @his_and | https://unsplash.com/photos/ramen-bowl-with-egg-and-chili-RwAXb8Hv_sU |
+| soup-noodle.jpg | @diegonacho | https://unsplash.com/photos/a-bowl-of-ramen-with-chopsticks-and-a-glass-of-beer-mE6kjov4rTg |
+| soup-lentil.jpg | @jezebelrose | https://unsplash.com/photos/soup-in-white-ceramic-bowl-KGw62KtHzxA |
+| soup-2.jpg | @stevetsang | https://unsplash.com/photos/soup-in-maroon-ceramic-pot-MP_A0OK_O60 |
+| wrap-1.jpg | @philton88 | https://unsplash.com/photos/a-wooden-plate-topped-with-a-burrito-covered-in-toppings-DgrrHdcPKQ8 |
+| wrap-2.jpg | @bayuajiabiyu | https://unsplash.com/photos/a-burrito-with-meat-and-vegetables-on-a-cutting-board-_JIRNUeDGy8 |
+| quesadilla.jpg | @benjaminguardia | https://unsplash.com/photos/a-plate-topped-with-a-quesadilla-cut-in-half-_BW-YmENFcM |
+| enchiladas.jpg | @le_y0u | https://unsplash.com/photos/crispy-tacos-topped-with-diced-onions-and-cilantro-tlfjDBm-fXc |
+| salad-1.jpg | @ferhadd | https://unsplash.com/photos/vegetable-salad-on-white-ceramic-bowl-LJ49dflDcH8 |
+| salad-2.jpg | @victoriakosmo | https://unsplash.com/photos/bowl-of-vegetable-salad-4acsnIWXm3k |
+| sandwich.jpg | @myerslk88 | https://unsplash.com/photos/a-sandwich-on-a-plate-CDAOrX5Jq9I |
+| eggsalad.jpg | @visualsbyroyalz | https://unsplash.com/photos/breakfast-bowl-with-eggs-avocado-potatoes-and-tomatoes-OuPWHKkN2aU |
+| jacket.jpg | @lazizli | https://unsplash.com/photos/a-couple-of-plates-of-food-on-a-table-kEH-EJNxlOc |
+| traybake.jpg | @mealpro | https://unsplash.com/photos/a-close-up-of-a-plate-of-food-with-broccoli-MJaF6pVNEfk |
+| chicken-broccoli.jpg | @mealpro | https://unsplash.com/photos/a-close-up-of-a-plate-of-food-with-broccoli-KqxOGBFtPOo |
+| traybake-2.jpg | @jamesrkern | https://unsplash.com/photos/carrots-garlic-onions-and-herb-spicing-meat-on-skillet-qufi5Rm9j2U |
+| chicken-veg.jpg | @np1991 | https://unsplash.com/photos/a-plate-of-food-5lFfglgMaao |
+| salmon.jpg | @_carolineattwood | https://unsplash.com/photos/grilled-fish-cooked-vegetables-and-fork-on-plate-bpPTlXWTOvg |
+| skewers.jpg | @zayed_ahmed_zadu | https://unsplash.com/photos/a-blue-plate-topped-with-meat-and-vegetables-2EhrT8L_IWo |
+| burger.jpg | @diegoarenasderodrigo | https://unsplash.com/photos/juicy-burger-with-lettuce-tomato-and-fries-AFX6POIAG-w |
+| peppers.jpg | @diegoarenasderodrigo | https://unsplash.com/photos/baked-apples-stuffed-with-filling-on-a-plate-o_rg4bVXnIk |
+| pie.jpg | @atikahakhtar | https://unsplash.com/photos/brown-soup-in-red-ceramic-bowl-TTHXisQG1UA |
+| pitta.jpg | @myerslk88 | https://unsplash.com/photos/a-plate-of-food-t97ZUtiJ6hc |
+| pitta-2.jpg | @angelopantazis | https://unsplash.com/photos/a-close-up-of-a-sandwich-on-a-plate-TiTp2KE9Bfw |
+| toastie.jpg | @nate_dumlao | https://unsplash.com/photos/person-holding-brown-and-white-bread-_wA_5FSU4NQ |
+| shakshuka.jpg | @bigwigphotography | https://unsplash.com/photos/a-pan-filled-with-food-on-top-of-a-wooden-table-Uv0l0WKBBQI |
+| omelette.jpg | @haleytruong | https://unsplash.com/photos/black-frying-pan-on-stove-d1Z-4emDsAQ |
+| eggbake.jpg | @eaterscollective | https://unsplash.com/photos/omelette-on-black-plate-6rtm6a_aVyE |
+| hash.jpg | @meganmarkham | https://unsplash.com/photos/black-round-plate-with-cooked-food-hzxxLzqaEjU |
+| yoghurt-1.jpg | @itsmaemedia | https://unsplash.com/photos/a-bowl-of-cereal-with-blueberries-and-granola-z71M3cfW40c |
+| yoghurt-2.jpg | @lisa_weinstein | https://unsplash.com/photos/a-bowl-of-cereal-with-milk-and-berries-Xw_oQ3pVBP0 |
+| yoghurt-pb.jpg | @esraafsar | https://unsplash.com/photos/a-healthy-smoothie-bowl-with-fruit-and-granola-fMc7IIC70ig |
+| pancakes.jpg | @calumlewis | https://unsplash.com/photos/blue-and-white-ceramic-plate-with-pancakes-8Nc_oQsc2qQ |
+| porridge.jpg | @wilcrza | https://unsplash.com/photos/a-plate-of-food-VeRTm8WMTNM |
+| oats.jpg | @williamwallace | https://unsplash.com/photos/a-healthy-fruit-and-granola-bowl-with-sliced-bananas-F-wdTiqETDs |
+| toast-pb.jpg | @gladysaguayoa | https://unsplash.com/photos/cooked-sandwich-jTWG3u7MExc |
+| bar.jpg | @sofizz | https://unsplash.com/photos/biscuits-with-chocolate-chips-and-nuts-on-a-plate-DOgKwhAKVxs |
+| boiled-eggs.jpg | @forgohill | https://unsplash.com/photos/hard-boiled-eggs-are-sitting-on-a-tray-3VwmIANzmNQ |
+| shake.jpg | @louishansel | https://unsplash.com/photos/person-putting-sliced-banana-fruit-on-top-of-jar-0BF_Kpcmyig |
+| hummus.jpg | @cowiijay | https://unsplash.com/photos/a-pan-of-food-ArGWd4sK6RM |
+| nuts.jpg | @metinozer | https://unsplash.com/photos/a-white-bowl-filled-with-nuts-on-top-of-a-table-emgaZL0cGqw |
+| banana.jpg | @drunkenchimp | https://unsplash.com/photos/a-piece-of-bread-with-bananas-and-nuts-on-it-iFa7eAcmfs8 |
+| cottage.jpg | @gennady107 | https://unsplash.com/photos/a-cup-of-coffee-and-a-bowl-of-cottage-cheese-KmUj3vChQQc |
+| cottage-toast.jpg | @rafaelmaggion | https://unsplash.com/photos/a-blue-plate-topped-with-a-piece-of-bread-covered-in-cheese-and-veggies-IQfKlQIbcxw |
+| jerky.jpg | @alexbayev | https://unsplash.com/photos/a-wood-cutting-board-with-brown-objects-on-it-nlBelQEqwZQ |
+| apple.jpg | @miguelheezg | https://unsplash.com/photos/a-plate-of-cheese-crackers-and-fruit-on-a-table-1yuNunHHV-A |

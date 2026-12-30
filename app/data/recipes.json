@@ -40,7 +40,7 @@
     "breakfast"
    ],
    "core": true,
-   "photo": "eggs-on-toast"
+   "photo": "eggs"
   },
   {
    "id": "skyr_bowl",
@@ -83,7 +83,7 @@
     "breakfast"
    ],
    "core": true,
-   "photo": "skyr-protein-bowl"
+   "photo": "yoghurt-1"
   },
   {
    "id": "bang_bang_salad",
@@ -161,7 +161,7 @@
     "cold-lunch"
    ],
    "core": true,
-   "photo": "bang-bang-crispy-rice-chicken-salad"
+   "photo": "salad-2"
   },
   {
    "id": "soy_chicken_box",
@@ -226,7 +226,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "soy-sesame-chicken-rice-box"
+   "photo": "ricebowl-1"
   },
   {
    "id": "beef_noodle_salad",
@@ -294,7 +294,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "spicy-cucumber-noodle-salad-with-crispy-beef"
+   "photo": "noodles-1"
   },
   {
    "id": "tuna_pasta",
@@ -359,7 +359,7 @@
     "cold-lunch"
    ],
    "core": true,
-   "photo": "tuna-pasta-cottage-cheese-tomato-sauce"
+   "photo": "tuna-pasta"
   },
   {
    "id": "pb_chicken_wrap",
@@ -427,7 +427,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "pb_chicken_wrap"
+   "photo": "wrap-2"
   },
   {
    "id": "jacket_sp_tuna",
@@ -479,7 +479,7 @@
     "british"
    ],
    "core": true,
-   "photo": "jacket-sweet-potato-tuna-and-cheese"
+   "photo": "jacket"
   },
   {
    "id": "egg_fried_rice",
@@ -772,7 +772,7 @@
     "asian"
    ],
    "core": true,
-   "photo": "red_curry"
+   "photo": "curry"
   },
   {
    "id": "soy_honey_chicken",
@@ -835,7 +835,7 @@
     "asian"
    ],
    "core": true,
-   "photo": "soy-garlic-honey-chicken-with-rice-and-broccoli"
+   "photo": "ricebowl-3"
   },
   {
    "id": "coconut_rice_chicken",
@@ -899,7 +899,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "one-pan-soy-chicken-coconut-rice"
+   "photo": "ricebowl-4"
   },
   {
    "id": "kbbq_chicken",
@@ -972,7 +972,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "kbbq-garlic-chicken-bowls"
+   "photo": "ricebowl-2"
   },
   {
    "id": "satay_chicken",
@@ -1048,7 +1048,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "satay-chicken-skewers"
+   "photo": "skewers"
   },
   {
    "id": "buffalo_pasta",
@@ -1120,7 +1120,7 @@
     "pasta"
    ],
    "core": false,
-   "photo": "buffalo-chicken-pasta"
+   "photo": "pasta-rose"
   },
   {
    "id": "fajitas",
@@ -1243,7 +1243,7 @@
     "british"
    ],
    "core": true,
-   "photo": "chicken-sweet-potato-and-broccoli"
+   "photo": "chicken-veg"
   },
   {
    "id": "beef_sweet_potato",
@@ -1308,7 +1308,7 @@
     "british"
    ],
    "core": false,
-   "photo": "beef-and-sweet-potato-hash"
+   "photo": "hash"
   },
   {
    "id": "sambal_satay",
@@ -1397,7 +1397,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "sambal-satay-chicken-coconut-rice"
+   "photo": "ricebowl-1"
   },
   {
    "id": "green_goddess",
@@ -1466,7 +1466,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "green-goddess-chicken-and-potato-salad"
+   "photo": "salad-1"
   },
   {
    "id": "pesto_gnocchi",
@@ -1548,7 +1548,7 @@
     "italian"
    ],
    "core": false,
-   "photo": "crispy-chicken-and-creamy-pesto-pasta"
+   "photo": "pesto"
   },
   {
    "id": "beef_enchiladas",
@@ -1638,7 +1638,7 @@
     "mexican"
    ],
    "core": false,
-   "photo": "beef-chilli-enchiladas"
+   "photo": "enchiladas"
   },
   {
    "id": "chicken_curry",
@@ -1735,7 +1735,7 @@
     "curry"
    ],
    "core": true,
-   "photo": "spicy-red-chicken-curry-with-rice"
+   "photo": "curry-4"
   },
   {
    "id": "chicken_lentil_curry",
@@ -1811,7 +1811,7 @@
     "curry"
    ],
    "core": false,
-   "photo": "chicken-and-red-lentil-curry"
+   "photo": "curry-2"
   },
   {
    "id": "chicken_meatballs",
@@ -1884,7 +1884,7 @@
     "italian"
    ],
    "core": true,
-   "photo": "chicken-meatballs-in-tomato-sauce-penne"
+   "photo": "meatballs"
   },
   {
    "id": "pork_stirfry",
@@ -1959,7 +1959,7 @@
     "asian"
    ],
    "core": true,
-   "photo": "honey-soy-pork-mince-rice-bowls"
+   "photo": "beefbowl"
   },
   {
    "id": "burrito_bowl",
@@ -2057,7 +2057,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "chicken-burrito-bowl"
+   "photo": "bowl"
   },
   {
    "id": "beef_bean_burrito",
@@ -2133,7 +2133,7 @@
     "mexican"
    ],
    "core": false,
-   "photo": "beef-and-bean-burritos"
+   "photo": "burrito"
   },
   {
    "id": "tuna_egg_rice_bowl",
@@ -2195,7 +2195,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "tuna-and-egg-rice-bowl"
+   "photo": "eggbowl"
   },
   {
    "id": "tuna_melt",
@@ -2245,7 +2245,7 @@
     "british"
    ],
    "core": true,
-   "photo": "tuna_melt"
+   "photo": "toastie"
   },
   {
    "id": "lemon_chicken_wraps",
@@ -2312,7 +2312,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "lemon-garlic-chicken-wraps-with-cucumber-skyr"
+   "photo": "wrap-1"
   },
   {
    "id": "egg_cheese_wraps",
@@ -2361,7 +2361,7 @@
     "breakfast"
    ],
    "core": true,
-   "photo": "egg-and-cheese-breakfast-wraps"
+   "photo": "wrap-2"
   },
   {
    "id": "protein_pancakes",
@@ -2415,7 +2415,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "cottage-cheese-protein-pancakes"
+   "photo": "pancakes"
   },
   {
    "id": "pb_banana_skyr",
@@ -2463,7 +2463,7 @@
     "breakfast"
    ],
    "core": true,
-   "photo": "peanut-butter-banana-skyr-bowl"
+   "photo": "yoghurt-pb"
   },
   {
    "id": "snack_banana_pb",
@@ -2497,7 +2497,7 @@
     "snack"
    ],
    "core": true,
-   "photo": "banana-with-peanut-butter"
+   "photo": "banana"
   },
   {
    "id": "snack_skyr_pot",
@@ -2531,7 +2531,7 @@
     "snack"
    ],
    "core": true,
-   "photo": "skyr-pot-with-honey"
+   "photo": "yoghurt-2"
   },
   {
    "id": "snack_cottage_cucumber",
@@ -2569,7 +2569,7 @@
     "snack"
    ],
    "core": true,
-   "photo": "cottage-cheese-and-cucumber"
+   "photo": "cottage"
   },
   {
    "id": "snack_boiled_eggs",
@@ -2635,7 +2635,7 @@
     "snack"
    ],
    "core": true,
-   "photo": "peanut-butter-on-toast"
+   "photo": "toast-pb"
   },
   {
    "id": "snack_shake",
@@ -2669,7 +2669,7 @@
     "snack"
    ],
    "core": true,
-   "photo": "protein-shake"
+   "photo": "shake"
   },
   {
    "id": "snack_cheese_wrap",
@@ -2707,7 +2707,7 @@
     "snack"
    ],
    "core": false,
-   "photo": "cheese-and-cucumber-wrap-roll"
+   "photo": "wrap-2"
   },
   {
    "id": "garlic_butter_chicken_rice",
@@ -2765,7 +2765,7 @@
     "british"
    ],
    "core": false,
-   "photo": "garlic-butter-chicken-with-rice-and-broccoli"
+   "photo": "chicken-broccoli"
   },
   {
    "id": "chicken_pesto_pasta",
@@ -2828,7 +2828,7 @@
     "italian"
    ],
    "core": false,
-   "photo": "chicken-pesto-pasta"
+   "photo": "pesto"
   },
   {
    "id": "sweet_chilli_chicken_noodles",
@@ -2890,7 +2890,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "sweet-chilli-chicken-noodles"
+   "photo": "noodles-1"
   },
   {
    "id": "beef_broccoli_rice",
@@ -2952,7 +2952,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "beef-and-broccoli-rice-bowls"
+   "photo": "beef-broccoli"
   },
   {
    "id": "chicken_broccoli_bake",
@@ -3016,7 +3016,7 @@
     "italian"
    ],
    "core": false,
-   "photo": "chicken-and-broccoli-pasta-bake"
+   "photo": "pasta-bake"
   },
   {
    "id": "egg_potato_hash",
@@ -3152,7 +3152,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "spicy-eggs-in-tomatoes-with-toast"
+   "photo": "shakshuka"
   },
   {
    "id": "chicken_fried_rice",
@@ -3210,7 +3210,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "chicken-fried-rice"
+   "photo": "friedrice-1"
   },
   {
    "id": "coconut_lentil_dhal",
@@ -3345,7 +3345,7 @@
     "curry"
    ],
    "core": false,
-   "photo": "yogurt-tikka-chicken-with-rice"
+   "photo": "tikka"
   },
   {
    "id": "bean_cheese_quesadilla",
@@ -3452,7 +3452,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "protein-porridge"
+   "photo": "porridge"
   },
   {
    "id": "greek_chicken_bowl",
@@ -3515,7 +3515,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "greek-chicken-rice-bowl"
+   "photo": "ricebowl-4"
   },
   {
    "id": "sweet_chilli_pork_meatballs",
@@ -3582,7 +3582,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "sweet-chilli-pork-meatballs-with-rice"
+   "photo": "ricebowl-1"
   },
   {
    "id": "tuna_pasta_salad",
@@ -3644,7 +3644,7 @@
     "pasta"
    ],
    "core": false,
-   "photo": "tuna-pasta-salad"
+   "photo": "pasta-salad"
   },
   {
    "id": "satay_noodles",
@@ -3714,7 +3714,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "satay-chicken-noodles"
+   "photo": "noodles-2"
   },
   {
    "id": "egg_veg_muffins",
@@ -3759,7 +3759,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "egg-and-veg-muffins"
+   "photo": "eggbake"
   },
   {
    "id": "banana_egg_pancakes",
@@ -3804,7 +3804,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "banana-egg-pancakes"
+   "photo": "pancakes"
   },
   {
    "id": "breakfast_burrito",
@@ -3854,7 +3854,7 @@
     "mexican"
    ],
    "core": false,
-   "photo": "breakfast-burrito"
+   "photo": "burrito"
   },
   {
    "id": "cottage_tomato_toast",
@@ -3892,7 +3892,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "cottage-cheese-and-tomato-toast"
+   "photo": "cottage-toast"
   },
   {
    "id": "pb_banana_toast",
@@ -3930,7 +3930,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "peanut-butter-banana-toast"
+   "photo": "banana"
   },
   {
    "id": "mushroom_cheese_omelette",
@@ -3979,7 +3979,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "mushroom-and-cheese-omelette"
+   "photo": "omelette"
   },
   {
    "id": "skyr_pb_bowl",
@@ -4017,7 +4017,7 @@
     "breakfast"
    ],
    "core": false,
-   "photo": "skyr-with-peanut-butter-and-honey"
+   "photo": "yoghurt-pb"
   },
   {
    "id": "chicken_pitta_pockets",
@@ -4079,7 +4079,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "chicken-pitta-pockets-with-cucumber-skyr"
+   "photo": "pitta"
   },
   {
    "id": "chicken_sweetcorn_soup",
@@ -4137,7 +4137,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "chicken-and-sweetcorn-soup"
+   "photo": "soup-lentil"
   },
   {
    "id": "chicken_mushroom_pasta",
@@ -4201,7 +4201,7 @@
     "italian"
    ],
    "core": false,
-   "photo": "creamy-chicken-and-mushroom-pasta"
+   "photo": "pasta-cream-1"
   },
   {
    "id": "chicken_pea_rice",
@@ -4263,7 +4263,7 @@
     "british"
    ],
    "core": false,
-   "photo": "chicken-pea-and-lemon-rice"
+   "photo": "friedrice-3"
   },
   {
    "id": "chicken_chickpea_curry",
@@ -4334,7 +4334,7 @@
     "curry"
    ],
    "core": false,
-   "photo": "chicken-and-chickpea-curry"
+   "photo": "curry-3"
   },
   {
    "id": "chicken_black_bean_bowl",
@@ -4401,7 +4401,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "chicken-and-black-bean-rice-bowl"
+   "photo": "bowl"
   },
   {
    "id": "lemon_chicken_potatoes",
@@ -4456,7 +4456,7 @@
     "british"
    ],
    "core": false,
-   "photo": "lemon-chicken-with-baby-potatoes-and-peas"
+   "photo": "traybake"
   },
   {
    "id": "chicken_veg_noodles",
@@ -4526,7 +4526,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "chicken-and-veg-noodle-stir-fry"
+   "photo": "noodles-1"
   },
   {
    "id": "sticky_thigh_traybake",
@@ -4579,7 +4579,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "sticky-honey-soy-thigh-traybake"
+   "photo": "traybake-2"
   },
   {
    "id": "chicken_spinach_tomato_pasta",
@@ -4643,7 +4643,7 @@
     "italian"
    ],
    "core": false,
-   "photo": "chicken-spinach-and-tomato-pasta"
+   "photo": "pasta-red"
   },
   {
    "id": "coconut_chicken_noodle_soup",
@@ -4709,7 +4709,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "coconut-chicken-noodle-soup"
+   "photo": "soup-noodle"
   },
   {
    "id": "shawarma_chicken_bowl",
@@ -4780,7 +4780,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "shawarma-spiced-chicken-bowl"
+   "photo": "ricebowl-3"
   },
   {
    "id": "sweet_chilli_chicken_wraps",
@@ -4840,7 +4840,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "sweet-chilli-chicken-wraps"
+   "photo": "wrap-1"
   },
   {
    "id": "turkey_chilli",
@@ -4915,7 +4915,7 @@
     "mexican"
    ],
    "core": false,
-   "photo": "turkey-chilli-with-black-beans"
+   "photo": "chilli-2"
   },
   {
    "id": "turkey_burger_pitta",
@@ -4982,7 +4982,7 @@
     "british"
    ],
    "core": false,
-   "photo": "turkey-burgers-in-pitta"
+   "photo": "pitta-2"
   },
   {
    "id": "turkey_veg_rice",
@@ -5053,7 +5053,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "turkey-and-veg-rice-stir-fry"
+   "photo": "friedrice-1"
   },
   {
    "id": "beef_stuffed_peppers",
@@ -5120,7 +5120,7 @@
     "mexican"
    ],
    "core": false,
-   "photo": "beef-and-rice-stuffed-peppers"
+   "photo": "peppers"
   },
   {
    "id": "sweet_potato_shepherds_pie",
@@ -5188,7 +5188,7 @@
     "british"
    ],
    "core": false,
-   "photo": "beef-and-sweet-potato-shepherds-pie"
+   "photo": "pie"
   },
   {
    "id": "chilli_jacket_sweet_potato",
@@ -5265,7 +5265,7 @@
     "british"
    ],
    "core": false,
-   "photo": "chilli-topped-jacket-sweet-potato"
+   "photo": "jacket"
   },
   {
    "id": "pork_mushroom_ragu",
@@ -5333,7 +5333,7 @@
     "italian"
    ],
    "core": false,
-   "photo": "pork-and-mushroom-ragu-with-penne"
+   "photo": "ragu"
   },
   {
    "id": "chicken_mince_basil_rice",
@@ -5399,7 +5399,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "chilli-garlic-chicken-mince-rice"
+   "photo": "beefbowl"
   },
   {
    "id": "chicken_burgers_wedges",
@@ -5457,7 +5457,7 @@
     "british"
    ],
    "core": false,
-   "photo": "chicken-burgers-with-sweet-potato-wedges"
+   "photo": "burger"
   },
   {
    "id": "pork_sweetcorn_fried_rice",
@@ -5518,7 +5518,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "pork-and-sweetcorn-fried-rice"
+   "photo": "friedrice-1"
   },
   {
    "id": "turkey_keema",
@@ -5580,7 +5580,7 @@
     "curry"
    ],
    "core": false,
-   "photo": "turkey-keema-with-peas-and-rice"
+   "photo": "tikka"
   },
   {
    "id": "salmon_traybake",
@@ -5633,7 +5633,7 @@
     "british"
    ],
    "core": false,
-   "photo": "salmon-potato-and-broccoli-traybake"
+   "photo": "salmon"
   },
   {
    "id": "salmon_pesto_pasta",
@@ -5688,7 +5688,7 @@
     "italian"
    ],
    "core": false,
-   "photo": "salmon-pesto-pasta-with-peas"
+   "photo": "pesto"
   },
   {
    "id": "garlic_chilli_prawn_noodles",
@@ -5753,7 +5753,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "garlic-chilli-prawn-noodles"
+   "photo": "noodles-1"
   },
   {
    "id": "prawn_egg_fried_rice",
@@ -5810,7 +5810,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "prawn-and-egg-fried-rice"
+   "photo": "friedrice-2"
   },
   {
    "id": "tuna_sweetcorn_pasta_bake",
@@ -5869,7 +5869,7 @@
     "british"
    ],
    "core": false,
-   "photo": "tuna-and-sweetcorn-pasta-bake"
+   "photo": "pasta-bake"
   },
   {
    "id": "tuna_chickpea_salad",
@@ -5927,7 +5927,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "tuna-chickpea-and-tomato-salad-with-pitta"
+   "photo": "salad-1"
   },
   {
    "id": "prawn_coconut_curry",
@@ -5990,7 +5990,7 @@
     "asian"
    ],
    "core": false,
-   "photo": "prawn-coconut-curry"
+   "photo": "curry"
   },
   {
    "id": "chickpea_spinach_curry",
@@ -6057,7 +6057,7 @@
     "veggie"
    ],
    "core": false,
-   "photo": "chickpea-and-spinach-curry"
+   "photo": "curry-3"
   },
   {
    "id": "black_bean_burritos",
@@ -6125,7 +6125,7 @@
     "veggie"
    ],
    "core": false,
-   "photo": "black-bean-and-cheese-burritos"
+   "photo": "burrito"
   },
   {
    "id": "egg_curry",
@@ -6192,7 +6192,7 @@
     "veggie"
    ],
    "core": false,
-   "photo": "egg-curry-with-rice"
+   "photo": "curry-2"
   },
   {
    "id": "lentil_bolognese",
@@ -6265,7 +6265,7 @@
     "veggie"
    ],
    "core": false,
-   "photo": "lentil-bolognese"
+   "photo": "ragu"
   },
   {
    "id": "loaded_sweet_potato",
@@ -6316,7 +6316,7 @@
     "british"
    ],
    "core": false,
-   "photo": "loaded-sweet-potato-with-cottage-cheese-and-beans"
+   "photo": "jacket"
   },
   {
    "id": "cheesy_bean_pitta",
@@ -6371,7 +6371,7 @@
     "british"
    ],
    "core": false,
-   "photo": "cheesy-bean-pitta-melts"
+   "photo": "pitta-2"
   },
   {
    "id": "peanut_noodle_bowl",
@@ -6441,7 +6441,7 @@
     "cold-lunch"
    ],
    "core": false,
-   "photo": "peanut-noodle-bowl-with-egg"
+   "photo": "noodles-2"
   },
   {
    "id": "mushroom_spinach_pasta",
@@ -6500,7 +6500,7 @@
     "veggie"
    ],
    "core": false,
-   "photo": "creamy-mushroom-and-spinach-pasta"
+   "photo": "pasta-cream-2"
   },
   {
    "id": "three_bean_chilli",
@@ -6579,7 +6579,7 @@
     "veggie"
    ],
    "core": false,
-   "photo": "three-bean-chilli"
+   "photo": "chilli-2"
   },
   {
    "id": "carrot_lentil_soup",
@@ -6642,7 +6642,7 @@
     "british"
    ],
    "core": false,
-   "photo": "carrot-and-red-lentil-soup-with-pitta"
+   "photo": "soup-lentil"
   },
   {
    "id": "chicken_veg_soup",
@@ -6704,7 +6704,7 @@
     "british"
    ],
    "core": false,
-   "photo": "chicken-carrot-and-pea-soup"
+   "photo": "soup-2"
   },
   {
    "id": "snack_hummus_carrots",
@@ -6751,7 +6751,7 @@
     "veggie"
    ],
    "core": false,
-   "photo": "quick-hummus-with-carrot-sticks"
+   "photo": "hummus"
   },
   {
    "id": "snack_egg_pitta",
@@ -6789,7 +6789,7 @@
     "snack"
    ],
    "core": false,
-   "photo": "egg-mayo-half-pitta"
+   "photo": "pitta-2"
   },
   {
    "id": "snack_tuna_sweetcorn",
@@ -6827,7 +6827,7 @@
     "snack"
    ],
    "core": false,
-   "photo": "tuna-and-sweetcorn-pot"
+   "photo": "salad-2"
   },
   {
    "id": "snack_skyr_pb",
@@ -6861,7 +6861,7 @@
     "snack"
    ],
    "core": false,
-   "photo": "skyr-with-peanut-butter"
+   "photo": "yoghurt-pb"
   },
   {
    "id": "snack_avocado_egg_toast",
@@ -6905,7 +6905,7 @@
     "snack"
    ],
    "core": false,
-   "photo": "avocado-and-egg-on-toast"
+   "photo": "eggs"
   },
   {
    "id": "snack_protein_bar",
@@ -6936,7 +6936,7 @@
     "shop-bought"
    ],
    "core": true,
-   "photo": "protein-bar-shop-bought"
+   "photo": "bar"
   },
   {
    "id": "snack_protein_yogurt",
@@ -6967,7 +6967,7 @@
     "shop-bought"
    ],
    "core": true,
-   "photo": "high-protein-yogurt-pot"
+   "photo": "yoghurt-2"
   },
   {
    "id": "snack_beef_jerky",
@@ -6998,7 +6998,7 @@
     "shop-bought"
    ],
    "core": true,
-   "photo": "beef-jerky"
+   "photo": "jerky"
   },
   {
    "id": "snack_rtd_shake",
@@ -7029,7 +7029,7 @@
     "shop-bought"
    ],
    "core": true,
-   "photo": "ready-made-protein-shake"
+   "photo": "shake"
   },
   {
    "id": "snack_babybel_apple",
@@ -7064,7 +7064,7 @@
     "shop-bought"
    ],
    "core": true,
-   "photo": "babybel-and-an-apple"
+   "photo": "apple"
   },
   {
    "id": "snack_nuts",
@@ -7181,7 +7181,7 @@
     "cold-lunch"
    ],
    "core": true,
-   "photo": "chipotle-chicken-and-egg-smash"
+   "photo": "eggsalad"
   },
   {
    "id": "chicken_egg_smash",
@@ -7262,7 +7262,7 @@
     "cold-lunch"
    ],
    "core": true,
-   "photo": "creamy-chicken-and-egg-smash"
+   "photo": "eggsalad"
   },
   {
    "id": "beef_egg_rice_bowl",
@@ -7325,7 +7325,7 @@
    "notes": "From @slopbowlcentral on Instagram (\"Trying your slop\" part 5, a bowl sent in by @m1ndrevival). The video names the ingredients but no amounts and puts a bowl at 650 kcal and 70 g protein, so these amounts are set to match its protein and carbs. Freezes without the eggs and the chilli mayo: add those on the day. Ours uses 120 g of mince and 3 eggs a portion (eggs are the cheaper protein) rather than the 240 g of mince it takes to match the creator's 70 g: the app sizes every portion to your own targets anyway, and it takes about 80p off a portion.",
    "tags": [],
    "core": true,
-   "photo": "beef-egg-and-chilli-mayo-rice-bowl"
+   "photo": "beefbowl"
   },
   {
    "id": "apple_crumble_overnight_oats",
@@ -7397,7 +7397,7 @@
     "breakfast"
    ],
    "core": true,
-   "photo": "apple-crumble-overnight-oats"
+   "photo": "oats"
   },
   {
    "id": "steak_egg_yumyum_bowl",
@@ -7491,7 +7491,7 @@
     "mexican"
    ],
    "core": true,
-   "photo": "beef-and-egg-chipotle-bowls-mince-or-steak"
+   "photo": "eggbowl"
   },
   {
    "id": "slow_cooker_chicken_burritos",
@@ -7576,7 +7576,7 @@
     "mexican"
    ],
    "core": true,
-   "photo": "slow_cooker_chicken_burritos"
+   "photo": "burrito"
   },
   {
    "id": "oven_chicken_biryani",
@@ -7749,7 +7749,7 @@
    "tags": [
     "pasta"
    ],
-   "photo": "bacon_chicken_ranch_pasta"
+   "photo": "pasta-cream-2"
   },
   {
    "cold": false,
@@ -7829,7 +7829,7 @@
    "tags": [
     "italian"
    ],
-   "photo": "creamy-sun-dried-tomato-chicken-and-rice"
+   "photo": "ricebowl-3"
   },
   {
    "cold": false,
@@ -7917,7 +7917,7 @@
    ],
    "notes": "From @cookingforgains_ on Instagram: 4 lb chicken breast, a pack of beef bacon, 300 g rice, 10 low-carb wraps, a bag of fat-free cheddar, 200 g onion and a yoghurt BBQ sauce make 10 wraps (550 kcal, 63 g protein each in the original). Ours uses normal bacon rashers, normal wraps and cheddar, and white wine vinegar for the cider vinegar. The video doesn't say what the chicken is seasoned with, so ours uses the sauce's salt, pepper and paprika. A portion is one wrap.",
    "tags": [],
-   "photo": "bbq-bacon-chicken-wraps"
+   "photo": "wrap-2"
   },
   {
    "id": "cucumber_tuna_salad",

@@ -188,7 +188,7 @@ Needs: a Mac with a current Xcode (check the version Capacitor 8 asks for at cap
 git clone https://github.com/thefuelapp/thefuelapp.github.io.git && cd thefuelapp.github.io
 git checkout ios-app-store
 npm install            # Capacitor and the plugins
-npm test               # 697 tests
+npm test               # 696 tests
 npm run sync:ios       # copies app/ to ios-web/ and into the Xcode project
 npm run open:ios       # opens ios/App/App.xcodeproj in Xcode
 npm run build:sim      # or: sync and build for the iPhone 17 simulator from the command line (ad-hoc signed, so the Keychain works)

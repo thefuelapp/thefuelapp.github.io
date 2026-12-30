@@ -1,3 +1,5 @@
+> **History, not in use.** On 29 December 2026 Cameron chose to keep the live app's own photos. What is shown now: `app/tests/live-photos.json`.
+
 # Meal photo restyle (28 Nov 2026)
 
 Cameron wants every meal photo to match the clean studio look of the five studio photos swapped in on 28 Nov (red curry, fajitas,

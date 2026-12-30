@@ -331,9 +331,9 @@ function weekColours(w) { const ids = new Set(); for (const day of w.grid || [])
 // v100: a meal's colour is one of eight tones made from the look's own colours (styles.css --t0..--t7), not a rainbow.
 const toneOf = (id, map) => { const c = (map && map.get(id)) || P.mealColour(id); const i = P.MEAL_COLOURS.findIndex(([bg]) => bg === c.bg); return i < 0 ? 0 : i; };
 const mealStyle = (id, map) => { const i = toneOf(id, map); return `background:var(--t${i});color:var(--t${i}f)`; };
-// Every recipe has its own photo of that exact dish, pinned by its "photo" key (img/meals/<photo>.jpg; source and licence for each in
-// img/meals/credits.json, shown on credits.html). Since v104 (28 Nov 2026) no two dishes share a photo, and a dish with no accurate
-// photo is pinned to "placeholder" and shows a plain plate instead of a wrong picture. tests/meal-photos.test.mjs keeps it that way.
+// Every recipe shows a real photo of a similar dish, pinned by its "photo" key (img/meals/<photo>.jpg; source and licence for each in
+// img/meals/credits.json, shown on credits.html). They are exactly the ones v103 shows (Cameron, 29 Dec 2026), and some dishes share one.
+// A recipe of the person's own has none and shows a plain plate. tests/meal-photos.test.mjs keeps it that way.
 const photoOf = (r) => { const k = r && (r.photo || RAW().find((x) => x.id === r.id)?.photo); return k && k !== 'placeholder' ? `img/meals/${k}.jpg` : ''; };
 const photoImg = (r, cls = '') => { const src = photoOf(r); return src ? `<img class="mph ${cls}" src="${src}" alt="" loading="lazy" decoding="async">` : `<span class="mph none ${cls}" aria-hidden="true">${ic('plate', cls === 'thumb' ? 20 : 34)}</span>`; };
 const cellStyle = (id) => mealStyle(id);   // the old name, kept for the snack chips and anything else that still calls it
@@ -846,7 +846,7 @@ function renderMore() {
   ${gl('', gr('Recipes', `${REC().filter((r) => inLibrary(r.id)).length} in your list`, 'data-action="go-tab" data-to="recipes"', { icon: 'book' }) + gr('Pantry', 'What you have', 'data-action="go-tab" data-to="pantry"', { icon: 'tub' }) + gr('Settings', '', 'data-action="go-tab" data-to="settings"', { icon: 'cog' }))}
   ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, isLocked() ? lockMark() : 'Due', `data-action="checkin-start" data-week="${k}"${lockAttr('ahead')}`, { icon: 'check', cls: 'due', sub: LOCK.late(k) ? 'Too late for January points. It still counts for your weeks in a row.' : '' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', isLocked() ? lockMark() : done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"${lockAttr('ahead')}`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
   ${gl('About', gr('What is new', APP_VERSION, 'data-action="set-sheet" data-sheet="whatsnew"') + grLink('Help and contact', 'support.html') + (LOCK.on() ? grLink('Community guidelines', 'community-guidelines.html') : '') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
-  <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION}<br>Most meal photos are AI-made for FU£L; the rest are by the people in Photo credits.</p>`;
+  <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION}<br>Meal photos show a similar dish, by the people in Photo credits.</p>`;
 }
 
 // ----- Plan -----
@@ -2551,7 +2551,7 @@ function introStep(n) {
   const moved = n !== INTRO.step; INTRO.step = n;
   const el = document.getElementById('intro');
   const dots = n ? `<p class="istep">Step ${n} of 5${n < 5 ? ` · ${5 - n} to go` : ''}</p><div class="pline"><i style="width:${n * 20}%"></i></div>` : '';
-  const arc = ['curry', 'chilli', 'fajitas', 'buffalo-chicken-pasta', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
+  const arc = ['curry', 'chilli', 'fajitas', 'bolognese', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
   const freeDays = cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
   const goals = [['build', 'Build muscle', 'Rugby, lifting, bulking. 2g protein per kilo, calories up.'], ['lean', 'Stay lean and strong', 'Training most days, not bulking.'], ['lose', 'Lose fat, keep muscle', 'Calories down, protein high so you stay full.'], ['eatwell', 'Just eat well', 'Healthy, cheap, sorted. No targets to chase.']];
   const wt = S.settings.weight || 85; const g = INTRO.goal || 'build'; const picked = INTRO.goal; // nothing looks chosen until they choose
