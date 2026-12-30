@@ -85,7 +85,7 @@ export function sharingOn() { if (!on()) return Promise.resolve(false); asked ||
 export async function fetchPlan(id) { return id && on() ? readPlan(await rpc('get_shared_plan', { p_id: id })) : null; }
 
 // ---------- the picture, for a Story ----------
-const pic = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+const pic = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; setTimeout(() => res(null), 10000); }); // on a line that hangs the picture is made without it
 /** d: { look, title, cost, shop, meals, protein, kcal, list: [{ name, n, photo }], url, foot }. Resolves to a 1080×1920 PNG blob */
 export async function drawCard(d) {
   try { await Promise.all([document.fonts.load('800 80px Manrope'), document.fonts.load('600 40px Manrope')]); } catch {}

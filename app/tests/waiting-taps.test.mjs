@@ -42,3 +42,14 @@ test('a link code: one request for several asks, given up after 20 seconds, and 
     kept.delete('fuel:mate'); const d = mateCode(), no = assert.rejects(d); mock.timers.tick(20001); await no; asks[2].ok(says('LATE')); for (let i = 0; i < 12; i++) await Promise.resolve(); assert.equal((await mateCode()).code, 'LATE'); assert.equal(asks.length, 3);
   } finally { mock.timers.reset(); [globalThis.localStorage, globalThis.fetch] = was; }
 });
+test('"Share my week" with slow photos: it says so after a moment, one picture for two taps, and the words go when it is there', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] }); try { const { run, said } = await app({ cloud: { enabled: false }, nativeShare: async () => 'shared', track: () => {} }), slow = later(); let made = 0;
+    globalThis.File ||= class {}; run('(f) => { shareCard = f; PLANS.address = async () => ""; }')(() => { made++; return slow.p; });
+    const a = run('shareWeek()'); run('shareWeek()'); await turn(); assert.equal(made, 1); assert.deepEqual(said, []); mock.timers.tick(301); assert.deepEqual(said, ['Making your picture…']);
+    slow.ok({ blob: new Blob(['x']), url: 'u', text: 't' }); await a; assert.equal(said.at(-1), '(gone)'); run('(f) => { shareCard = f; }')(async () => null); await run('shareWeek()'); assert.equal(said.at(-1), 'Plan some meals first', 'and it can be tapped again');
+  } finally { mock.timers.reset(); }
+});
+test('a photo that never comes does not hold up the picture: ten seconds, then it is made without it', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../share-plan.js', import.meta.url), 'utf8'), made = src.match(/^const pic = .*$/m)[0]; mock.timers.enable({ apis: ['setTimeout'] });
+  try { let img; const pic = new Function('Image', `${made}\nreturn pic;`)(class { constructor() { img = this; } }); const never = pic('a.webp'); mock.timers.tick(10000); assert.equal(await never, null); const comes = pic('b.webp'); img.onload(); assert.equal(await comes, img); } finally { mock.timers.reset(); }
+});

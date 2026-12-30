@@ -19,10 +19,10 @@ test('what is asked for ahead is what app.js needs, no more and no less', () => 
 
 // ios-fit.js in a pretend page
 function open({ saved = null, search = '', hash = '', native = false, noStorage = false } = {}) {
-  const heard = {}, links = [], asked = [], cls = new Set(), waits = [], d = { classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: () => {} }, dataset: {}, style: { cssText: '' }, appendChild: () => {} };
+  const heard = {}, links = [], asked = [], cls = new Set(), waits = [], under = { style: {} }, d = { classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: () => {} }, dataset: {}, style: { cssText: '' }, appendChild: () => {} };
   const box = { navigator: {}, location: { search, hash }, localStorage: { getItem: () => { if (noStorage) throw new Error('blocked'); return saved; } }, matchMedia: () => ({ matches: false }), addEventListener: (t, f, early) => { heard[t] = { f, early }; }, setTimeout: (f, ms) => waits.push([f, ms]), fetch: (f) => { asked.push(f); return Promise.reject(new Error('no signal')); },
-    document: { documentElement: d, createElement: () => ({}), head: { appendChild: (l) => links.push(l) } }, Capacitor: native ? { isNativePlatform: () => true } : undefined };
-  box.window = box; box.top = box.self = box; vm.runInNewContext(fit, box); return { d, cls, heard, links, asked, waits, box, isNew: () => cls.has('is-new') };
+    document: { documentElement: d, querySelector: (s) => (s === '#view > div' ? under : null), createElement: () => ({}), head: { appendChild: (l) => links.push(l) } }, Capacitor: native ? { isNativePlatform: () => true } : undefined };
+  box.window = box; box.top = box.self = box; vm.runInNewContext(fit, box); return { d, under, cls, heard, links, asked, waits, box, isNew: () => cls.has('is-new') };
 }
 test('only for somebody new, and not when the address opens something else first', () => {
   for (const o of [{}, { search: '?c=TOM' }, { search: '?r=tt' }]) assert.ok(open(o).isNew(), JSON.stringify(o));
@@ -34,7 +34,7 @@ test('a tap before app.js has come is kept, says so, and goes no further; any ot
   const other = open(); assert.equal(tapOn(other, null).went, true); assert.equal(other.box.earlyTap, undefined);
 });
 test('app.js does not come: the screen goes, so the page under it can say so. At once when that is certain, else after 15 seconds', () => {
-  const a = open(); a.heard.error.f({ target: { type: 'text/css' } }); assert.ok(a.isNew()); a.heard.error.f({ target: { type: 'module' } }); assert.ok(!a.isNew()); assert.equal(tapOn(a, 'intro-start').went, true);
+  const a = open(); a.heard.error.f({ target: { type: 'text/css' } }); assert.ok(a.isNew()); a.heard.error.f({ target: { type: 'module' } }); assert.ok(!a.isNew()); assert.equal(a.under.style.visibility, 'visible', 'said now, not after 8 seconds'); assert.equal(tapOn(a, 'intro-start').went, true);
   const b = open(); assert.equal(b.waits[0][1], 15000); b.waits[0][0](); assert.ok(!b.isNew()); assert.match(page, /FU£L has not opened yet/);
 });
 const hand = (early, introOpen) => { const did = [], w = { earlyTap: early }, cls = { remove: (c) => did.push('off ' + c) }; new Function('window', 'document', 'introOpen', 'closeIntro', `${src.match(/^function takeOver\(\) \{[\s\S]*?^\}/m)[0]} takeOver();`)(w, { documentElement: { classList: cls }, querySelector: (s) => ({ click: () => did.push(s) }) }, () => introOpen, () => did.push('cleared')); return [did, w.earlyTap]; };

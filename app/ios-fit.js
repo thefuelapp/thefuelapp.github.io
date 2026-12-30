@@ -15,7 +15,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   /* styles.css is in, or this would not be running yet. So now what app.js asks for next, along with it: its other scripts, and the food and recipes (app.js file()) */
   'planner config cloud growth autoplan insights native iap memory share-plan community prices-live shop-switcher'.split(' ').forEach(function (f) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f + '.js'; document.head.appendChild(l); });
   window.early = {}; ['data/ingredients.json', 'data/recipes.json', 'data/allergens.json'].forEach(function (f) { (window.early[f] = fetch(f)).catch(function () {}); });
-  function away() { d.classList.remove('is-new'); } /* app.js is not coming: what is under it says so, with a way to try again */
+  function away() { if (!d.classList.contains('is-new')) return; d.classList.remove('is-new'); var m = document.querySelector('#view > div'); if (m) m.style.visibility = 'visible'; } /* app.js is not coming: what is under it says so now, not after its 8 seconds, with a way to try again */
   addEventListener('error', function (e) { if (e.target && e.target.type === 'module') away(); }, true); setTimeout(away, 15000);
 })();
 /* iPhone home-screen app. The status-bar style is frozen when the icon is added, so two kinds of install exist:

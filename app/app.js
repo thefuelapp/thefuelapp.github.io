@@ -1530,8 +1530,10 @@ const PLANS = planScreens({ S, W: () => W(), save, render: (o) => render(o), esc
 const LOCK = lockIn({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe: (id) => recById(id), photo: (r) => photoImg(r), numbers: weekNumbers, streak: () => streakNow().weeks, locked: isLocked, today: () => todayISO(), sheetOpen: () => !document.getElementById('sheet').hidden, goLockIn: () => { if (S.tab !== 'lockin') { S.prevTab = SUB_SCREENS.includes(S.tab) ? S.prevTab : S.tab; S.tab = 'lockin'; save(); render({ top: true }); LOCK.opened(); } }, plans: PLANS, leave: () => screenBack() });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') LOCK.back(); });
 async function shareWeek() {
-  const first = cloud.enabled && !S.mate?.code; if (first) toast('Making your link…', 45000);
-  const card = await shareCard(W(), await PLANS.address(W())); if (first) hideHint(); if (!card) { toast('Plan some meals first'); return; }
+  if (sharing) return; sharing = true; let said = cloud.enabled && !S.mate?.code; if (said) toast('Making your link…', 45000);
+  const t = said ? 0 : setTimeout(() => { said = true; toast('Making your picture…', 45000); }, 300); // mostly it is there before that
+  let card; try { card = await shareCard(W(), await PLANS.address(W())); } finally { sharing = false; clearTimeout(t); if (said) hideHint(); }
+  if (!card) { toast('Plan some meals first'); return; }
   const { blob, url, text } = card; const file = new File([blob], 'my-fuel-week.png', { type: 'image/png' });
   const ns = await nativeShare({ text, url, blob, fileName: 'my-fuel-week.png' }); if (ns) { if (ns === 'shared') track('shared'); return; }
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text, url }); track('shared'); return; } } catch (e) { if (e?.name === 'AbortError') return; }
@@ -2367,7 +2369,7 @@ async function refreshMates(force = false) {
   } catch {}
 }
 const shareBase = () => 'https://thefuelapp.github.io/';
-let linking = false, resetting = false; // on their way: a second tap does nothing
+let linking = false, resetting = false, sharing = false; // on their way: a second tap does nothing
 async function shareMates() {
   if (linking) return; const first = !S.mate?.code; linking = true; if (first) toast('Making your link…', 45000); // after that the code is on this phone
   let m;
