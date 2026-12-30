@@ -1465,11 +1465,14 @@ function renderShop() {
   <div style="margin-top:22px">${nextRow}</div>
   <details class="fold quiet"><summary><b>About these prices</b></summary><p class="small muted">Prices on this week's lists were read on: ${T.ranked.filter((b) => b.lines.length).map((b) => `${P.SHOP_NAMES[b.shop]} ${dateRange(listDates(T, b))}`).join(' · ')}.</p><p class="small muted">${esc(DATA.priceNote || '')}</p></details>`;
 }
-// A day that has gone: was the meal eaten? If not, it goes in the freezer as a tub and straight into next week's first free slot.
+const dayOf = (i) => P.DAYS[((i % 7) + 7) % 7];
+const tubNow = (w, key, d, sl) => { const v = w.grid[d][sl]; return P.uneatenTub(recById(P.isTub(v) ? P.tubRecipe(v) : v), v, d, w.cookDay, freshMap(w)[`${d}-${sl}`], P.daysBetween(key, todayISO())); };
+// A day that has gone: was the meal eaten? If not, and it is still good, it goes in the freezer as a tub and straight into next week's first free slot.
 async function pastCell(w, day, slot) {
   const cur = w.grid[day][slot]; const rid = P.isTub(cur) ? P.tubRecipe(cur) : cur; const r = rid && !P.isOut(rid) ? recById(rid) : null;
   if (!r) { toast('Nothing was planned there'); return; }
-  const v = await askChoice(`${P.DAYS[day]} ${slot}: ${r.name}`, [{ value: 'eaten', label: 'Eaten', sub: 'Leave it as it is' }, { value: 'freeze', label: "Didn't eat it — freeze it", sub: 'Goes in the freezer and into next week', ghost: true }, { value: 'skip', label: "Didn't eat it — bin the slot", sub: 'Just mark it as not eaten', ghost: true }]);
+  const t = tubNow(w, S.activeWeek, day, slot), keep = t.frozen ? { value: 'freeze', label: "Didn't eat it — still in the freezer", sub: 'Goes into next week', ghost: true } : t.freeze ? { value: 'freeze', label: "Didn't eat it — freeze it", sub: 'Goes in the freezer and into next week', ghost: true } : null;
+  const v = await askChoice(`${P.DAYS[day]} ${slot}: ${r.name}`, [{ value: 'eaten', label: 'Eaten', sub: 'Leave it as it is' }, ...(keep ? [keep] : []), { value: 'skip', label: "Didn't eat it — bin the slot", sub: t.frozen ? 'If it has been out of the freezer, bin the food too' : t.past && r.cookMinutes > 0 ? `Eat by ${dayOf(t.eatBy)}: too late to freeze, so bin the food too` : 'Just mark it as not eaten', ghost: true }]);
   if (!v || v === 'eaten') return;
   w.grid[day][slot] = 'out';
   if (v === 'freeze') {
@@ -1488,10 +1491,15 @@ let CI = null;
 function checkinWeeks() { const t = (new Date().getDay() + 6) % 7; return Object.keys(S.weeks).filter((k) => k <= S.thisMon && checkinDue({ weekKey: k, thisMon: S.thisMon, todayIdx: t, planned: Object.values(S.weeks[k].portions || {}).some((n) => n > 0), hasCheckin: !!(S.checkins || {})[k] })).sort(); }
 function checkinStart(key) {
   const w = S.weeks[key]; if (!w) { toast('Nothing to check in'); return; } if (!w.grid) relayout(w);
-  const planned = {}; w.grid.forEach((d) => { for (const sl of P.SLOTS) { const v = d[sl]; const rid = P.isRecipeCell(v) ? v : P.isTub(v) ? P.tubRecipe(v) : null; if (rid && recById(rid)) planned[rid] = (planned[rid] || 0) + 1; } });
+  const planned = {}, tubs = {}, today = P.daysBetween(key, todayISO()); // tubs: per recipe, how many were boxed for the freezer, and whether any tub is now too old to freeze
+  w.grid.forEach((d, i) => { for (const sl of P.SLOTS) { const v = d[sl]; const rid = P.isRecipeCell(v) ? v : P.isTub(v) ? P.tubRecipe(v) : null; if (!rid || !recById(rid)) continue; planned[rid] = (planned[rid] || 0) + 1;
+    const t = tubNow(w, key, i, sl), c = (tubs[rid] ||= { frozen: 0, old: false, eatBy: null }); if (t.frozen) c.frozen++; if (t.frozen ? i <= today : t.past) c.old = true; if (t.past) c.eatBy = t.eatBy; } });
   if (!Object.keys(planned).length) { toast('Nothing was planned that week'); return; }
   const c = shopTotals(w, { whole: true }).chosen; // the whole week's list: by Sunday the days still to come are nearly none
-  CI = { week: key, step: 1, planned, eaten: { ...planned }, out: 0, till: w.done?.total ?? null, listPrice: c ? c.comparable : null, shop: w.done?.shop || c?.shop || 'aldi', shopName: c ? P.SHOP_NAMES[c.shop] : '', items: c ? c.lines.length : 0, portions: 'same', weight: '', left: checkinLeft(w), kept: {} };
+  const last = S.checkins?.[key] ? { ...S.checkins[key] } : null; // done before: open with those answers, and take what they added back off before the new ones go on
+  if (last) last.tubs ||= Object.fromEntries(Object.entries(last.planned || {}).map(([rid, p]) => [rid, recById(rid)?.freezer ? Math.max(0, p - (last.eaten?.[rid] || 0)) : 0])); // saved before the tubs were kept: every uneaten portion that freezes became one
+  CI = { week: key, step: 1, planned, eaten: { ...planned }, out: 0, till: w.done?.total ?? null, listPrice: c ? c.comparable : null, shop: w.done?.shop || c?.shop || 'aldi', shopName: c ? P.SHOP_NAMES[c.shop] : '', items: c ? c.lines.length : 0, portions: 'same', weight: '', left: checkinLeft(w), kept: {}, tubs, frozen: {}, last };
+  if (last) Object.assign(CI, { eaten: Object.fromEntries(Object.entries(planned).map(([rid, p]) => [rid, Math.min(p, last.eaten?.[rid] ?? p)])), out: last.out || 0, till: last.till ?? null, shop: last.shop || CI.shop, portions: last.portions || 'same', weight: last.weight ?? '', kept: { ...S.weeks[checkinTarget()]?.rolled }, frozen: { ...last.tubs } });
   checkinStep(1);
 }
 // What the week's packs left over, for "Still have some?": the food that was bought (everything on the list if nothing was ticked), biggest first.
@@ -1510,16 +1518,25 @@ function rollLeftovers() {
     to.pantry[l.id] = l.unit === 'each' ? Math.max(1, Math.round(l.leftover * (v === 'half' ? 0.5 : 0.9))) : Math.round(l.leftover * (v === 'half' ? 0.5 : 0.9)); to.rolled[l.id] = v;
   }
 }
-function checkinMealsAfter() { const m = JSON.parse(JSON.stringify(S.meals || {})); for (const [rid, p] of Object.entries(CI.planned)) { const e = CI.eaten[rid] || 0; const x = (m[rid] ||= { eaten: 0, skipped: 0, weeks: 0 }); x.eaten += e; x.skipped += Math.max(0, p - e); x.weeks = (x.weeks || 0) + (e > 0 ? 1 : 0); } return m; }
+const lastTubs = (rid) => CI.last?.tubs?.[rid] || 0, tubsAfter = (rid) => Math.max(0, (S.tubs?.[rid] || 0) + newTubs(rid) - lastTubs(rid)); // last time's tubs may be in a week already, so only the difference goes on
+// The calorie target the portions answer starts from: what it was before last time's answer, unless it has been changed since.
+const kcalBefore = () => { const k = CI.last?.kcal; return k && S.settings.kcalTarget === k.to ? k.from : S.settings.kcalTarget; };
+const newPortions = () => CI.portions !== (CI.last?.portions || 'same');
+function checkinMealsAfter() { const m = JSON.parse(JSON.stringify(S.meals || {})); for (const [rid, p] of Object.entries(CI.last?.planned || {})) { const e = CI.last.eaten?.[rid] || 0, x = m[rid]; if (!x) continue; x.eaten = Math.max(0, x.eaten - e); x.skipped = Math.max(0, x.skipped - Math.max(0, p - e)); x.weeks = Math.max(0, (x.weeks || 0) - (e > 0 ? 1 : 0)); }
+  for (const [rid, p] of Object.entries(CI.planned)) { const e = CI.eaten[rid] || 0; const x = (m[rid] ||= { eaten: 0, skipped: 0, weeks: 0 }); x.eaten += e; x.skipped += Math.max(0, p - e); x.weeks = (x.weeks || 0) + (e > 0 ? 1 : 0); } return m; }
 function checkinTarget() { return CI.week < S.thisMon ? S.thisMon : S.nextMon; } // "next week" after last week's check-in is this week
+// How many uneaten portions of a recipe become freezer tubs. Past the eat-by day only the ones the person says never left the freezer do.
+const notEaten = (rid) => Math.max(0, CI.planned[rid] - (CI.eaten[rid] || 0));
+const stillFrozen = (rid) => Math.min(notEaten(rid), CI.tubs[rid].frozen);
+const newTubs = (rid) => (!recById(rid)?.freezer ? 0 : CI.tubs[rid].old ? Math.min(CI.frozen[rid] || 0, stillFrozen(rid)) : notEaten(rid));
 function checkinPreview() {
   const learn = learnFromMeals(checkinMealsAfter()); const out = []; const nm = (id) => shortName(recById(id)).toLowerCase();
   const kept = Object.keys(CI.planned).filter((id) => learn.liked.has(id)); if (kept.length) out.push(`Keep ${kept.map(nm).join(', ')}: eaten every time.`);
   const dropped = Object.keys(CI.planned).filter((id) => learn.dropped.has(id)); if (dropped.length) out.push(`Leave out ${dropped.map(nm).join(', ')}: skipped twice. Still in your list.`);
-  const tubs = Object.entries(CI.planned).reduce((t, [rid, p]) => t + (recById(rid)?.freezer ? Math.max(0, p - (CI.eaten[rid] || 0)) : 0), 0) + Object.values(S.tubs || {}).reduce((t, n) => t + n, 0);
+  const tubs = Object.keys(CI.planned).reduce((t, rid) => t + tubsAfter(rid) - (S.tubs?.[rid] || 0), 0) + Object.values(S.tubs || {}).reduce((t, n) => t + n, 0);
   if (tubs) out.push(`Use ${tubs} freezer tub${tubs > 1 ? 's' : ''} first, so you buy less.`);
   if (CI.out) out.push(`You ate out ${CI.out >= 3 ? '3 or more times' : CI.out === 1 ? 'once' : 'twice'}: mark a meal "out" next week and the shop drops.`);
-  if (CI.portions === 'more') out.push('Calorie target up 10%: bigger carb portions where the recipes allow, and the shop list with them.'); if (CI.portions === 'less') out.push('Calorie target down 10%: smaller carb portions.');
+  if (newPortions() && CI.portions === 'more') out.push('Calorie target up 10%: bigger carb portions where the recipes allow, and the shop list with them.'); if (newPortions() && CI.portions === 'less') out.push('Calorie target down 10%: smaller carb portions.');
   if (!out.length) out.push('Plan a fresh week to your targets and budget.');
   return out;
 }
@@ -1530,9 +1547,9 @@ function checkinStep(n) {
   if (n === 1) {
     const rows = Object.entries(CI.planned).map(([rid, p]) => { const e = CI.eaten[rid] || 0; return `<div class="line ci-row"><span class="grow"><span class="name">${esc(recById(rid)?.name || rid)}</span><span class="sub">planned ×${p}${e < p ? ` · <b class="ci-skip">${p - e} not eaten</b>` : ' · all eaten'}</span></span><span class="stepper ${e ? '' : 'zero'}"><button data-action="checkin-eaten" data-id="${rid}" data-d="-1">−</button><b>${e}</b><button data-action="checkin-eaten" data-id="${rid}" data-d="1" ${e >= p ? 'disabled' : ''}>+</button></span></div>`; }).join('');
     const uneaten = Object.entries(CI.planned).map(([rid, p]) => [rid, p - (CI.eaten[rid] || 0)]).filter(([, k]) => k > 0);
-    const freeze = uneaten.filter(([rid]) => recById(rid)?.freezer), bin = uneaten.filter(([rid]) => !recById(rid)?.freezer); const nm = (rid) => shortName(recById(rid)).toLowerCase();
-    body = `<h3>How did ${label} go?</h3><p class="small muted">Pre-filled from your week. Turn down anything you didn't eat.</p><div class="card list ci-list">${rows}</div>
-      ${uneaten.length ? `<div class="card"><span class="lbl">Not eaten</span><p class="small" style="margin:4px 0 0">${freeze.length ? `${freeze.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: into the freezer as tubs, offered first next week.` : ''}${bin.length ? ` ${bin.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: ${bin.length === 1 && bin[0][1] === 1 ? 'that one doesn\u2019t' : 'those don\u2019t'} freeze, so just a skip.` : ''}</p></div>` : ''}
+    const old = uneaten.filter(([rid]) => recById(rid)?.freezer && CI.tubs[rid].old), freeze = uneaten.filter(([rid]) => recById(rid)?.freezer && !CI.tubs[rid].old), bin = uneaten.filter(([rid]) => !recById(rid)?.freezer); const nm = (rid) => shortName(recById(rid)).toLowerCase();
+    body = `<h3>How did ${label} go?</h3><p class="small muted">${CI.last ? 'Your answers from last time. What you change replaces them.' : 'Pre-filled from your week. Turn down anything you didn\'t eat.'}</p><div class="card list ci-list">${rows}</div>
+      ${uneaten.length ? `<div class="card"><span class="lbl">Not eaten</span><p class="small" style="margin:4px 0 0">${freeze.length ? `${freeze.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: into the freezer as tubs, offered first next week.` : ''}${bin.length ? ` ${bin.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: ${bin.length === 1 && bin[0][1] === 1 ? 'that one doesn\u2019t' : 'those don\u2019t'} freeze, so just a skip.` : ''}</p>${old.map(([rid, k]) => { const by = CI.tubs[rid].eatBy, max = stillFrozen(rid); return `<div class="leftrow"><b>${k} ${esc(nm(rid))}</b><p class="small" style="margin:4px 0 0">${by == null ? 'Bin it if it has been out of the freezer.' : `Eat by ${dayOf(by)}. Too late to freeze now, so bin what was in the fridge.`}${max ? ' Any still in the freezer?' : ''}</p>${max ? `<div class="chip-row">${Array.from({ length: max + 1 }, (_, n) => `<button class="chip ${newTubs(rid) === n ? 'on' : ''}" data-action="checkin-frozen" data-id="${rid}" data-n="${n}">${n || 'None'}</button>`).join('')}</div>` : ''}</div>`; }).join('')}</div>` : ''}
       <div class="card"><span class="lbl">Ate out or got a takeaway?</span><div class="chip-row" style="margin-top:6px">${[0, 1, 2, 3].map((k) => `<button class="chip ${CI.out === k ? 'on' : ''}" data-action="checkin-out" data-n="${k}">${k === 3 ? '3+' : k === 1 ? '1 time' : k}</button>`).join('')}</div><p class="small muted" style="margin:6px 0 0">Only so next week's plan isn't bigger than you need.</p></div>
       <button class="btn block" data-action="checkin-next">Next</button><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Not now</button>`;
   } else if (n === 2) {
@@ -1566,12 +1583,12 @@ function checkinReadInputs() { const t = document.getElementById('ci-till'); if 
 function checkinFinish() {
   const key = CI.week, w = S.weeks[key], today = todayISO();
   S.meals = checkinMealsAfter(); rollLeftovers();
-  S.tubs ||= {}; for (const [rid, p] of Object.entries(CI.planned)) { const k = p - (CI.eaten[rid] || 0); if (k > 0 && recById(rid)?.freezer) S.tubs[rid] = (S.tubs[rid] || 0) + k; }
+  const tubs = {}; S.tubs ||= {}; for (const rid of Object.keys(CI.planned)) { const k = newTubs(rid); if (k) tubs[rid] = k; if (k !== lastTubs(rid)) S.tubs[rid] = tubsAfter(rid); }
   const till = CI.till != null && CI.till >= 0 ? P.round2(CI.till) : null; const total = till ?? CI.listPrice;
   S.spendLog ||= {}; if (total != null) S.spendLog[key] = { ...(S.spendLog[key] || {}), shop: CI.shop, total, weekly: till ?? (w?.done?.weekly ?? total), budget: S.settings.budget, date: S.spendLog[key]?.date || today, source: till != null ? 'till' : 'list', meals: Object.values(CI.planned).reduce((t, n) => t + n, 0) };
-  const kg = +CI.weight; if (kg >= 30 && kg <= 200) { S.weights = (S.weights || []).filter((x) => x.date !== today); S.weights.push({ date: today, kg: Math.round(kg * 10) / 10 }); S.weights.sort((a, b) => a.date.localeCompare(b.date)); S.weights = S.weights.slice(-60); }
-  if (CI.portions !== 'same') setTargets(Math.round((S.settings.kcalTarget * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget);
-  S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null };
+  const kg = +CI.weight, was = CI.last?.weight; if (kg >= 30 && kg <= 200 && kg !== was) { S.weights = (S.weights || []).filter((x) => x.date !== today && !(was && x.date === (CI.last.weighed || CI.last.at.slice(0, 10)) && x.kg === Math.round(was * 10) / 10)); S.weights.push({ date: today, kg: Math.round(kg * 10) / 10 }); S.weights.sort((a, b) => a.date.localeCompare(b.date)); S.weights = S.weights.slice(-60); }
+  let kcal = CI.last?.kcal; if (newPortions()) { const from = kcalBefore(); setTargets(CI.portions === 'same' ? from : Math.round((from * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget); kcal = { from, to: S.settings.kcalTarget }; }
+  S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null, ...(kg >= 30 ? { weighed: kg === was ? CI.last.weighed || CI.last.at.slice(0, 10) : today } : {}), tubs, ...(kcal ? { kcal } : {}) };
   { const { due, ...k } = M.streakFor(S, S.thisMon); S.streak = k; } // so the best run outlives old check-ins
   track('checkin'); save(); LOCK.checkedIn();
 }
@@ -2404,6 +2421,7 @@ function onAction(e) {
   else if (a === 'weigh-add') { askNumber('Weight today', '85.4', 'kg').then((v) => { const kg = parseFloat(String(v ?? '').replace(',', '.')); if (v === null) return; if (!(kg >= 30 && kg <= 200)) { toast('Between 30 and 200 kg'); return; } const t = todayISO(); S.weights = (S.weights || []).filter((x) => x.date !== t); S.weights.push({ date: t, kg: Math.round(kg * 10) / 10 }); S.weights.sort((x, y) => x.date.localeCompare(y.date)); S.weights = S.weights.slice(-60); save(); haptic('save'); render(); const o = M.weighInOffer(S.settings, kg, S.weightAsk); if (o) offerWeighIn(o); else toast(`${kg} kg logged`); }); }
   else if (a === 'checkin-start') { const k = el.dataset.week || checkinWeeks()[0] || S.thisMon; checkinStart(k); }
   else if (a === 'checkin-eaten' && CI) { const p = CI.planned[id] || 0; CI.eaten[id] = Math.max(0, Math.min(p, (CI.eaten[id] || 0) + +el.dataset.d)); checkinStep(1); }
+  else if (a === 'checkin-frozen' && CI) { CI.frozen[id] = +el.dataset.n; const y = document.getElementById('sheet-inner').scrollTop; checkinStep(1); document.getElementById('sheet-inner').scrollTop = y; }
   else if (a === 'checkin-out' && CI) { CI.out = +el.dataset.n; checkinStep(1); }
   else if (a === 'checkin-left' && CI) { checkinReadInputs(); CI.kept[id] = el.dataset.v; const y = document.getElementById('sheet-inner').scrollTop; checkinStep(2); document.getElementById('sheet-inner').scrollTop = y; }
   else if (a === 'checkin-shop' && CI) { checkinReadInputs(); CI.shop = el.dataset.shop; checkinStep(2); }
@@ -2584,7 +2602,8 @@ function onAction(e) {
       portionsFromGrid(); closeSheet(); refreshPlan();
     };
     const cooked = cookDate(w, S.activeWeek) <= iso(new Date()); // the batch cook for this week has been and gone
-    if (P.isOut(val) && P.isRecipeCell(cur) && recById(cur)?.cookMinutes > 0 && cooked) {
+    const spare = P.isOut(val) && P.isRecipeCell(cur) && recById(cur)?.cookMinutes > 0 && cooked ? tubNow(w, S.activeWeek, day, slot) : null;
+    if (spare && (spare.frozen || spare.freeze)) {
       closeSheet();
       ask(`Have you already cooked that ${shortName(recById(cur)).toLowerCase()}? Yes puts the spare portion in your freezer for another week.`, 'Yes, it\'s cooked').then((cooked) => { if (cooked) { S.tubs[cur] = (S.tubs[cur] || 0) + 1; w.grid[day][slot] = 'out'; delete w.fresh[key]; portionsFromGrid(); refreshPlan(); } else apply(); });
       return;
