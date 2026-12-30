@@ -16,16 +16,30 @@ let onChange = () => {};
 export function onCloudChange(fn) { onChange = fn; }
 function set(patch) { Object.assign(cloud, patch); onChange(cloud); }
 
+// A "reset my password" link signs you in, and the app then asks for the new password. cloud.recovery says where that has got to: 'opening', 'choose',
+// 'expired' (used, or too old) or 'signal' (it could not be checked; it stays in the address, so a reload tries again). Read from the address, because the
+// library clears that and says PASSWORD_RECOVERY only once, before anything here is listening.
+const ASK_KEY = 'fuel:newpass'; // who still has to choose one: the page may be closed first, and the link only works once, so the next open asks again
+const askedOf = (uid) => { try { return localStorage.getItem(ASK_KEY) === uid; } catch { return false; } };
+function askLater(uid) { try { if (uid) localStorage.setItem(ASK_KEY, uid); else localStorage.removeItem(ASK_KEY); } catch {} }
+function resetLink() { const q = new URLSearchParams((globalThis.location?.hash || '').slice(1)); return q.get('error') ? 'expired' : q.get('type') === 'recovery' ? 'opening' : ''; }
+const dropLink = () => history.replaceState(history.state, '', location.pathname + location.search);
+const unreached = (error) => /Retryable/.test(error?.name || ''); // the library's word for no signal, or a server that is down
+
 export async function initCloud() {
   if (!cloud.enabled) return;
+  const link = resetLink(); if (link === 'expired') dropLink(); if (link) set({ recovery: link });
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm');
     cloud.client = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-    const { data } = await cloud.client.auth.getSession();
+    const { error } = link === 'opening' ? await cloud.client.auth.initialize() : {}; // the library's own check of the link, already under way
+    const { data } = await cloud.client.auth.getSession(); const uid = data.session?.user?.id;
+    if (error) { if (!unreached(error)) dropLink(); cloud.recovery = unreached(error) ? 'signal' : 'expired'; }
+    else if (uid && (link === 'opening' || askedOf(uid))) { askLater(uid); set({ user: data.session.user, recovery: 'choose' }); }
     await applySession(data.session);
-    cloud.client.auth.onAuthStateChange((evt, session) => { if (evt === 'PASSWORD_RECOVERY') cloud.recovery = true; applySession(session); }); // a reset link signs you in: the app then asks for the new password
+    cloud.client.auth.onAuthStateChange((evt, session) => { if (evt === 'SIGNED_OUT') askLater(null); applySession(session); });
     set({ status: cloud.user ? 'signed-in' : 'signed-out' });
-  } catch (e) { const c = cachedPlan(); if (c) { cloud.plan = c.plan; cloud.planExpires = c.expires || null; } set({ status: 'error', error: e.message }); } // offline at start-up: a plan this phone already had still opens
+  } catch (e) { const c = cachedPlan(); if (c) { cloud.plan = c.plan; cloud.planExpires = c.expires || null; } if (link === 'opening' && !cloud.user) cloud.recovery = 'signal'; set({ status: 'error', error: e.message }); } // offline at start-up: a plan this phone already had still opens
 }
 
 async function applySession(session) {
@@ -55,9 +69,12 @@ export async function redeemCode(code) {
   await loadEntitlement(); set({ status: 'signed-in' });
   return data;
 }
+let lostPass = null; // sent, but the answer never came: if the next try is told "same password", the first one did work
 export async function updatePassword(password) {
-  const { error } = await cloud.client.auth.updateUser({ password });
-  if (error) throw error;
+  let t; const late = new Promise((r) => { t = setTimeout(() => r({ error: { name: 'AuthRetryableFetchError' } }), 20000); });
+  const { error } = await Promise.race([cloud.client.auth.updateUser({ password }), late]); clearTimeout(t);
+  if (error && !(password === lostPass && /same|different/i.test(error.message || ''))) { if (unreached(error)) lostPass = password; throw error; }
+  lostPass = null; askLater(null);
 }
 export async function signOut() { try { await cloud.client.auth.signOut(); } catch {} cachePlan(null); cloud.user = null; cloud.plan = null; cloud.planExpires = null; cloud.recovery = false; set({ status: 'signed-out' }); }
 // Deletes the account and everything saved to it on the server (supabase/hardening.sql: delete_my_account). The phone's own copy is cleared by the app.
