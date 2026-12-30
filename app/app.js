@@ -348,10 +348,17 @@ const isPast = (i) => i < todayIdx();
 function liveDays(w) { return (w.days || []).map((on, i) => on && !isPast(i)); }
 function liveGrid(w) { return (w.grid || []).map((d, i) => (isPast(i) ? { breakfast: null, lunch: null, dinner: null } : d)); }
 // Stock-ups (whey, oils, spices, rice, pasta…) last weeks: what was ticked in the Pantry or bought on the shop list carries into the next week's Pantry as "plenty".
+// Most people shop after next week has been made, so it is looked at again whenever a week is priced. to.carried is what came over: taken out next week ("Need it") it stays out, and a tick taken off this week goes from next week too.
 function carryStaples(from, to) {
-  if (!from || !to) return;
-  for (const [id, v] of Object.entries(from.pantry || {})) if (ingById(id)?.staple && to.pantry[id] === undefined) to.pantry[id] = v;
-  for (const [k, on] of Object.entries(from.ticks || {})) { const id = k.split(':')[1]; if (on && ingById(id)?.staple && to.pantry[id] === undefined) to.pantry[id] = true; }
+  if (!from || !to) return; const had = (to.carried ||= {}), now = {}; to.pantry ||= {};
+  for (const [id, v] of Object.entries(from.pantry || {})) if (ingById(id)?.staple) now[id] = v;
+  for (const [k, on] of Object.entries(from.ticks || {})) { const id = k.split(':')[1]; if (on && ingById(id)?.staple) now[id] ??= true; }
+  for (const id of Object.keys(now)) if (to.pantry[id] === undefined && had[id] === undefined) to.pantry[id] = had[id] = now[id];
+  for (const id of Object.keys(had)) if (now[id] === undefined) { if (to.pantry[id] === had[id]) delete to.pantry[id]; delete had[id]; }
+}
+function carryOn() {
+  const last = S.weeks[addDays(S.thisMon, -7)], now = S.weeks[S.thisMon], begun = !now?.carried && (Object.keys(now?.pantry || {}).length || Object.values(now?.ticks || {}).some(Boolean)); // begun = already under way when this arrived: left as it is
+  if (!begun) carryStaples(last, now); carryStaples(now, S.weeks[S.nextMon]);
 }
 function blankWeek() { return { portions: {}, grid: null, overflow: [], cookDay: 6, ticks: {}, days: [true, true, true, true, true, true, true], choices: {}, pantry: {}, fresh: {} }; }
 function setupWeeks() {
@@ -380,6 +387,7 @@ function setupWeeks() {
   // pantry used to be one global list; it now belongs to each week (a fresh week starts with nothing ticked)
   if (S.pantry) { const p = S.pantry; if (p.peppers_frozen !== undefined) { p.pepper = p.peppers_frozen; delete p.peppers_frozen; } S.weeks[thisMon].pantry = { ...(S.weeks[thisMon].pantry || {}), ...p }; delete S.pantry; }
   S.useBy ||= {}; { const cut = addDays(todayISO(), -3); for (const [id, d] of Object.entries(S.useBy)) if (!(/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= cut)) delete S.useBy[id]; } // optional use-by dates; long-gone ones tidy themselves away
+  carryOn();
   S.tubs ||= {}; S.freshDefault ||= {}; S.settings.avoid ||= []; S.settings.weight ||= 85; S.settings.goal ||= 'build'; S.settings.kcalTarget ||= P.kcalTargetFor(S.settings.weight, S.settings.goal);
   // Personal recipe library: existing users keep everything they had; new users start with the core set and add from Ideas.
   // Personal recipe library. Starts as the core set; everything else lives in "Find more meal ideas".
@@ -1067,6 +1075,7 @@ function chosenFor(w, it) {
   return v.length ? v : [it.choices[0]];
 }
 function shopNeeds(w, recipes, thigh = S.settings.preferThigh, whole = false) {
+  if (w === S.weeks[S.nextMon]) carryOn();
   const counts = weekCounts(w, { live: !whole }); // days already eaten don't need buying (whole = what the full week took, for the check-in)
   const base = resolveFor(w, thigh);
   const rawNeeds = P.aggregateNeeds(counts, recipes);
