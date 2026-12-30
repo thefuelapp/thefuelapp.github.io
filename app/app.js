@@ -2175,6 +2175,10 @@ function introStep(n) {
   }[n];
   el.innerHTML = `<div class="wrap ${n ? '' : 'welcome'}">${dots}${step}</div>`; el.hidden = false;
   const wIn = document.getElementById('intro-weight');
+  if (!n && tiered()) { // the iPhone app has a free version for good: said before the questions, in the place where the website says how long its free week is
+    el.querySelector('.wlmark').insertAdjacentHTML('afterend', '<span class="wl-badge">Free to use, no trial needed</span>');
+    el.querySelector('.wl-fine').textContent = 'Premium is optional. Five quick questions.';
+  }
   if (wIn) wIn.addEventListener('input', () => { const v = +wIn.value; const ok = v >= 30 && v <= 200; document.getElementById('iw-p').textContent = ok ? P.proteinTargetFor(v, g) + 'g' : '—'; document.getElementById('iw-f').textContent = ok ? P.kcalTargetFor(v, g).toLocaleString() : '—'; });
   el.querySelectorAll('#intro-loan-left, #intro-loan-until').forEach((inp) => inp.addEventListener('input', introLoanPreview));
   // Enter / Go on a keyboard behaves like the Next button.
