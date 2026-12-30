@@ -170,7 +170,7 @@ a { color: var(--accent); font-weight: 700; }
 
 .grid .dayx { border: 0; background: var(--panel-2); color: var(--muted); width: 22px; height: 22px; border-radius: 999px; font-size: 13px; line-height: 1; padding: 0; font-weight: 700; }
 .cell.off { background: repeating-linear-gradient(135deg, var(--panel-2) 0 6px, var(--panel) 6px 12px); border: 0; }
-.check .qty { width: 84px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 6px 7px; font-size: 15px; }
+.check .qty { width: 84px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 6px 7px; font-size: 16px; }
 
 .recipe-row.pick.full { opacity: .45; }
 .recipe-row.pick.full .tick { cursor: not-allowed; }
