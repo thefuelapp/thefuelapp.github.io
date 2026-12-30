@@ -51,3 +51,15 @@ test('the front page sends a plan link into the app, with its codes, and leaves 
   const go = (search) => { let to = ''; new Function('location', js)({ search, replace: (u) => { to = u; } }); return to; };
   assert.equal(go('?plan=abc'), '/app/?plan=abc'); assert.equal(go('?c=SAM&x=1&plan=abc&r=tt'), '/app/?plan=abc&r=tt&c=SAM'); assert.equal(go('?c=SAM'), ''); assert.equal(go(''), ''); assert.equal(go('?plan=//evil.com'), '/app/?plan=%2F%2Fevil.com');
 });
+test('the front page keeps a creator or friend code from its first moment, by the same rules as the app', async () => {
+  const js = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8').slice(0, 5000).match(/<script>(\/\* a friend.*?)<\/script>/s)?.[1]; assert.ok(js, 'the script is in the first few lines, so it runs before there is anything to tap');
+  const { captureAttribution } = await import('../growth.js'); const real = { location: globalThis.location, localStorage: globalThis.localStorage };
+  const visit = (search, kept, run) => { const box = kept ? { 'fuel:attr': JSON.stringify(kept) } : {}; run(search, { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }); const a = JSON.parse(box['fuel:attr'] || '{}'); return { src: a.src, code: a.code }; };
+  let tap; const page = (search, localStorage) => new Function('location', 'localStorage', 'document', js)({ search }, localStorage, { addEventListener: (k, f) => { tap = f; } });
+  const app = (search, localStorage) => { Object.defineProperty(globalThis, 'localStorage', { value: localStorage, configurable: true }); globalThis.location = { href: 'https://fuel.test/' + search }; captureAttribution(); };
+  try { for (const [q, kept] of [['?c=SAMFIT&r=tt'], ['?c=sam-fit!'], ['?r=TikTok%20Ad'], ['?c=%3Cb%3E'], ['?c=NEW&r=ig', { src: '', code: 'OLD', at: 'x' }], ['?x=1'], ['']]) assert.deepEqual(visit(q, kept, page), visit(q, kept, app), q); }
+  finally { for (const k in real) Object.defineProperty(globalThis, k, { value: real[k], configurable: true, writable: true }); }
+  const click = (search, href, store) => { tap = null; page(search, store || { getItem: () => null, setItem() {} }); const a = { href, getAttribute: () => a.href, closest: () => a }; tap?.({ target: a }); return a.href; };
+  assert.equal(click('?c=SAMFIT&r=tt', 'https://x/app/'), 'https://x/app/?r=tt&c=SAMFIT'); assert.equal(click('?c=SAMFIT', 'https://x/app/terms.html'), 'https://x/app/terms.html'); assert.equal(click('?c=SAMFIT', 'https://x/app/?c=SAMFIT'), 'https://x/app/?c=SAMFIT'); assert.equal(click('', 'https://x/app/'), 'https://x/app/');
+  assert.equal(click('?c=SAMFIT', 'https://x/app/', { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }), 'https://x/app/?c=SAMFIT', 'the link still carries it when the phone keeps nothing');
+});
