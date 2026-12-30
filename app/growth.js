@@ -64,11 +64,12 @@ export function track(step) {
 }
 
 // The getting started list: which half of the test this phone is in, and which steps it has done, each counted once (supabase/getting-started.sql).
+// It keeps its own note of what has gone: track() above writes back the copy it read before sending, which would wipe a step noted meanwhile.
 export function trackStart(arm, step) {
   if (!ON || optedOut()) return;
-  const key = `gs:${step}`, done = () => { try { return JSON.parse(store.get('fuel:steps') || '{}') || {}; } catch { return {}; } };
-  if (done()[key] || sending.has(key)) return; sending.add(key);
-  rpc('track_start', { p_anon: anonId(), p_arm: arm, p_step: step }).then(() => store.set('fuel:steps', JSON.stringify({ ...done(), [key]: new Date().toISOString() }))).catch(() => {}).finally(() => sending.delete(key)); // no signal, or not set up yet: tried again next time
+  const sent = () => { try { return JSON.parse(store.get('fuel:start-steps') || '{}') || {}; } catch { return {}; } };
+  if (sent()[step] || sending.has(step)) return; sending.add(step);
+  rpc('track_start', { p_anon: anonId(), p_arm: arm, p_step: step }).then(() => store.set('fuel:start-steps', JSON.stringify({ ...sent(), [step]: new Date().toISOString() }))).catch(() => {}).finally(() => sending.delete(step)); // no signal, or not set up yet: tried again next time
 }
 const sending = new Set();
 
