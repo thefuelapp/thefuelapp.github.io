@@ -8,9 +8,10 @@ import { iapWanted, iapReady, iapPrice, iapSync, iapBuy, iapRestore, codesHidden
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v103';
+const APP_VERSION = 'v104';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v104', '28 Dec 2026', 'Quicker with a lot of recipes. If you have hundreds of your own recipes or changed ones, adding and removing meals no longer makes the app stop and think. Nothing else changes.'],
   ['v103', '27 Nov 2026', 'Help and contact has its own page, under More and in Settings. Getting ready for the iPhone app: a proper share sheet, a tap you can feel, a cooking timer that still goes off when the phone is locked, and reminders to shop and cook.'],
   ['v102', '26 Nov 2026', 'A safety pass. A paid plan now opens with no signal. Forgot password lets you set a new one. Signing in as someone else on the same phone never shows or mixes the last person\'s plan, and Sign out can clear the phone. Two phones on one account pick up each other\'s changes. You can delete your account in Settings. Fields have sensible limits and the keyboard no longer covers a sheet.'],
   ['v101', '26 Nov 2026', 'Cook is rebuilt: how long is left, the next recipe as one big photo with Start cooking on it, and a page for each recipe where you tick ingredients off as you get them out. Finish a recipe and it is marked cooked. Settings now looks like your phone settings: tap a row and it opens from the bottom. Shop is tidier underneath the list. And it feels more like an app: swipe right to go back, flick a sheet down to close it, a small tap you can feel on buttons, the right keyboard for numbers and email, and tap the tab you are on to jump to the top.'],
@@ -145,7 +146,8 @@ function notePlanned() {
 
 // ING(), RAW() and REC() are asked for dozens of times per tap, so each remembers its last answer and rebuilds only when what it is made from changes.
 // The keys: the data arrays themselves (replaced on load), the custom lists (replaced or pushed to), the tweaks and the two targets. Never the week (v94).
-// Anything NEW that edits a recipe or ingredient object in place must call bustCaches().
+// The tweaks are compared as an object, not as text: writing them all out on every call was most of the wait for a tap on an account with hundreds of them (v104).
+// Anything NEW that edits a recipe, an ingredient or a tweak in place must call bustCaches().
 let ING_C = { a: null, b: null, n: -1, list: [] };
 const ING = () => { const a = DATA.ingredients, b = S.customIngredients || []; if (ING_C.a !== a || ING_C.b !== b || ING_C.n !== b.length) ING_C = { a, b, n: b.length, list: a.concat(b) }; return ING_C.list; };
 // Personal tweaks: S.tweaks[recipeId] = { drop: [ingredientId], add: [{ id, qty }] } (qty per portion). Applied to the user's copy of any recipe.
@@ -179,7 +181,7 @@ function applyTweak(r) {
   return { ...r, ingredients, method, tweaked: true, tweakedMethod: touched };
 }
 let RAW_C = { a: null, b: null, n: -1, t: '', ing: null, list: [] };
-const RAW = () => { const a = DATA.recipes, b = S.customRecipes || [], t = JSON.stringify(S.tweaks || {}), ing = ING(); if (RAW_C.a !== a || RAW_C.b !== b || RAW_C.n !== b.length || RAW_C.t !== t || RAW_C.ing !== ing) RAW_C = { a, b, n: b.length, t, ing, list: a.concat(b).map(applyTweak) }; return RAW_C.list; };
+const RAW = () => { const a = DATA.recipes, b = S.customRecipes || [], t = S.tweaks, ing = ING(); if (RAW_C.a !== a || RAW_C.b !== b || RAW_C.n !== b.length || RAW_C.t !== t || RAW_C.ing !== ing) RAW_C = { a, b, n: b.length, t, ing, list: a.concat(b).map(applyTweak) }; return RAW_C.list; };
 const RAW_ORIGINAL = (id) => DATA.recipes.concat(S.customRecipes).find((r) => r.id === id);
 let SCALED = { key: '', raw: null, list: null };
 // Forget everything worked out from recipes, ingredients, tweaks or settings. Cheap to call; the next draw rebuilds what it needs.
@@ -197,7 +199,9 @@ const REC = () => {
 // The sizes a week's meals get at a pair of targets, as one string: setTargets asks whether the portions really changed.
 function weekSizes(w, kcal, protein) { const ing = ING(), raw = rawById(); return Object.entries(w?.portions || {}).filter(([id, n]) => n > 0 && raw[id]).map(([id]) => { const f = P.sizeFor(raw[id], sizeTargets(kcal, protein), ing); return `${id}:${f.p}/${f.c}`; }).join(','); }
 const inLibrary = (id) => !S.library || S.library.includes(id);
-const ingById = (id) => ING().find((i) => i.id === id);
+// Look-ups by id. Each remembered list keeps its own map, so a rebuilt list always gets a new one. Two things with the same id: the first wins.
+const firstById = (list) => { const m = new Map(); for (const x of list) if (!m.has(x.id)) m.set(x.id, x); return m; };
+const ingById = (id) => { ING(); return (ING_C.map ||= firstById(ING_C.list)).get(id); };
 // What actually gets bought for an ingredient id: the week's fruit pick, thighs instead of breast.
 function resolveFor(w, thigh = S.settings.preferThigh) { // thigh can be passed in so a what-if price never has to flip the real setting
   return (id) => {
@@ -206,7 +210,7 @@ function resolveFor(w, thigh = S.settings.preferThigh) { // thigh can be passed 
     return id; // choice ingredients (e.g. frozen fruit) are split across the picked options in shopNeeds
   };
 }
-const recById = (id) => REC().find((r) => r.id === id);
+const recById = (id) => { REC(); return (SCALED.map ||= firstById(SCALED.list)).get(id); };
 // Ingredients the Pantry should list: everything used by the recipes in your library (after tweaks and the thigh switch),
 // the options behind any choice ingredient, plus anything already ticked or marked "use up" this week so nothing vanishes.
 // The rest of the catalogue stays as the price store for recipes added later.
