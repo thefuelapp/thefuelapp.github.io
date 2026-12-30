@@ -63,6 +63,15 @@ export function track(step) {
     .catch(() => {}); // not set up yet, or offline: tried again next time
 }
 
+// The getting started list: which half of the test this phone is in, and which steps it has done, each counted once (supabase/getting-started.sql).
+export function trackStart(arm, step) {
+  if (!ON || optedOut()) return;
+  const key = `gs:${step}`, done = () => { try { return JSON.parse(store.get('fuel:steps') || '{}') || {}; } catch { return {}; } };
+  if (done()[key] || sending.has(key)) return; sending.add(key);
+  rpc('track_start', { p_anon: anonId(), p_arm: arm, p_step: step }).then(() => store.set('fuel:steps', JSON.stringify({ ...done(), [key]: new Date().toISOString() }))).catch(() => {}).finally(() => sending.delete(key)); // no signal, or not set up yet: tried again next time
+}
+const sending = new Set();
+
 // This device's mate code: { code, secret }, made on first ask and kept on the phone.
 export async function mateCode() {
   try { const m = JSON.parse(store.get('fuel:mate') || 'null'); if (m?.code && m?.secret) return m; } catch {}

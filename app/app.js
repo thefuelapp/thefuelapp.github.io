@@ -1,15 +1,16 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
 import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, setReferral, claimMates } from './cloud.js';
-import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
+import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, trackStart, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
-import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, PRODUCTS } from './iap.js';
+import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, PRODUCTS, testBuild } from './iap.js';
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
 import * as M from './memory.js';
 import { planScreens, drawCard } from './share-plan.js';
 import { lockIn } from './community.js';
+import * as G from './getting-started.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
@@ -107,6 +108,7 @@ function cleanState(o) {
   if ('settings' in out) { const st = out.settings && typeof out.settings === 'object' && !Array.isArray(out.settings) ? { ...out.settings } : {}; delete st.__proto__; st.avoid = arr(st.avoid, 40).filter((x) => typeof x === 'string' && x.length <= 30); if ('avoidText' in st) st.avoidText = arr(st.avoidText, 40).map((x) => str(x, 40).toLowerCase()).filter(Boolean); if ('preferredShop' in st && !isShop(st.preferredShop)) delete st.preferredShop; cleanMemory(st); out.settings = { ...baseState().settings, ...st }; }
   if ('look' in out && typeof out.look !== 'string') delete out.look;
   if ('setupFirst' in out && out.setupFirst !== true) delete out.setupFirst;
+  if ('gs' in out) { const g = G.clean(out.gs); if (g) out.gs = g; else delete out.gs; }
   if ('streak' in out) { const k = out.streak || {}, n = (v) => Math.min(5000, Math.max(0, Math.floor(+v) || 0)); out.streak = { weeks: n(k.weeks), best: n(k.best), lastWeek: /^\d{4}-\d{2}-\d{2}$/.test(k.lastWeek) ? k.lastWeek : null }; }
   if ('weightAsk' in out && !(typeof out.weightAsk === 'number' && out.weightAsk >= 30 && out.weightAsk <= 200)) delete out.weightAsk;
   if ('tab' in out && !['home', 'plan', 'shop', 'cook', 'more', 'recipes', 'pantry', 'settings', 'lockin'].includes(out.tab)) out.tab = 'home';
@@ -118,7 +120,7 @@ function save() {
   S.updatedAt = new Date().toISOString();
   if (cloud.enabled && !cloud.user && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
-  pushStateSoon(syncable); notePlanned();
+  pushStateSoon(syncable); notePlanned(); noteStart();
 }
 
 // ---------- the free first week, and who can use the app ----------
@@ -183,6 +185,53 @@ function notePlanned() {
   S.stepPlanned = new Date().toISOString(); S.trial = { ...(S.trial || {}), planAt: S.stepPlanned, planWeek: key }; track('planned');
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   refreshTrialPill();
+}
+
+// ---------- the getting started list (getting-started.js), for new people, while CONFIG.FLAGS.GETTING_STARTED is not 'off' ----------
+// A test build can try it without touching config.js: localhost with ?getting_started=on (or half), or Settings → Test build only in the simulator.
+const GS_TEST = 'fuel:flag:getting-started';
+function gsMode() {
+  let test = null; try { if (testBuild()) { const q = new URLSearchParams(location.search).get('getting_started'); if (q) localStorage.setItem(GS_TEST, q); test = localStorage.getItem(GS_TEST); } } catch {}
+  return G.flagMode(CONFIG.FLAGS?.GETTING_STARTED, test);
+}
+const gsOn = () => gsMode() !== 'off' && G.running(S.gs, todayISO());
+const gsShown = () => gsOn() && S.gs.arm === 'on' && !S.gs.hidden;
+// The week the list is about: the one on screen if it has meals in it, or else the first that has.
+function gsWeek() { const has = (k) => Object.values(S.weeks[k]?.portions || {}).some((n) => n > 0); return [S.activeWeek, S.thisMon, S.nextMon].find((k) => k >= S.thisMon && has(k)) || S.activeWeek; }
+function gsCount(k) { const w = S.weeks[k], t = (new Date().getDay() + 6) % 7; return { meals: Object.values(w?.portions || {}).reduce((a, n) => a + n, 0), slots: 3 * (w?.days || []).filter((on, i) => on && !(k === S.thisMon && i < t)).length }; }
+// Called after every save, and with an event for the three things a save cannot tell by itself: 'cookday', 'tick' and 'cooked'.
+function noteStart(event = '') {
+  if (!gsOn() || !S.weeks[S.activeWeek]) return;
+  const own = Object.values(S.weeks).some((w) => w.cupChecked || Object.keys(w.pantry || {}).length);
+  const fresh = G.mark(S.gs, { today: todayISO(), ...gsCount(gsWeek()), own, event }); if (!fresh.length) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  gsSend(); gsRefresh();
+}
+// Counted once per phone, in both halves of the test, and tried again at the next open if there was no signal (growth.js).
+function gsSend() { if (gsOn()) for (const k of Object.keys(S.gs.done)) trackStart(S.gs.arm, k === 'targets' ? 'start' : k); }
+function gsFacts() {
+  const k = gsWeek(), w = S.weeks[k], { meals, slots } = gsCount(k), T = meals ? shopTotals(w) : null, c = T?.chosen, st = S.settings;
+  const had = c && S.gs.done.own ? shopTotals(w, { all: true }).byShop[c.shop] : null, off = had ? P.round2(had.comparable - c.comparable) : 0;
+  const cook = meals ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true }), REC()).list.find((x) => !(w.cooked || {})[x.recipe.id]) : null;
+  const left = c ? c.lines.filter((l) => !w.ticks[`${c.shop}:${l.id}`]) : [];
+  return { today: todayISO(), protein: st.proteinTarget, budget: st.budget, meals, slots, cost: c ? P.gbp(c.weekly) : '', shop: c ? P.SHOP_NAMES[c.shop] : 'the shop', cookDay: fmtDay(cookDate(w, k)),
+    off: off > 0.004 ? P.gbp(off) : '', left: left.length, listCost: P.gbp(P.round2(left.reduce((t, l) => t + l.cost, 0))), shopped: !!w.done, recipe: cook ? `${cook.recipe.name}, ${hm(cook.recipe.cookMinutes)}` : '' };
+}
+const gsCard = () => (gsShown() ? G.card(S.gs, gsFacts(), { esc, ic }) : '');
+const gsStrip = () => (gsShown() && ['plan', 'shop', 'cook'].includes(S.tab) ? G.strip(S.gs, gsFacts(), { esc, ic }) : '');
+// A step can be finished by something that only redraws part of a page (meals added by hand), so what is on screen is swapped in place.
+function gsRefresh() { for (const [id, html] of [['gs-strip', gsStrip], ['gs-card', gsCard]]) { const el = document.getElementById(id); if (el) el.outerHTML = html() || `<div id="${id}" hidden></div>`; } }
+// iPhones keep the app open overnight: coming back on a new day counts as coming back, and "Tomorrow" has to turn into "Today".
+let gsDrawn = '';
+function gsWake() { if (!gsOn()) return; noteStart(); gsSend(); if (gsDrawn && gsDrawn !== todayISO() && !document.activeElement?.matches('input, textarea')) render(); }
+function gsGo(step) {
+  const k = gsWeek(), w = S.weeks[k], from = S.tab; if (k !== S.activeWeek) { S.activeWeek = k; planAdd = null; }
+  const go = (tab) => { if (from === 'plan' && tab !== 'plan') firstPaywall(); if (tab !== from) pantryBase = null; S.tab = tab; save(); render({ top: true }); };
+  if (step === 'plan') { if (gsCount(k).meals) { planAdd = true; go('plan'); } else autoPlan(1); } // never plan over meals they picked themselves
+  else if (step === 'cook') { save(); if (from !== 'home') render(); cookDaySheet(w); }
+  else if (step === 'own') { priceOpen = true; go('shop'); cupOpen = true; render(); const c = document.querySelector('.cupcheck'); if (c) c.scrollIntoView({ block: 'center' }); else { S.prevTab = 'shop'; go('pantry'); } }
+  else if (w.done) { cookView = null; go('cook'); }
+  else { go('shop'); document.querySelector('.card.list.main')?.scrollIntoView({ block: 'start' }); }
 }
 
 // ING(), RAW() and REC() are asked for dozens of times per tap, so each remembers its last answer and rebuilds only when what it is made from changes.
@@ -309,13 +358,15 @@ const mealStyle = (id, map) => { const i = toneOf(id, map); return `background:v
 const photoOf = (r) => { const k = r && (r.photo || RAW().find((x) => x.id === r.id)?.photo); return k && k !== 'placeholder' ? `img/meals/${k}.jpg` : ''; };
 const photoImg = (r, cls = '') => { const src = photoOf(r); return src ? `<img class="mph ${cls}" src="${src}" alt="" loading="lazy" decoding="async">` : `<span class="mph none ${cls}" aria-hidden="true">${ic('plate', cls === 'thumb' ? 20 : 34)}</span>`; };
 const cellStyle = (id) => mealStyle(id);   // the old name, kept for the snack chips and anything else that still calls it
-const cookShort = (w) => { const c = cookDate(w, S.activeWeek); return `${DAY_FULL[new Date(c + 'T00:00:00Z').getUTCDay() === 0 ? 6 : new Date(c + 'T00:00:00Z').getUTCDay() - 1]} ${fmtDate(c)}`; };
+const fmtDay = (d) => `${DAY_FULL[(new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7]} ${fmtDate(d)}`; // "Thursday 31 Dec"
+const cookShort = (w) => fmtDay(cookDate(w, S.activeWeek));
 // The cook-day chips: Tonight / Tomorrow for this week, day names otherwise; gone days disabled (Sunday = the Sunday before the week).
 function cookDayChips(w) {
   const t = todayISO(), tm = addDays(t, 1);
   const days = [6, 0, 1, 2, 3, 4, 5].map((i) => ({ i, date: i === 6 ? addDays(S.activeWeek, -1) : addDays(S.activeWeek, i) })); // in date order: a Sunday cook is the Sunday before the week
   return `<div class="day-pick">${days.map(({ i, date }) => { const gone = date < t; const label = date === t ? 'Tonight' : date === tm ? 'Tomorrow' : P.DAYS[i]; return `<button data-action="cookday" data-day="${i}" class="${w.cookDay === i ? 'on' : ''}${gone ? ' gone' : ''}" ${gone ? 'disabled' : ''} title="${i === 6 ? 'The Sunday before the week' : ''}">${label}</button>`; }).join('')}</div>`;
 }
+function cookDaySheet(w) { openSheet(`<h3>Which day do you cook?</h3><p class="small muted" style="margin:0 0 12px">One batch cook, then it is boxed up for the week. A Sunday cook is the Sunday before the week.</p>${cookDayChips(w)}<button class="btn ghost block" data-action="cookday-keep" style="margin-top:14px">Done</button>`); }
 // The date you actually cook for this week: a Sunday cook is the Sunday before the week starts.
 function cookDate(w, key) { return w.cookDay === 6 ? addDays(key, -1) : addDays(key, w.cookDay); }
 // "today (Tue 20 Oct)", "tomorrow (Wed 21 Oct)" or "on Sunday 18 Oct": the cook day as a person would say it.
@@ -468,6 +519,7 @@ async function boot() {
   const couldReport = reportsOn(); fetchPrices().then((rows) => { if (rows?.length || reportsOn() !== couldReport) { layPrices(cachedRows()); if (document.getElementById('sheet').hidden && !document.activeElement?.matches('input, textarea')) render(); } }).catch(() => {}); // after the first draw, and never in the way of it
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
+  noteStart(); gsSend();
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
     const gated = gateScreen();
@@ -486,7 +538,7 @@ async function boot() {
   initCloud();
   growthReady().then((ok) => { GROWTH_OK = ok; if (!ok) return; if (S.tab === 'settings') render(); const g = document.getElementById('gate'); if (!g.hidden) { g.dataset.key = ''; gateScreen(); } if (S.mate?.code && !hasAccess()) refreshMates(); }); // a mate may have planned their week since last time
   // Coming back from Stripe: re-check access without a manual refresh, and keep checking for a minute after a Buy tap.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { recheckAccess(false); rollWeeks(); syncOnFocus(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { recheckAccess(false); rollWeeks(); syncOnFocus(); gsWake(); } });
   window.addEventListener('focus', () => recheckAccess(false));
   setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
   if (isNative()) applyReminders(false);
@@ -528,7 +580,7 @@ let syncedFor = null;
 // Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code) stays.
 function applyRemote(data, msg) {
   const rd = cleanState(data);
-  const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, owner: cloud.user?.id || S.owner };
+  const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, gs: rd.gs, stepPlanned: S.stepPlanned || rd.stepPlanned, owner: cloud.user?.id || S.owner };
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
   Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; applyTheme(); save(); render(); if (msg) toast(msg);
   if (S.settings.onboarded && introOpen()) closeIntro();
@@ -581,7 +633,7 @@ function render(opts = {}) {
   const body = page(); const inRecipe = S.tab === 'cook' && !!cookView; // the recipe page and the screens under More carry their own Back, so no brand bar
   view.classList.toggle('has-dock', page === renderPlan || inRecipe); view.classList.toggle('bare', inRecipe);
   const bar = `<div class="brandbar">${S.tab === 'settings' ? '' : `<button class="gear" data-action="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`}<span class="wordmark" aria-label="Fuel">FU<b>£</b>L</span>${S.tab === 'settings' ? '' : trialPill()}</div>`;
-  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar) + body;
+  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar + gsStrip()) + body; gsDrawn = todayISO();
   view.scrollTop = opts.top ? 0 : y; showPill(view);
   view.classList.remove('push', 'pop'); // a page turn never outlives the next draw (an animation paused in the background would leave the page dim)
   if (opts.anim) { void view.offsetWidth; view.classList.add(opts.anim); view.addEventListener('animationend', () => view.classList.remove('push', 'pop'), { once: true }); }
@@ -659,7 +711,7 @@ function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
   const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${/^Week of/.test(lab) ? 'to' : `${fmtDate(S.activeWeek)} –`} ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
-  const next = homeTop(w);
+  const gs = gsCard(), next = gs && !checkinWeeks().length ? gs : gs + homeTop(w); // one list of what to do next at a time
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
   if (!planned) return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
@@ -2026,7 +2078,7 @@ function renderSettings() {
   ${LOCK.on() && LOCK.signedIn() ? gl('Lock-In', gr('Blocked users', '', 'data-action="lk-blocked"')) : ''}
   ${gl('About', gr('What is new', APP_VERSION, open('whatsnew')) + grLink('Help and contact', 'support.html') + (LOCK.on() ? grLink('Community guidelines', 'community-guidelines.html') : '') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
   ${gl('', `<button class="gr danger" data-action="reset"><span class="gr-l">Reset everything</span></button>`)}
-  ${iapMock() ? gl('Test build only', gr('Pretend shop', sub ? `${sub.trial ? 'Trial' : 'Paid'} · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}` : 'Nothing bought', '', { plain: true }) + gr('Stop it renewing', '', 'data-action="mock-act" data-kind="cancel"', { plain: true }) + gr('Skip to the end of the period', '', 'data-action="mock-act" data-kind="end"', { plain: true }) + gr('Forget test purchases (a new Apple ID)', '', 'data-action="mock-act" data-kind="reset"', { plain: true }), 'Simulator debug builds only. Nothing here is charged.') : ''}
+  ${iapMock() ? gl('Test build only', gr('Pretend shop', sub ? `${sub.trial ? 'Trial' : 'Paid'} · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}` : 'Nothing bought', '', { plain: true }) + gr('Stop it renewing', '', 'data-action="mock-act" data-kind="cancel"', { plain: true }) + gr('Skip to the end of the period', '', 'data-action="mock-act" data-kind="end"', { plain: true }) + gr('Forget test purchases (a new Apple ID)', '', 'data-action="mock-act" data-kind="reset"', { plain: true }) + gr('Getting started list', { off: 'Off', on: 'On', half: 'Half of new people' }[gsMode()], 'data-action="gs-test"', { plain: true }), 'Simulator debug builds only. Nothing here is charged.') : ''}
   <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION} · prices checked ${dateRange(DATA.priceDates || [])}</p>
   ${new URLSearchParams(location.search).has('debug') ? `<p class="small muted screenfacts" style="text-align:center;font-size:12px;opacity:.7;margin-top:-6px">${esc(screenFacts())}</p>` : ''}`;
 }
@@ -2367,12 +2419,13 @@ function onAction(e) {
     if (!w.portions[id]) delete w.portions[id];
     relayout(); refreshPlan(rowSel(id));
   } else if (a === 'week') { S.activeWeek = el.dataset.week; planAdd = null; save(); render(); }
-  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); relayout(); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
+  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); relayout(); noteStart('cookday'); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
   else if (a === 'quick-pick') { const r = recById(id); const room = P.roomFor(r, P.freeSlots(w.grid, w.days)); if (r && w.portions[r.id]) { toast('Already in the week. Change the count in the list below.'); return; } if (r && room > 0) { if (S.library && !S.library.includes(r.id)) S.library.push(r.id); w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); holdPlace(el.closest('#useup-card') ? '#useup-card' : '#pick-head', () => render()); } else toast('No room left in the week for that'); }
   else if (a === 'relayout') { relayout(); refreshPlan(); }
   else if (a === 'dayx') { closeSheet(); const i = +el.dataset.day; w.days[i] = !w.days[i]; relayout(w); refreshPlan(); }
   else if (a === 'day-sheet') { const i = +el.dataset.day; const d = new Date(S.activeWeek + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i); openSheet(`<h3>${DAY_FULL[i]} ${fmtDate(d.toISOString().slice(0, 10))}</h3><p class="small muted">${w.days[i] ? 'Skipping a day takes its meals out of the week, the shop and the cook.' : 'This day is skipped.'}</p><button class="btn block ${w.days[i] ? 'ghost' : ''}" data-action="dayx" data-day="${i}" style="margin-top:8px">${w.days[i] ? 'Skip this day' : 'Put this day back'}</button><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Cancel</button>`); }
-  else if (a === 'cookday-sheet') { openSheet(`<h3>Which day do you cook?</h3><p class="small muted" style="margin:0 0 12px">One batch cook, then it is boxed up for the week. A Sunday cook is the Sunday before the week.</p>${cookDayChips(w)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:14px">Done</button>`); }
+  else if (a === 'cookday-sheet') cookDaySheet(w);
+  else if (a === 'cookday-keep') { closeSheet(); if (cookDate(w, S.activeWeek) >= todayISO()) noteStart('cookday'); } // Done with the day already lit is an answer too, unless that day has gone
   
   else if (a === 'need') { delete w.pantry[id]; delete (w.useUp || {})[id]; dropUseBy(id); save(); render(); }
   else if (a === 'extra-add') { openSheet(extrasSheet('')); document.querySelector('[data-extra-search]')?.focus(); }
@@ -2452,6 +2505,9 @@ function onAction(e) {
   else if (a === 'screen-back') { screenBack(); } // v91: Recipes and Pantry go back to where they were opened from (More, or the Shop fold)
   else if (a === 'install') { if (installEvt) { installEvt.prompt(); installEvt.userChoice.then(() => { installEvt = null; }); } else toast('Use your browser menu: Install app / Add to Home Screen'); }
   else if (a === 'tips-again') { S.tips = {}; save(); haptic('save'); render(); toast('Tips are back on every tab'); }
+  else if (a === 'gs-go') gsGo(el.dataset.step);
+  else if (a === 'gs-hide') { S.gs.hidden = true; save(); render(); }
+  else if (a === 'gs-test') { const v = { off: 'on', on: 'half', half: 'off' }[gsMode()]; try { localStorage.setItem(GS_TEST, v); } catch {} render(); toast(v === 'off' ? 'Test: the list is off' : 'Test: reset everything to start as a new person', 3500); }
   else if (a === 'tip-done') { S.tips ||= {}; S.tips[el.dataset.tip] = true; save(); holdPlace(S.tab === 'plan' ? '#pick-head' : '', () => render()); }
   else if (a === 'plan-add') { planAdd = true; render({ top: true }); }
   else if (a === 'plan-week') { planAdd = false; render({ top: true }); }
@@ -2477,8 +2533,8 @@ function onAction(e) {
   else if (a === 'intro-start') { introStep(1); }
   else if (a === 'cook-view') { cookView = id; render({ top: true, anim: 'push' }); }
   else if (a === 'cook-back') { cookView = null; render({ top: true, anim: 'pop' }); }
-  else if (a === 'cook-done') { (w.cooked ||= {})[id] = el.dataset.on === '1'; save(); haptic('save'); if (el.dataset.on === '1') { const left = cookData(w).rs.list.filter((x) => !w.cooked[x.recipe.id]).length; cookView = null; render({ top: true, anim: 'pop' }); toast(left ? `Cooked. ${left} to go` : 'All cooked. Nice work', 2600); } else render(); }
-  else if (a === 'cm-done') { const rid = CM.id; const batch = weekCounts(w, { fresh: freshMap(w), skipFresh: true })[rid] > 0; cmClose(); if (batch) { (w.cooked ||= {})[rid] = true; save(); haptic('save'); cookView = null; if (S.tab === 'cook') render({ top: true }); const left = cookData(w).rs.list.filter((x) => !w.cooked[x.recipe.id]).length; toast(left ? `Cooked. ${left} to go` : 'All cooked. Nice work', 2600); } }
+  else if (a === 'cook-done') { (w.cooked ||= {})[id] = el.dataset.on === '1'; save(); if (el.dataset.on === '1') noteStart('cooked'); haptic('save'); if (el.dataset.on === '1') { const left = cookData(w).rs.list.filter((x) => !w.cooked[x.recipe.id]).length; cookView = null; render({ top: true, anim: 'pop' }); toast(left ? `Cooked. ${left} to go` : 'All cooked. Nice work', 2600); } else render(); }
+  else if (a === 'cm-done') { const rid = CM.id; const batch = weekCounts(w, { fresh: freshMap(w), skipFresh: true })[rid] > 0; cmClose(); if (batch) { (w.cooked ||= {})[rid] = true; save(); noteStart('cooked'); haptic('save'); cookView = null; if (S.tab === 'cook') render({ top: true }); const left = cookData(w).rs.list.filter((x) => !w.cooked[x.recipe.id]).length; toast(left ? `Cooked. ${left} to go` : 'All cooked. Nice work', 2600); } }
   else if (a === 'cook-open') { cookView = id; S.tab = 'cook'; planAdd = null; save(); render({ top: true, anim: 'push' }); }
   else if (a === 'set-sheet') { openSet(el.dataset.sheet); }
   else if (a === 'premium-info') { openSet('premium'); }
@@ -2489,7 +2545,7 @@ function onAction(e) {
   else if (a === 'cm-back') { CM.step = Math.max(0, CM.step - 1); cmRender(); }
   else if (a === 'cm-timer') { cmTimerStart(+el.dataset.mins); }
   else if (a === 'cm-timer-stop') { cmTimerStop(); cmRender(); }
-  else if (a === 'intro-done' || a === 'intro-auto') { S.settings.onboarded = true; S.seenVersion = APP_VERSION; S.tips ||= {}; S.tips.plan = true; /* the last set-up screen just showed the same three steps */ save(); closeIntro(); S.tab = 'plan'; planAdd = null; for (const [k, wk] of Object.entries(S.weeks)) if (!(S.setupFirst && k === S.activeWeek)) relayout(wk); delete S.setupFirst; save(); render({ top: true }); if (a === 'intro-auto') autoPlan(1); }
+  else if (a === 'intro-done' || a === 'intro-auto') { if (!S.settings.onboarded && gsMode() !== 'off') { S.gs = G.begin(todayISO(), G.armFor(gsMode(), anonId())); gsSend(); } S.settings.onboarded = true; S.seenVersion = APP_VERSION; S.tips ||= {}; S.tips.plan = true; /* the last set-up screen just showed the same three steps */ save(); closeIntro(); S.tab = 'plan'; planAdd = null; for (const [k, wk] of Object.entries(S.weeks)) if (!(S.setupFirst && k === S.activeWeek)) relayout(wk); delete S.setupFirst; save(); render({ top: true }); if (a === 'intro-auto') autoPlan(1); }
   else if (a === 'suggest-targets') { const resized = setTargets(P.kcalTargetFor(S.settings.weight, S.settings.goal), P.proteinTargetFor(S.settings.weight, S.settings.goal)); refreshSet(); haptic('save'); toast(`${S.settings.kcalTarget.toLocaleString()} kcal and ${S.settings.proteinTarget}g protein a day.${resized ? ' Portions resized to match.' : ''}`, 3500); }
   else if (a === 'sinc' || a === 'sdec') { w.snacks[id] = Math.max(0, (w.snacks[id] || 0) + (a === 'sinc' ? 1 : -1)); if (!w.snacks[id]) delete w.snacks[id]; save(); refreshPlan(rowSel(id)); }
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
@@ -2633,7 +2689,7 @@ function onChange(e) {
     relayout(); refreshPlan(rowSel(r.id));
   }
   else if (t.dataset.snackPick) { const r = recById(t.dataset.snackPick); if (t.checked) w.snacks[r.id] = 7; else delete w.snacks[r.id]; save(); refreshPlan(rowSel(r.id)); }
-  else if (t.dataset.tick) { const k = t.dataset.tick, on = t.checked, what = t.dataset.what || 'Item', was = !!w.done; w.ticks[k] = on; shopDone(w); save(); haptic(!was && w.done ? 'save' : 'tap'); render(); if (on) showUndo(`In the trolley: ${what}`, () => { w.ticks[k] = false; shopDone(w); save(); render(); }); else hideUndo(); } // redraw only when the shop becomes done or stops being done (green box, tick on the Shop tab); the old test compared after the change, so it never fired
+  else if (t.dataset.tick) { const k = t.dataset.tick, on = t.checked, what = t.dataset.what || 'Item', was = !!w.done; w.ticks[k] = on; shopDone(w); save(); if (on) noteStart('tick'); haptic(!was && w.done ? 'save' : 'tap'); render(); if (on) showUndo(`In the trolley: ${what}`, () => { w.ticks[k] = false; shopDone(w); save(); render(); }); else hideUndo(); } // redraw only when the shop becomes done or stops being done (green box, tick on the Shop tab); the old test compared after the change, so it never fired
   else if (t.dataset.cookgot) { if (t.checked) cookGot.add(t.dataset.cookgot); else cookGot.delete(t.dataset.cookgot); t.closest('label')?.classList.toggle('done', t.checked); haptic('tick'); }
   else if (t.dataset.alwaysShop) { if (t.checked) S.settings.preferredShop = t.dataset.alwaysShop; else delete S.settings.preferredShop; save(); haptic('tick'); }
   else if (t.dataset.settingBool) { S.settings[t.dataset.settingBool] = t.checked; bustCaches(); save(); haptic('tick'); if (t.dataset.settingBool === 'remind') applyReminders(true); }
