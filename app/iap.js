@@ -13,7 +13,7 @@
 // THE PRETEND SHOP: with no RevenueCat key, a simulator debug build (or localhost with ?mock_iap=1) runs the same screens against a shop that
 // charges nothing. A release build cannot reach it: see mockAllowed(). STILL TO DO before this can take money: IOS-APP-STORE.md.
 import { CONFIG } from './config.js';
-import { isIOSApp, isNative, plugin, deviceFlag, setDeviceFlag } from './native.js';
+import { isIOSApp, isNative, plugin, deviceFlag, setDeviceFlag, setTrialNote, NOTE } from './native.js';
 import { cloud } from './cloud.js';
 
 const IAP = () => CONFIG.IAP || {};
@@ -89,8 +89,32 @@ export const iapPlans = () => (st.plans ? planFacts(st.plans) : {});
 export const iapTrialDays = (plan) => trialFor(iapPlans()[plan], { appleEligible: st.eligible[PRODUCTS()[plan]] ?? null, phoneUsed: st.phoneUsed });
 export const iapPhoneUsedTrial = () => st.phoneUsed;
 export const iapManageURL = () => st.manageURL || 'https://apps.apple.com/account/subscriptions';
-function apply(info) {
-  const sub = activeSub(info); keep(sub); st.manageURL = info?.managementURL || null;
+// The free trial turns into a payment by itself, so FU£L says so in time to stop it. Apple renews up to 24 hours early, so the day before is the last
+// moment to cancel; the reminder comes two days before, never in the night. Null = no trial running.
+const HOUR = 3600000;
+export function trialFacts(sub, now = Date.now()) {
+  const end = Date.parse(sub?.until || ''); if (!sub?.trial || !(end > now)) return null;
+  const remindAt = new Date(end - 48 * HOUR), h = remindAt.getHours();
+  if (h < 9) remindAt.setHours(9, 0, 0, 0); else if (h >= 20) remindAt.setHours(20, 0, 0, 0);
+  return { ends: new Date(end), cancelBy: new Date(end - 24 * HOUR), remindAt, daysLeft: Math.ceil((end - now) / (24 * HOUR)), renews: !!sub.renews };
+}
+const clock = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const weekday = (d) => d.toLocaleDateString('en-GB', { weekday: 'long' });
+export function trialNote(sub, price, now = Date.now()) {
+  const t = trialFacts(sub, now); if (!t?.renews || +t.remindAt <= now) return null;
+  return { id: NOTE.TRIAL, title: `Your free trial ends on ${weekday(t.ends)}`, sound: 'default', schedule: { at: t.remindAt, allowWhileIdle: true },
+    body: `${price ? `Then it is ${price} a year.` : 'Then your yearly plan starts.'} To pay nothing, cancel by ${clock(t.cancelBy)} on ${weekday(t.cancelBy)}. Already cancelled? You are done.` };
+}
+// Is the "your trial ends" notification set (null = not known yet)? Worked out again with every answer from the store, so cancelling takes it away. fn: called when that changes.
+let trialSet = null, onTrialSet = () => {};
+export const trialReminderSet = () => trialSet;
+export const onTrialReminder = (fn) => { onTrialSet = fn; };
+function remindTrial(sub, bought) {
+  if (!sub?.trial && trialSet === false) return; // the first answer after opening always looks, in case the trial went while FU£L was closed
+  setTrialNote(trialNote(sub, iapPlans().yearly?.price || ''), bought).then((on) => { if (on === trialSet) return; trialSet = on; onTrialSet(); });
+}
+function apply(info, bought = false) {
+  const sub = activeSub(info); keep(sub); st.manageURL = info?.managementURL || null; remindTrial(sub, bought);
   if (sub?.trial && !st.phoneUsed) { st.phoneUsed = true; setDeviceFlag('trialUsed'); } // this phone has now had its free trial
   return sub;
 }
@@ -119,7 +143,7 @@ export async function iapBuy(plan = 'yearly') {
   if (iapMock()) return mockBuy(pkg.product);
   try {
     const { customerInfo } = await plugin('Purchases').purchasePackage({ aPackage: pkg });
-    const sub = apply(customerInfo);
+    const sub = apply(customerInfo, true);
     return sub ? { ok: true, sub } : { ok: false, error: 'Paid, but Premium has not switched on yet. Tap Restore purchases in a moment.' };
   } catch (e) { return cancelled(e) ? { ok: false, cancelled: true } : { ok: false, error: e?.message || 'The purchase did not go through.' }; }
 }
@@ -150,7 +174,7 @@ function mockBuy(product) {
   const m = mockState(); const days = m.appleTrialUsed || st.phoneUsed ? 0 : introDays(product); const len = product.subscriptionPeriod === 'P1Y' ? 365 : 30;
   m.sub = { product: product.identifier, trial: days > 0, until: new Date(Date.now() + (days || len) * DAY).toISOString(), renews: true };
   if (days) m.appleTrialUsed = true; mockSave(m);
-  const sub = apply(mockInfo()); return { ok: !!sub, sub, mock: true };
+  const sub = apply(mockInfo(), true); return { ok: !!sub, sub, mock: true };
 }
 // Buttons for testing (Settings → Test build, only when iapMock()):
 //   'cancel' stops it renewing (it runs to the end of the period), 'end' jumps to the end of the period (a renewing plan rolls on,

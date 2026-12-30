@@ -41,7 +41,7 @@ async function saveToCache(blob, fileName) {
 }
 
 // ---- reminders on the lock screen, through @capacitor/local-notifications. Nothing leaves the phone: no push server, no account. ----
-export const NOTE = { SHOP: 1001, COOK: 1002, TIMER: 2001 };
+export const NOTE = { SHOP: 1001, COOK: 1002, TIMER: 2001, TRIAL: 3001 };
 // The app counts days Monday = 0 … Sunday = 6. iOS counts Sunday = 1 … Saturday = 7.
 export const iosWeekday = (dayIdx) => ((((dayIdx % 7) + 7) % 7 + 1) % 7) + 1;
 // Two a week: the evening before cook day ("do the shop") and the morning of it ("time to cook").
@@ -77,6 +77,17 @@ export async function setTimerNote(endMs, what) {
     if (!endMs || endMs <= Date.now()) return true;
     if (!(await notifyAllowed(true))) return false;
     await N.schedule({ notifications: [timerNote(endMs, what)] }); return true;
+  } catch { return false; }
+}
+
+// The one that says a free trial is about to become a payment (iap.js trialNote writes it). No note = there is nothing to warn about, and any old
+// one is taken away. Asks for permission only when told to: at the moment the trial starts. False = no reminder can reach them.
+export async function setTrialNote(note, ask = false) {
+  const N = plugin('LocalNotifications'); if (!N) return false;
+  try {
+    await N.cancel({ notifications: [{ id: NOTE.TRIAL }] });
+    if (!note || !(await notifyAllowed(ask))) return false;
+    await N.schedule({ notifications: [note] }); return true;
   } catch { return false; }
 }
 
