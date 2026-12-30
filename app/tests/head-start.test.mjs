@@ -11,7 +11,7 @@ function needed() {
   while (todo.length) {
     const f = todo.pop(); if (all.has(f)) continue; all.add(f); if (!/\.js$/.test(f) || /^https:/.test(f)) continue; const js = read('app/' + f);
     for (const m of js.matchAll(/^\s*(?:import|export)\b[^'"\n]*['"]\.\/([^'"]+)['"]/gm)) todo.push(m[1]);
-    for (const m of js.matchAll(/fetch\(\s*['"`](?:\.\/)?([\w/-]+\.\w+)['"`]/g)) todo.push(m[1]);
+    for (const m of js.matchAll(/(?:fetch|file)\(\s*['"`](?:\.\/)?([\w/-]+\.\w+)['"`]/g)) todo.push(m[1]);
   }
   return [...all].map((f) => new URL(f, APP).href).sort();
 }

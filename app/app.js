@@ -480,19 +480,30 @@ function layPrices(rows) {
   DATA.checked = Object.fromEntries(P.SHOPS.map((s) => [s, shopChecked(DATA.ingredients, s)]));
   DATA.priceDates = DATA.ingredients.flatMap((x) => x.packs || []).filter((p) => P.SHOPS.includes(p.shop)).map((p) => p.checked).filter(Boolean); DATA.priceDate = [...DATA.priceDates].sort().pop() || '';
 }
+// Before trying again: 2 s, then 4, 8 ... 30 s, or as soon as the phone says the signal is back. Nothing happens while the app is not on screen.
+const beforeNextTry = (n) => new Promise((ok) => {
+  const go = () => { if (document.hidden) return; clearTimeout(timer); window.removeEventListener('online', go); document.removeEventListener('visibilitychange', go); ok(); };
+  const timer = setTimeout(go, Math.min(2000 * 2 ** n, 30000)); window.addEventListener('online', go); document.addEventListener('visibilitychange', go);
+});
+// The welcome screen in index.html (ios-fit.js shows it to somebody new) has done its work: the app's own is there now, or another screen. A tap on it while the app was still coming is done now.
+function takeOver() {
+  document.documentElement.classList.remove('is-new'); const early = window.earlyTap; window.earlyTap = null;
+  if (!introOpen()) closeIntro(); else if (early) document.querySelector(`#intro [data-action="${early}"]`)?.click();
+}
+const file = (f) => { const early = window.early?.[f]; if (!(early instanceof Promise)) return fetch(f); delete window.early[f]; return early.catch(() => fetch(f)); }; // for somebody new ios-fit.js has asked for it already
 async function boot() {
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
   captureAttribution(); carryCodeToHomeScreen(); setOptOut(() => S.settings?.countSteps === false); trialStart();
   { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, 5].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again
   { const m = savedMateCode(); if (m && !S.mate) S.mate = { ...m }; else if (S.mate?.code && !m) try { localStorage.setItem('fuel:mate', JSON.stringify({ code: S.mate.code, secret: S.mate.secret })); } catch {} }
   track('open'); if (isStandalone() && !isNative()) track('home');
-  try {
-    const [i, r, al] = await Promise.all([fetch('data/ingredients.json').then((x) => x.json()), fetch('data/recipes.json').then((x) => x.json()), fetch('data/allergens.json').then((x) => x.json()).catch(() => null)]);
+  for (let n = 0; ; n++) try {
+    const [i, r, al] = await Promise.all([file('data/ingredients.json').then((x) => x.json()), file('data/recipes.json').then((x) => x.json()), file('data/allergens.json').then((x) => x.json()).catch(() => null)]);
     DATA.allergens = al?.items || null; // did not load: the app still opens, and the allergen sheet says meals are not being filtered
-    DATA.bundled = i.items; DATA.recipes = r.items; DATA.priceNote = i.checkedNote; layPrices(cachedRows());
+    DATA.bundled = i.items; DATA.recipes = r.items; DATA.priceNote = i.checkedNote; layPrices(cachedRows()); break;
   } catch (e) {
-    document.getElementById('view').innerHTML = `<div class="bad-box">Couldn't load the recipe data. ${esc(e.message)}</div>`;
-    return;
+    document.documentElement.classList.remove('is-new'); document.getElementById('view').innerHTML = `<div class="bad-box">Couldn't load the recipe data. ${esc(e.message)}. Trying again…</div>`;
+    await beforeNextTry(n);
   }
   setupWeeks();
   // v87: until the first week is planned, the app opens on Plan (Home has nothing to answer yet), and "what's new" is only for people who were here before
@@ -512,6 +523,7 @@ async function boot() {
   const couldReport = reportsOn(); fetchPrices().then((rows) => { if (rows?.length || reportsOn() !== couldReport) { layPrices(cachedRows()); if (document.getElementById('sheet').hidden && !document.activeElement?.matches('input, textarea')) render(); } }).catch(() => {}); // after the first draw, and never in the way of it
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
+  takeOver();
   try { const at = JSON.parse(sessionStorage.getItem('fuel:pw')); sessionStorage.removeItem('fuel:pw'); if (at && tiered() && !premium()) { PW.plan = at.plan; paywall(at.why); } } catch {} // back from the Terms or Privacy, which were opened from the paywall
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
