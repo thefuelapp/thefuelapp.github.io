@@ -39,7 +39,7 @@ may ever be committed: see "Secrets" below.
 | `app/` | The web app (PWA). No build step. `planner.js` is the pure logic, `app.js` the screens, `memory.js` what it remembers about a person (kitchen, allergens, streak, savings), `community.js` the Lock-In screen, `share-plan.js` a week as a link or a picture and the page the link opens, `data/` the recipes, ingredients, dated price table and `allergens.json` (a hand-written list of obvious allergens: an ingredient not in it is unknown, never safe), `tests/` the logic tests. |
 | `landing/` | The website's photo, and `screens.css`: the look of eight of the phones on it when JavaScript is off. With it on, they copy the first phone's `<style>` in `index.html`. `npm run check` fails if the two differ. |
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
-| `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 27 Nov 2026 with the public key: `growth.sql` is on the live project; `growth-2.sql` and `hardening.sql` are **not** (their functions answer 404). |
+| `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 30 Dec 2026 with the public key: `growth-2.sql` and an earlier `hardening.sql` are on the live project. What to run for the launch, and in which order: `LAUNCH-STEPS.md`. |
 | `supabase/growth-3.sql` | Creators on a percentage of what is actually paid (20% by default), for Stripe and Apple sales. Run after `hardening.sql`, and **again after `growth.sql` if that is ever re-run**. **Not run yet** (30 Dec 2026). See "Creator commission" below. |
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
 | `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. **Run `community.sql` straight after it:** the word filter is in there, and without it nothing checks the names, titles and recipes strangers see. |
@@ -49,7 +49,7 @@ may ever be committed: see "Secrets" below.
 | `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase, with creator commission (`sales.mjs`). Not deployed. |
 | `supabase/tests/` | Tests for the SQL on a real Postgres in Node (PGlite). How to run them is below. |
 | `supabase/config.toml` | Supabase CLI config (local defaults; secrets are `env(...)` references, not values). |
-| `tools/hardening-setup.sh`, `growth-setup.sh`, `growth-2-setup.sh`, `growth-3-setup.sh` | One-off installers for the SQL above: they put the file on the clipboard, open Supabase's SQL editor, and check it went in. Still to run, in this order: `growth-2-setup.sh`, then `hardening-setup.sh` (it also re-deploys the payment webhook), then `growth-3-setup.sh`. |
+| `tools/hardening-setup.sh`, `growth-setup.sh`, `growth-2-setup.sh`, `growth-3-setup.sh` | One-off installers for the SQL above: they put the file on the clipboard, open Supabase's SQL editor, and check it went in. For the v110 launch follow `LAUNCH-STEPS.md` instead: `hardening-setup.sh` skips the SQL when any earlier copy is in. |
 | `tools/set-stripe-secret.sh` | Stores the Stripe webhook signing secret in Supabase from the clipboard, so it is never typed or saved. |
 | `tools/prices/` | Supermarket price-refresh tooling. Its `README.md` is the routine. |
 | `tools/shots/`, `tools/compact/` | Screenshot / screen-recording scripts (need Playwright) and a CSS density experiment. |
@@ -58,24 +58,25 @@ may ever be committed: see "Secrets" below.
 | `.github/workflows/tests.yml` | Runs that check and the database tests on every pull request. |
 | `SETUP-CLOUD.md` | The original Supabase set-up guide, kept as history. |
 | `IOS-APP-STORE.md` | Where the App Store work stands. |
+| `LAUNCH-STEPS.md` | What Cameron does to launch v110: website, then App Store. |
 
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 146 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 697 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
 mkdir -p /tmp/pg && (cd /tmp/pg && npm i @electric-sql/pglite@0.3)
 export PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js
-node supabase/tests/growth.test.mjs      # expect: 41 passed, 0 failed
-node supabase/tests/hardening.test.mjs   # expect: 28 passed, 0 failed
+node supabase/tests/growth.test.mjs      # expect: 42 passed, 0 failed
+node supabase/tests/hardening.test.mjs   # expect: 29 passed, 0 failed
 node supabase/tests/commission.test.mjs  # expect: 100 passed, 0 failed
-node supabase/tests/prices.test.mjs      # expect: 33 passed, 0 failed
+node supabase/tests/prices.test.mjs      # expect: 38 passed, 0 failed
 node supabase/tests/shared-plans.test.mjs # expect: 30 passed, 0 failed
-node supabase/tests/community.test.mjs   # expect: 182 passed, 0 failed
+node supabase/tests/community.test.mjs   # expect: 269 passed, 0 failed
 node supabase/tests/payment-webhook.test.mjs # expect: 24 passed, 0 failed (needs no PGlite)
-node supabase/tests/price-refresh.test.mjs  # expect: 48 passed, 0 failed (needs no PGlite)
+node supabase/tests/price-refresh.test.mjs  # expect: 57 passed, 0 failed (needs no PGlite)
 ```
 
 ## Website subscriptions
