@@ -1,16 +1,18 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, basis, pairUp, stored, timeIt, firstNote, freshNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, drops, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
-import { planWeek } from './autoplan.js';
+import { planWeek, poolFor, mainsIn } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
-import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, nextCharge, PRODUCTS } from './iap.js';
+import { iapWanted, iapReady, iapMock, iapSync, onStoreNews, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, nextCharge, PRODUCTS } from './iap.js';
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
+import { paidUntil } from './cloud.js';
 import * as M from './memory.js';
+import { paymentsCarryOn } from './cloud.js';
 import { planScreens, drawCard } from './share-plan.js';
 import { lockIn } from './community.js';
-import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
+import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue, savePhone, cannotSaveText } from './insights.js';
 
 const KEY = 'fuel:v1';
 const APP_VERSION = 'v110';
@@ -114,11 +116,28 @@ function cleanState(o) {
   return out;
 }
 function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
-function save() {
-  S.updatedAt = new Date().toISOString();
-  if (cloud.enabled && !cloud.user && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
-  pushStateSoon(syncable); notePlanned();
+// What only says where this phone is or has been is not an edit (planOf). Nor is an empty list, made ready by opening a page.
+const edits = () => JSON.stringify(planOf(S), (k, v) => (v && typeof v === 'object' && !Object.keys(v).length ? undefined : v));
+let lastEdits = edits(), kept = null; try { kept = localStorage.getItem(KEY); } catch {} // kept: what this tab last read or wrote
+function saveHere(now = edits()) { lastEdits = now; S.pair = pairUp(); const why = savePhone(KEY, S); if (!why) { kept = localStorage.getItem(KEY); stored(); } if (why !== cannotSave) { cannotSave = why; drawCannotSave(); } } // housekeeping the app does by itself: it does not make this phone's copy the newest one
+function save(tick) { // save(true): a tick on the shopping list. It is an edit, but not a change to the plan (S.planEdit)
+  carryOn(); // basics that follow a change into next week go with it: found out later, by looking at next week, they would count as an edit of their own
+  const now = edits(), edited = now !== lastEdits;
+  if (edited) { const last = S.updatedAt; S.updatedAt = stampAfter(last); S.planEdit = tick === true ? S.planEdit || last : S.updatedAt; if (tick !== true) timeIt(S); if (cloud.enabled && !cloud.user && !signedInHere() && S.settings?.onboarded) S.signedOutEdits = 1; } // used on sign-in: this phone was changed signed out, so ask before replacing its plan
+  saveHere(now); if (edited) { pushStateSoon(syncable); if (syncAgain) syncLater(1500); } notePlanned(); // a change does not wait for the next try
+}
+// The phone would not save (full, or the browser blocks it): one box at the top of the page until it saves again or they tap OK. Told once, then left alone.
+let cannotSave = '', cannotSaveSeen = false;
+function drawCannotSave() { document.getElementById('cannotsave')?.remove(); if (cannotSave && !cannotSaveSeen) document.getElementById('view').insertAdjacentHTML('afterbegin', `<div class="bad-box" id="cannotsave">${cannotSaveText(cannotSave, !!cloud.user)}<br><button class="btn ghost" data-action="cannot-save-ok" style="margin-top:8px">OK</button></div>`); }
+// FU£L open twice (two tabs, or a tab and the home-screen icon): each holds the whole plan, so this one takes what the other has saved before it saves anything itself. Only its own place on screen stays.
+function takeOtherTab() {
+  freshNote(); // the plan and the note of what the account has go together
+  let raw = null, o; try { raw = localStorage.getItem(KEY); if (!raw || raw === kept) return; o = cleanState(JSON.parse(raw)); } catch { return; }
+  const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, prevTab, activeWeek, weeks } = S; for (const k of Object.keys(S)) delete S[k];
+  Object.assign(S, baseState(), o, { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, prevTab, activeWeek: o.weeks?.[activeWeek] ? activeWeek : o.activeWeek }); kept = raw;
+  for (const [k, w] of Object.entries(weeks)) if (S.weeks[k]) { for (const x of Object.keys(w)) delete w[x]; S.weeks[k] = Object.assign(w, S.weeks[k]); } // the same week, for a question that is still on screen about it
+  bustCaches(); setupWeeks(() => {}); lastEdits = edits(); planAdd = null; hideUndo(); applyTheme(); if (document.hidden || !document.activeElement?.matches('input, textarea')) render(); // nothing is written here, or two tabs would answer each other for ever
+  if (S.settings.onboarded && introOpen()) closeIntro();
 }
 
 // ---------- the free first week, and who can use the app ----------
@@ -128,7 +147,7 @@ function save() {
 // it longer (S.trial.days: CREATOR_TRIAL_DAYS in config.js, given by growth.js codeKind). Saves from before v86 keep S.stepPlanned as their planAt; the old end
 // (first open + 7 days) still counts if it is later, so nobody's free week got shorter.
 const TRIAL_DAYS = 7;
-function trialStart() { if (!S.trial?.start) { S.trial = { start: new Date().toISOString() }; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } return S.trial.start; }
+function trialStart() { if (!S.trial?.start) { S.trial = { start: new Date().toISOString() }; saveHere(lastEdits); } return S.trial.start; }
 const trialPlanAt = () => S.trial?.planAt || S.stepPlanned || null;
 function trialEnd() {
   const t = S.trial || {}; const e = trialEndFor({ planAt: trialPlanAt(), planWeek: t.planWeek || null, days: t.days || TRIAL_DAYS }); if (!e) return null;
@@ -138,7 +157,7 @@ function trialLeft() { const e = trialEnd(); if (!e) return TRIAL_DAYS; return M
 const trialActive = () => { const e = trialEnd(); return !e || Date.now() < e.getTime(); };
 const trialTotalDays = () => { const e = trialEnd(), a = trialPlanAt(); return e && a ? Math.max(TRIAL_DAYS, Math.round((e.getTime() - Date.parse(a)) / 86400000)) : TRIAL_DAYS; };
 const trialDay = () => Math.min(trialTotalDays(), Math.max(1, trialTotalDays() - trialLeft() + 1));
-const dayName = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+const dayName = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d - Date.now() > 180 * 864e5 ? { year: 'numeric' } : {}) }).replace(',', ''); // the year once it is months away: a yearly plan renews on today's date
 const onTrial = () => cloud.enabled && !tiered() && !paidUp() && !matesUnlocked() && trialActive();
 // The free week, said plainly wherever it matters: which day you're on, when it ends, and that nothing is charged by itself.
 function trialSegs() { const n = trialTotalDays(), d = trialEnd() ? trialDay() : 0; return `<div class="fw-seg" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => `<i class="${i < d ? 'on' : ''}${i === d - 1 ? ' now' : ''}"></i>`).join('')}</div>`; }
@@ -181,7 +200,7 @@ function notePlanned() {
   const key = Object.keys(S.weeks || {}).sort().find((k) => Object.values(S.weeks[k].portions || {}).reduce((t, n) => t + n, 0) >= 7);
   if (!key) return;
   S.stepPlanned = new Date().toISOString(); S.trial = { ...(S.trial || {}), planAt: S.stepPlanned, planWeek: key }; track('planned');
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  saveHere(lastEdits);
   refreshTrialPill();
 }
 
@@ -203,10 +222,14 @@ const SWAPS = {
   kidney_beans: ['black_beans', 'chickpeas'], black_beans: ['kidney_beans', 'chickpeas'], chickpeas: ['black_beans', 'kidney_beans', 'red_lentils'], red_lentils: ['chickpeas'],
   light_mayo: ['skyr'], coconut_milk: ['milk'], banana: ['frozen_blueberries', 'frozen_mango'],
 };
-function swapsFor(fromId) { const from = ingById(fromId); return (SWAPS[fromId] || []).map(ingById).filter((it) => it && from && it.unit === from.unit); }
+// Never a food you have switched off, by its own name or as what is really bought for it. `chosen` stays, so one picked before that can still be taken out.
+function swapsFor(fromId, chosen) { const from = ingById(fromId), mine = S.settings.allergens || [], off = (id) => isAvoided({ name: '', ingredients: [{ id }] }) || (DATA.allergens?.[id] || []).some((a) => mine.includes(a)); return (SWAPS[fromId] || []).map(ingById).filter((it) => it && from && it.unit === from.unit && (it.id === chosen || !off(it.id))); }
 const KW_STOP = new Set(['frozen', 'fresh', 'dried', 'low', 'fat', 'grated', 'chunks', 'tin', 'tins', 'mature', 'lean', 'fillets', 'fillet', 'paste', 'powder', 'plain', 'golden', 'light', 'mixed', 'baby', 'red', 'green', 'cherry', 'boneless', 'chopped', 'your', 'pick', 'skinless', 'whole', 'large', 'small', 'tinned', 'canned']);
 // The word a method step would use for an ingredient: first meaningful word of its name, singular. "Golden breadcrumbs" → breadcrumb.
 function keywordFor(it) { const words = (it?.name || '').toLowerCase().replace(/\(.*?\)/g, '').split(/[^a-z]+/).filter((w) => w.length >= 4 && !KW_STOP.has(w)); const w = words[0] || ''; return w.endsWith('oes') ? w.slice(0, -2) : w.replace(/s$/, ''); }
+// Does a cooking step use this food? It may call it by any word in its name: "rice" is the basmati, "oil" the vegetable oil. Whole words only, so "boil" is not oil.
+const KW_LOOSE = new Set(['spring', 'water', 'cheese', 'cut', 'hot', 'and', 'for', 'with']);
+function inStep(low, it) { const kw = keywordFor(it); return (!!kw && low.includes(kw)) || (it?.name || '').toLowerCase().replace(/\(.*?\)/g, '').split(/[^a-z]+/).some((w) => w.length > 2 && !KW_STOP.has(w) && !KW_LOOSE.has(w) && new RegExp(`\\b${w.replace(/s$/, '')}(?:e?s)?\\b`).test(low)); }
 function applyTweak(r) {
   const t = S.tweaks && S.tweaks[r.id]; if (!t || (!(t.drop || []).length && !(t.add || []).length)) return r;
   const drop = new Set(t.drop || []);
@@ -240,8 +263,10 @@ const REC = () => {
 function weekSizes(w, kcal, protein) { const ing = ING(), raw = rawById(); return Object.entries(w?.portions || {}).filter(([id, n]) => n > 0 && raw[id]).map(([id]) => { const f = P.sizeFor(raw[id], sizeTargets(kcal, protein), ing); return `${id}:${f.p}/${f.c}`; }).join(','); }
 const inLibrary = (id) => !S.library || S.library.includes(id);
 const ingById = (id) => ING().find((i) => i.id === id);
+const noThighs = () => avoidedIds().has('chicken_thigh') || (S.settings.avoidText || []).some((t) => /thigh/.test(t)); // then the thigh switch in Settings never buys them
 // What actually gets bought for an ingredient id: the week's fruit pick, thighs instead of breast.
 function resolveFor(w, thigh = S.settings.preferThigh) { // thigh can be passed in so a what-if price never has to flip the real setting
+  thigh = thigh && !noThighs();
   return (id) => {
     if (id === 'chicken_breast' && thigh) return 'chicken_thigh';
     if (id === 'milk' && S.settings.milk && S.settings.milk !== 'milk' && ingById(S.settings.milk)) return S.settings.milk; // oat / almond / soya instead of dairy
@@ -249,6 +274,7 @@ function resolveFor(w, thigh = S.settings.preferThigh) { // thigh can be passed 
   };
 }
 const recById = (id) => REC().find((r) => r.id === id);
+const asBought = (r) => { const res = resolveFor(W()); return { ...r, ingredients: r.ingredients.map((x) => ({ ...x, id: res(x.id) })) }; }; // the recipe with the milk and chicken Shop buys, for the lists people cook from
 // Ingredients the Pantry should list: everything used by the recipes in your library (after tweaks and the thigh switch),
 // the options behind any choice ingredient, plus anything already ticked or marked "use up" this week so nothing vanishes.
 // The rest of the catalogue stays as the price store for recipes added later.
@@ -343,19 +369,29 @@ function useByInner(where) {
 }
 const W = () => S.weeks[S.activeWeek];
 // Days of the active week that have already gone: index of today within this week (0 for a future week, 7 for a past one).
-function todayIdx() { if (S.activeWeek !== S.thisMon) return S.activeWeek < S.thisMon ? 7 : 0; return (new Date().getDay() + 6) % 7; }
+function todayIdx(key = S.activeWeek) { if (key !== S.thisMon) return key < S.thisMon ? 7 : 0; return (new Date().getDay() + 6) % 7; }
 const isPast = (i) => i < todayIdx();
 // Days still to come: what the stats, the cook and the shop are about. Past days are eaten, not planned.
-function liveDays(w) { return (w.days || []).map((on, i) => on && !isPast(i)); }
-function liveGrid(w) { return (w.grid || []).map((d, i) => (isPast(i) ? { breakfast: null, lunch: null, dinner: null } : d)); }
+// Which week w is, so next week is whole even while this week is the one on screen. A what-if copy counts as the week on screen.
+const weekOf = (w) => Object.keys(S.weeks || {}).find((k) => S.weeks[k] === w) || S.activeWeek;
+function liveDays(w) { const t = todayIdx(weekOf(w)); return (w.days || []).map((on, i) => on && i >= t); }
+function liveGrid(w) { const t = todayIdx(weekOf(w)); return (w.grid || []).map((d, i) => (i < t ? { breakfast: null, lunch: null, dinner: null } : d)); }
 // Stock-ups (whey, oils, spices, rice, pasta…) last weeks: what was ticked in the Pantry or bought on the shop list carries into the next week's Pantry as "plenty".
+// Most people shop after next week has been made, so it is looked at again whenever a week is priced. to.carried is what came over: taken out next week ("Need it") it stays out, and a tick taken off this week goes from next week too.
 function carryStaples(from, to) {
-  if (!from || !to) return;
-  for (const [id, v] of Object.entries(from.pantry || {})) if (ingById(id)?.staple && to.pantry[id] === undefined) to.pantry[id] = v;
-  for (const [k, on] of Object.entries(from.ticks || {})) { const id = k.split(':')[1]; if (on && ingById(id)?.staple && to.pantry[id] === undefined) to.pantry[id] = true; }
+  if (!from || !to) return; const had = (to.carried ||= {}), now = {}; to.pantry ||= {};
+  for (const [id, v] of Object.entries(from.pantry || {})) if (ingById(id)?.staple) now[id] = v;
+  for (const [k, on] of Object.entries(from.ticks || {})) { const id = k.split(':')[1]; if (on && ingById(id)?.staple) now[id] ??= true; }
+  for (const id of Object.keys(now)) if (to.pantry[id] === undefined && had[id] === undefined) to.pantry[id] = had[id] = now[id];
+  for (const id of Object.keys(had)) if (now[id] === undefined) { if (to.pantry[id] === had[id]) delete to.pantry[id]; delete had[id]; }
+}
+function carryOn() {
+  if (!S.thisMon || !DATA.bundled) return; // opening: the foods are not here yet
+  const last = S.weeks[addDays(S.thisMon, -7)], now = S.weeks[S.thisMon], begun = !now?.carried && (Object.keys(now?.pantry || {}).length || Object.values(now?.ticks || {}).some(Boolean)); // begun = already under way when this arrived: left as it is
+  if (!begun) carryStaples(last, now); carryStaples(now, S.weeks[S.nextMon]);
 }
 function blankWeek() { return { portions: {}, grid: null, overflow: [], cookDay: 6, ticks: {}, days: [true, true, true, true, true, true, true], choices: {}, pantry: {}, fresh: {} }; }
-function setupWeeks() {
+function setupWeeks(keep = saveHere) {
   const thisMon = mondayOf(new Date()), nextMon = addDays(thisMon, 7);
   // Weeks used to start on Sunday (index 0 = Sun). They now run Mon–Sun: shift saved weeks one day and rotate their grids.
   if (!S.monFirst) {
@@ -372,15 +408,22 @@ function setupWeeks() {
   }
   // migrate v1 single-week state
   if (S.portions) { S.weeks[thisMon] = { portions: S.portions, grid: S.grid, overflow: S.overflow || [], cookDay: S.cookDay || 0, ticks: S.ticks || {} }; delete S.portions; delete S.grid; delete S.overflow; delete S.cookDay; delete S.ticks; }
-  { const keepFrom = addDays(thisMon, -7); for (const k of Object.keys(S.weeks)) if (k < keepFrom) delete S.weeks[k]; } // last week stays one more week, for the Sunday check-in
-  if (!S.weeks[thisMon]) { const w = blankWeek(); const t = (new Date().getDay() + 6) % 7; for (let i = 0; i < t; i++) w.days[i] = false; if (t > 0) w.cookDay = t; S.weeks[thisMon] = w; } // first open mid-week: the days already gone are off, and the cook is today (not the Sunday that has gone)
+  // Last week stays one more week, for the Sunday check-in. The four planned weeks before it stay too, out of sight: a phone whose clock is wrong for a while must not lose this week's plan.
+  { const keepFrom = addDays(thisMon, -7), old = Object.keys(S.weeks).filter((k) => k < keepFrom), keep = old.filter((k) => Object.values(S.weeks[k].portions || {}).some((n) => n > 0)).sort().slice(-4); for (const k of old) if (!keep.includes(k)) delete S.weeks[k]; }
+  if (!S.weeks[thisMon]) { const w = blankWeek(); const t = (new Date().getDay() + 6) % 7; for (let i = 0; i < t; i++) w.days[i] = false; w.cookDay = t; S.weeks[thisMon] = w; } // first open mid-week: the days already gone are off, and the cook is today (not the Sunday that has gone)
+  { const w = S.weeks[thisMon]; if ((w.cookDay === 6 || addDays(thisMon, w.cookDay) < todayISO()) && !Object.values(w.portions || {}).some((n) => n > 0)) w.cookDay = (new Date().getDay() + 6) % 7; } // made last week and still empty: the same, or it would be planned for a cook that has gone
   if (!S.weeks[nextMon]) { S.weeks[nextMon] = blankWeek(); carryStaples(S.weeks[thisMon], S.weeks[nextMon]); }
   // First open late in the week (Fri/Sat): the week worth planning is the one that starts on Sunday.
-  if (!S.weeks[S.activeWeek]) S.activeWeek = !S.activeWeek && [0, 5, 6].includes(new Date().getDay()) ? nextMon : thisMon;
+  if (![thisMon, nextMon].includes(S.activeWeek)) S.activeWeek = !S.activeWeek && [0, 5, 6].includes(new Date().getDay()) ? nextMon : thisMon; // last week is kept, but never the week the app opens on
+  // An empty week made while the phone's date was ahead has days off and a cook day of its own: once the date is right it is an ordinary week again.
+  for (const [k, w] of Object.entries(S.weeks)) if (k > (S.thisMon > thisMon ? thisMon : nextMon) && !Object.values(w.portions || {}).some((n) => n > 0)) { w.days = blankWeek().days; w.cookDay = 6; }
   S.thisMon = thisMon; S.nextMon = nextMon;
   // pantry used to be one global list; it now belongs to each week (a fresh week starts with nothing ticked)
   if (S.pantry) { const p = S.pantry; if (p.peppers_frozen !== undefined) { p.pepper = p.peppers_frozen; delete p.peppers_frozen; } S.weeks[thisMon].pantry = { ...(S.weeks[thisMon].pantry || {}), ...p }; delete S.pantry; }
+  // Dates about to be tidied away wait in S.useByOld: if the phone's date was only wrong, they are back once it is right.
+  { const cut = addDays(todayISO(), -3), now = S.useBy ||= {}, old = S.useByOld ||= {}; for (const [id, d] of Object.entries(now)) if (d < cut) old[id] = d; for (const [id, d] of Object.entries(old)) if (d >= cut) { now[id] ||= d; delete old[id]; } }
   S.useBy ||= {}; { const cut = addDays(todayISO(), -3); for (const [id, d] of Object.entries(S.useBy)) if (!(/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= cut)) delete S.useBy[id]; } // optional use-by dates; long-gone ones tidy themselves away
+  carryOn();
   S.tubs ||= {}; S.freshDefault ||= {}; S.settings.avoid ||= []; S.settings.weight ||= 85; S.settings.goal ||= 'build'; S.settings.kcalTarget ||= P.kcalTargetFor(S.settings.weight, S.settings.goal);
   // Personal recipe library: existing users keep everything they had; new users start with the core set and add from Ideas.
   // Personal recipe library. Starts as the core set; everything else lives in "Find more meal ideas".
@@ -391,20 +434,15 @@ function setupWeeks() {
   S.coreSeen ||= RAW().filter((r) => r.core && !NEW_CORE.includes(r.id)).map((r) => r.id);
   for (const r of RAW()) if (r.core && !S.coreSeen.includes(r.id)) { S.coreSeen.push(r.id); if (S.library && !S.library.includes(r.id)) S.library.push(r.id); }
   for (const wk of Object.values(S.weeks)) wk.snacks ||= {};
-  for (const w of Object.values(S.weeks)) { w.days ||= [true, true, true, true, true, true, true]; w.choices ||= {}; w.pantry ||= {}; w.fresh ||= {}; if (!w.grid) relayout(w); }
+  for (const w of Object.values(S.weeks)) { w.days ||= [true, true, true, true, true, true, true]; w.choices ||= {}; w.pantry ||= {}; w.fresh ||= {}; if (!w.grid) relayout(w, keep); }
   if (!S.settings.onboarded && !S.setupFirst && Object.values(S.weeks).some((w) => Object.keys(w.portions).length)) S.settings.onboarded = true;
-  save();
+  keep();
 }
 function lockedCells(w) { const l = {}; (w.grid || []).forEach((d, i) => { for (const s of P.SLOTS) if (P.isOut(d[s]) || P.isTub(d[s])) l[`${i}-${s}`] = d[s]; }); return l; }
-function relayout(w = W()) {
-  const locked = lockedCells(w);
-  let { grid, overflow } = P.autoLayout(w.portions, REC(), w.cookDay, w.days, locked);
-  // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
-  if (overflow.length) { w.portions = P.gridCounts(grid); ({ grid, overflow } = P.autoLayout(w.portions, REC(), w.cookDay, w.days, locked)); }
-  w.grid = grid; w.overflow = overflow;
-  for (const k of Object.keys(w.fresh || {})) { const [d, s] = k.split('-'); if (!P.isRecipeCell(grid[+d]?.[s])) delete w.fresh[k]; }
-  save();
-}
+// Days that have gone keep their meals. shuffle = a new order was asked for, so the meals to come may move.
+const layOut = (w, shuffle) => P.layWeek(w, REC(), w.grid ? todayIdx(Object.keys(S.weeks).find((k) => S.weeks[k] === w)) : 0, shuffle);
+function relayout(w = W(), keep = save) { layOut(w); keep(); }
+function rearrange(w) { layOut(w, true); save(); } // the days to come in a new order
 function portionsFromGrid(w = W()) {
   const counts = {};
   for (const d of w.grid) for (const s of P.SLOTS) if (P.isRecipeCell(d[s])) counts[d[s]] = (counts[d[s]] || 0) + 1;
@@ -429,7 +467,7 @@ function noteOpen() {
   if (openNoted) return; openNoted = true;
   const ua = navigator.userAgent; const device = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'other';
   const m = S.meta || {}; S.meta = { standalone: isStandalone() || !!m.standalone, device, opens: (m.opens || 0) + 1, lastOpen: new Date().toISOString(), version: APP_VERSION };
-  save();
+  saveHere(); noteActive();
 }
 // The prices everything is worked out from: the bundled ones, with any newer ones from the server on top (prices-live.js).
 function layPrices(rows) {
@@ -440,7 +478,7 @@ function layPrices(rows) {
 async function boot() {
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
   captureAttribution(); carryCodeToHomeScreen(); setOptOut(() => S.settings?.countSteps === false); trialStart();
-  { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose
+  { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, 5].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again
   { const m = savedMateCode(); if (m && !S.mate) S.mate = { ...m }; else if (S.mate?.code && !m) try { localStorage.setItem('fuel:mate', JSON.stringify({ code: S.mate.code, secret: S.mate.secret })); } catch {} }
   track('open'); if (isStandalone() && !isNative()) track('home');
   try {
@@ -459,7 +497,7 @@ async function boot() {
   const v = document.getElementById('view');
   v.addEventListener('click', onAction); v.addEventListener('change', onChange); v.addEventListener('input', onInput);
   // Shop's "Where can I save?" fold: its switches are only worked out once it is opened. 'toggle' doesn't bubble, hence capture; the equality test stops the redrawn, already-open fold looping.
-  v.addEventListener('toggle', (e) => { if (e.target.classList?.contains('pantry-rest') && !S.pantrySearch && !!S.pantryRestOpen !== e.target.open) { S.pantryRestOpen = e.target.open; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} } }, true); // this device only, so no cloud push
+  v.addEventListener('toggle', (e) => { if (e.target.classList?.contains('pantry-rest') && !S.pantrySearch && !!S.pantryRestOpen !== e.target.open) { S.pantryRestOpen = e.target.open; saveHere(lastEdits); } }, true); // this device only, so no cloud push
   v.addEventListener('toggle', (e) => { if (e.target.id !== 'savefold' || e.target.open === saveOpen) return; saveOpen = e.target.open; if (saveOpen) render(); }, true);
   v.addEventListener('toggle', (e) => { if (e.target.id === 'pricefold') priceOpen = e.target.open; else if (e.target.id === 'trolleyfold') trolleyOpen = e.target.open; }, true);
   v.addEventListener('pointerdown', onDragStart);
@@ -469,37 +507,55 @@ async function boot() {
   const couldReport = reportsOn(); fetchPrices().then((rows) => { if (rows?.length || reportsOn() !== couldReport) { layPrices(cachedRows()); if (document.getElementById('sheet').hidden && !document.activeElement?.matches('input, textarea')) render(); } }).catch(() => {}); // after the first draw, and never in the way of it
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
+  try { const at = JSON.parse(sessionStorage.getItem('fuel:pw')); sessionStorage.removeItem('fuel:pw'); if (at && tiered() && !premium()) { PW.plan = at.plan; paywall(at.why); } } catch {} // back from the Terms or Privacy, which were opened from the paywall
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
-    const gated = gateScreen();
+    drawCannotSave(); // what it says depends on being signed in
+    const gated = gateScreen(); pwOver();
+    if (introOpen() && !INTRO.step) introStep(0); // the welcome screen: "Sign in" goes once they have
+    if (cloud.user && !S.settings.onboarded && !S.owner) { if (S.setupFirst) S.signedOutEdits = 1; else S.updatedAt = null; } // signed in on the welcome screen: only a week from a shared link is worth asking about, or the account's copy it is
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
+    if (cloud.recovery) { const r = cloud.recovery; cloud.recovery = false; if (r === 'opening') resetLinkSheet(r); else passUp = new Promise((done) => (r === 'choose' ? newPassSheet(done) : resetLinkSheet(r, done))); } // came from a "reset my password" email
+    if (passUp) await passUp; // the account's plan is fetched after it, so the "which plan" question and the paywall never cover it
     if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); LOCK.refresh(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
     if (iapWanted()) iapSyncSoon();
     if (!cloud.user) LOCK.refresh();
     if (!cloud.user) syncedFor = null; // signing out and back in (or in as someone else) runs the sync again
-    if (cloud.recovery && cloud.user) { cloud.recovery = false; newPassSheet(); } // arrived from a "reset my password" email
     if (cloud.user && !gated) noteOpen();
     if (!gated) ensureIntro();
-    if (S.tab === 'pantry' || S.tab === 'settings') render(); else refreshTrialPill();
+    if (S.tab === 'pantry' || S.tab === 'settings' || isLocked() !== drawnLocked) render(); else refreshTrialPill(); // the page was drawn before the account had answered
     if (S.pendingBuy && cloud.user && !hasAccess()) { S.pendingBuy = false; save(); closeSheet(); buySheet(); }
   });
   if (cloud.enabled) { cloud.status = 'loading'; gateScreen(); }
   initCloud();
   growthReady().then((ok) => { GROWTH_OK = ok; if (!ok) return; if (S.tab === 'settings') render(); const g = document.getElementById('gate'); if (!g.hidden) { g.dataset.key = ''; gateScreen(); } if (S.mate?.code && !hasAccess()) refreshMates(); }); // a mate may have planned their week since last time
   // Coming back from Stripe: re-check access without a manual refresh, and keep checking for a minute after a Buy tap.
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { recheckAccess(false); rollWeeks(); syncOnFocus(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { takeOtherTab(); recheckAccess(false); rollWeeks(); syncOnFocus(); } });
   window.addEventListener('focus', () => recheckAccess(false));
+  window.addEventListener('storage', (e) => { if (e.key !== KEY) return; if (e.newValue) takeOtherTab(); else location.reload(); }); // saved, or wiped, in another tab
+  window.addEventListener('pageshow', takeOtherTab); // Safari and Chrome can bring back a page that heard nothing meanwhile
   setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
+  setInterval(newMonday, 60000);
   if (isNative()) applyReminders(false);
+  if (isNative()) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyReminders(false); }); // a cook may have gone since the app was last open
   if ('serviceWorker' in navigator && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-// A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks) and whenever the app is brought back.
-function rollWeeks() { const before = S.thisMon; setupWeeks(); if (S.thisMon !== before) { if (!S.weeks[S.activeWeek]) S.activeWeek = S.thisMon; planAdd = null; save(); render({ top: true }); toast('New week: your plan has moved along.'); } }
+// A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks), whenever the app is brought back, and by itself if it is
+// left open over midnight. It waits for anyone cooking or with a sheet open: the meal in front of them must not become next week's.
+const newMonday = () => { if (S.thisMon !== mondayOf(new Date())) rollWeeks(); };
+function rollWeeks() { const before = S.thisMon; if (before !== mondayOf(new Date()) && (CM.id || !document.getElementById('sheet').hidden)) return; setupWeeks(); if (S.thisMon !== before) { planAdd = null; save(); render({ top: true }); toast('New week: your plan has moved along.'); } }
 // The iPhone app: tell the App Store who is signed in, fetch Apple's price, and check what this account has bought. Once per account.
 let iapFor = null;
 function iapSyncSoon() {
   const k = cloud.user?.id || ''; if (k === iapFor) return; iapFor = k;
-  const was = premium(); iapSync().then(() => { if (premium() !== was || S.tab === 'settings') render(); else refreshTrialPill(); if (!document.getElementById('paywall').hidden) renderPaywall(); });
+  const was = premium(); iapSync().then(() => storeSaid(was));
+}
+// The App Store also speaks up by itself while the app is open: a purchase that was waiting is approved, a plan has renewed, a refund.
+onStoreNews((take) => { const was = premium(); take(); storeSaid(was); });
+function storeSaid(was) {
+  if (premium() !== was || S.tab === 'settings') render(); else refreshTrialPill();
+  if (document.getElementById('paywall').hidden || PW.busy) return; // a purchase still going through finishes by itself (iapDone)
+  if (!was && storePremium()) iapDone({ ok: true, sub: storePremium() }); else renderPaywall();
 }
 function iapDone(r, el, none) {
   if (el) el.disabled = false; PW.busy = false;
@@ -511,12 +567,18 @@ function iapDone(r, el, none) {
   }
 }
 // Shop and cook reminders (the iPhone app only). Set again whenever the switch or the cook day changes.
+const MUTED_KEY = 'fuel:reminders-muted'; let remindMuted = false; // the reminders are on, but the iPhone does not allow them
 async function applyReminders(say) {
   if (!isNative()) return;
-  const on = !!S.settings.remind; const w = S.weeks?.[S.thisMon];
-  const ok = await setReminders(on, w?.cookDay ?? 6);
-  if (on && !ok) { S.settings.remind = false; save(); if (S.tab === 'settings') render(); if (say) toast('Notifications are off for FU£L. Turn them on in your iPhone Settings.', 5000); }
+  const on = !!S.settings.remind, weeks = [S.thisMon, S.nextMon].filter((k) => S.weeks?.[k]);
+  const next = weeks.find((k) => new Date(`${cookDate(S.weeks[k], k)}T10:00`) > new Date()) || weeks.at(-1); // the next cook to come: this week's may have gone already
+  const ok = await setReminders(on, S.weeks?.[next]?.cookDay ?? 6);
+  if (on && !ok && say) { S.settings.remind = false; save(); if (S.tab === 'settings') render(); toast('Notifications are off for FU£L. Turn them on in your iPhone Settings.', 5000); }
   else if (say) toast(on ? 'Reminders on: the evening before cook day, and that morning.' : 'Reminders off', 3500);
+  // Turned off in iPhone Settings since: the switch stays as they left it, so the reminders come back when they are allowed again. Said once. Kept out of the saved plan: their other phone may allow them.
+  const was = remindMuted; remindMuted = on && !ok && !say; let told = false; try { told = localStorage.getItem(MUTED_KEY) === '1'; if (!remindMuted) localStorage.removeItem(MUTED_KEY); else localStorage.setItem(MUTED_KEY, '1'); } catch {}
+  if (remindMuted !== was && S.tab === 'settings') render();
+  if (remindMuted && !told) toast('Your shop and cook reminders cannot appear: notifications are off for FU£L. Turn them on in your iPhone Settings.', 6000);
 }
 let recheckBusy = false;
 async function recheckAccess(manual) {
@@ -527,56 +589,118 @@ async function recheckAccess(manual) {
   else if (manual) toast('Not unlocked yet. Give it a few seconds and try again.');
 }
 
-// On any sign-in (at boot or from the gate): take the account's saved copy if it's newer, otherwise send this phone's copy up.
-let syncedFor = null;
-// Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code) stays.
-function applyRemote(data, msg) {
-  const rd = cleanState(data);
-  const keep = { tab: S.tab, trial: S.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, owner: cloud.user?.id || S.owner };
+// On any sign-in (at boot or from the gate): take the account's saved copy if it's newer, otherwise send this phone's copy up if it has changed.
+let syncedFor = null, syncAgain = null, putOff = false;
+if (S.signedOutEdits === true && signedInHere()) S.signedOutEdits = false; // up to v110 every open set this, signed in or not
+firstNote(S);
+const ASIDE = 'fuel:aside'; try { if (!localStorage.getItem(KEY)) localStorage.removeItem(ASIDE); } catch {} // a phone that was cleared
+// A new sign-in starts from an empty plan until the account has loaded. The plan that was here is put aside, and is back when its owner signs in here again. Once the new account has loaded it is dropped (settled), unless it has changes its own account has not got: then it waits on this phone, out of sight. More than one can wait: each has the one before it under it.
+function aside() { const out = []; try { for (let st = JSON.parse(localStorage.getItem(ASIDE)); st; st = st.under) out.push(st); } catch {} return out; }
+function keepAside(list) { if (list.length) localStorage.setItem(ASIDE, JSON.stringify(list.reduceRight((under, st) => ({ ...st, under }), undefined))); else localStorage.removeItem(ASIDE); }
+function startEmpty(uid) {
+  if (!S.owner || S.owner === uid) return; const list = aside(), back = list.find((st) => st.owner === uid), waits = !!S.settings.onboarded && (!!S.signedOutEdits || !!agreed(S.owner)?.first || agreed(S.owner)?.at !== (S.updatedAt || '')); // first: never compared with the account since an update, so nobody knows
+  try { keepAside([{ ...S, waits }, ...list.filter((st) => st.owner !== uid && st.owner !== S.owner)]); } catch { return; }
+  const mate = S.mate; let mine = { mate }; if (back) { const { under, waits: had, ...st } = back; mine = cleanState(st); } for (const k of Object.keys(S)) delete S[k]; Object.assign(S, baseState(), mine, { tab: 'home' });
+  bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); render({ top: true }); if (waits && !back) toast('This account has its own plan. The one that was here waits on this phone for its own account.', 7000);
+}
+const accountCopy = (data) => cleanState(JSON.parse(JSON.stringify(data)));
+const CLASH = 'Both your devices changed the same thing. The newer change stays, so check your plan.', DOUBT = 'Foods, recipes and weigh-ins from both your devices were kept. If something you removed is back, remove it again.';
+// The account has been read. What each phone changed since the two last agreed is kept from both, piece by piece, and so are the ticks. Where both changed the same piece (a whole week is one piece), the newer change stays, or, where that is not known, the plan changed last.
+function settle(theirs, msg) {
+  const had = basis(theirs) || asItStands(S), same = theirs.updatedAt === had.at, news = had.first || !same, more = changedHere(had);
+  const old = had.first && !S.planEdit; // from a version that did not note when the plan was changed
+  if (news && !same && !((old ? had.at : S.planEdit) > (!old && theirs.planEdit || theirs.updatedAt))) return applyRemote(theirs, msg, had);
+  const rd = accountCopy(theirs); agree(theirs.updatedAt, rd, theirs.by); const join = news && joinHere(rd, same ? { ...had, lists: true, ticks: null } : had, true, theirs.updatedAt > had.at); // the same version, but older versions could leave a weigh-in or a recipe on one phone only
+  if (news && S.updatedAt <= theirs.updatedAt && (!same || join.ahead)) S.updatedAt = stampAfter(theirs.updatedAt);
+  if (more && S.updatedAt > theirs.updatedAt) owing();
+  if (join) S.replaced = [...(theirs.replaced || []), ...(join.lost.length ? [theirs.updatedAt] : [])].slice(-5); // so that the phone that made those changes can say so
+  save(true); if (join) { render(); if (join.beat.length || (!had.first && theirs.replaced?.includes(had.at))) toast(CLASH, 5000); else if (join.doubt) toast(DOUBT, 5000); }
+}
+const changedHere = (had) => had.first || had.more || S.planEdit > had.at; // more than ticks, since the two last agreed
+// What the other copy has changed goes onto the plan on this phone. mine: the plan here is this phone's own, and the other copy is the account's.
+function joinHere(other, had, mine, newer, all = true) { // all: not only the ticks
+  const r = had && all ? joinInto(S, other, had, mine, newer) : { lost: [], beat: [], weeks: [] }; bustCaches(); setupWeeks(() => {}); applyTheme();
+  const ticked = (had?.ticks && addTicks(S.weeks, ticksOf(other), had)) || [], any = new Set([...r.weeks, ...ticked]);
+  for (const m of ticked) for (const [k, b] of Object.entries(other.weeks?.[m]?.bought || {})) if (S.weeks[m].ticks[k]) (S.weeks[m].bought ||= {})[k] ??= b; // what a tick covered on the other phone comes with it
+  if (had && all && !had.foods) for (const [m, w] of Object.entries(other.weeks || {})) if (w?.cupChecked && S.weeks[m]) S.weeks[m].cupChecked = true;
+  if (any.size) shopsDone(any); r.ticked = ticked.length; return r; // what the ticks finish is saved with them
+}
+// Ticks that came together can finish the shop of a week that is not on screen. shopDone works on the week on screen, so each is put there for a moment. Last week's is left as it was. An amount written at the check-in stays: shopDone puts its own sum there.
+function shopsDone(weeks) { const on = S.activeWeek; for (const k of weeks) if (k >= S.thisMon) { const log = S.spendLog?.[k]; S.activeWeek = k; shopDone(W()); if (log?.source) S.spendLog[k] = log; } S.activeWeek = on; }
+// Put the account's copy on this phone. What belongs to the phone (which tab, the free-week clock, the mate code, the tips and news already read) stays.
+function applyRemote(data, msg, had, newer = data.updatedAt > had?.at) {
+  const rd = accountCopy(data), here = JSON.parse(JSON.stringify(S)), ours = had && (had.foods || changedHere(had)); agree(data.updatedAt, rd, data.by); // copies, and noted first: what this phone changed goes onto the account's below, and must not count as the account's
+  const keep = { tab: S.tab, trial: S.trial || rd.trial, mate: S.mate || rd.mate, refSent: { ...(rd.refSent || {}), ...(S.refSent || {}) }, stepPlanned: S.stepPlanned || rd.stepPlanned, tips: S.tips || rd.tips, seenVersion: S.seenVersion || rd.seenVersion, pwSeen: S.pwSeen || rd.pwSeen, signedOutEdits: false, planEdit: rd.planEdit || rd.updatedAt, owner: cloud.user?.id || S.owner };
   if (rd.trial?.start && S.trial?.start && rd.trial.start < S.trial.start) keep.trial = rd.trial; // the earlier free-week start wins
-  Object.assign(S, rd, keep); bustCaches(); setupWeeks(); planAdd = null; applyTheme(); save(); render(); if (msg) toast(msg);
+  if (had && !(ours && rd.weeks)) rd.weeks = { ...here.weeks, ...rd.weeks }; // no phone takes a week away: the old ones go by the date
+  const own = [...Object.keys(baseState()), 'library', 'monFirst', 'coreSeen']; // always there: the app makes them itself
+  if (had) for (const k of Object.keys(planOf(S))) if (!(k in rd) && !own.includes(k)) delete S[k]; // a list only this phone has comes back with the join, and then goes up
+  Object.assign(S, rd, keep); const join = joinHere(here, had, false, newer, ours); planAdd = null; hideUndo(); if (join.beat.length) S.replaced = [...(data.replaced || []), data.updatedAt].slice(-5); if (join.took) owing(); if (join.took || join.ticked) lastEdits = ''; else saveHere(); save(true); render(); // only what this phone added makes it newer than the account's
+  if (join.lost.length || (had && !had.first && data.replaced?.includes(had.at))) toast(CLASH, 5000); else if (join.doubt) toast(DOUBT, 5000); else if (msg) toast(msg);
   if (S.settings.onboarded && introOpen()) closeIntro();
 }
+// Trying again: after about 1 second, then 2, 4, 8 and so on up to about 5 minutes. No two phones wait the same time, so a server that was down does not get them all back at once.
+function syncLater(ms = Math.min(300000, 1000 * 2 ** cloud.tries++) * (0.5 + Math.random())) { clearTimeout(syncAgain); syncAgain = setTimeout(() => (syncAgain = null, putOff ? 0 : !document.getElementById('sheet').hidden || CM.id ? syncLater(3000) : syncOnSignIn()), ms); } // not while a sheet or the cooking steps are open
+onUnsent(syncLater);
 async function syncOnSignIn() {
-  const remote = await pullState(); const uid = cloud.user?.id; if (!uid) return;
+  clearTimeout(syncAgain); syncAgain = null; startSending(null); putOff = false;
+  if (cloud.user) startEmpty(cloud.user.id); if (cloud.user && !S.owner) { newHere(S, cloud.user.id); saveHere(); }
+  const ourOwn = (had = agreed(S.owner)) => S.owner === cloud.user?.id && !S.signedOutEdits && had?.at !== ''; // the plan on this phone is this account's
+  const notYet = () => { if (cloud.user && !cloud.tries && !ourOwn()) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); }, slow = setTimeout(notYet, 6000); // an answer can also just stay away
+  const remote = await pullState(); clearTimeout(slow); const uid = cloud.user?.id; if (!uid) return;
+  const theirs = remote?.data, ours = ourOwn((theirs && basis(theirs)) || undefined);
+  if (remote === false) { notYet(); syncLater(); return; } // not read: nothing on this phone or in the account is touched
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
   // account and never saved into it: the phone starts from that account's own copy, or from blank.
   if (S.owner && S.owner !== uid) {
     const mate = S.mate; for (const k of Object.keys(S)) delete S[k];
-    Object.assign(S, baseState(), cleanState(remote?.data || {}), { owner: uid, tab: 'home', mate, signedOutEdits: false });
-    bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); save(); render({ top: true }); ensureIntro(); return;
+    Object.assign(S, baseState(), cleanState(theirs || {}), { owner: uid, tab: 'home', mate, signedOutEdits: false });
+    bustCaches(); setupWeeks(); planAdd = null; cookView = null; cookGot.clear(); applyTheme(); if (theirs) agree(theirs.updatedAt, accountCopy(theirs), theirs.by); settled(uid, theirs); render({ top: true }); ensureIntro(); return;
   }
-  S.owner = uid;
   const planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
-  let useRemote = !!(remote && remote.updated_at && (!S.updatedAt || remote.updated_at > S.updatedAt));
+  const had = (theirs && basis(theirs)) || agreed(uid) || asItStands(S, uid);
   // The free week means people now plan BEFORE signing in. If this phone and the account both have a plan, ask which to keep
   // (otherwise a newer phone copy would quietly replace the account's, or the other way round).
-  if (remote?.data && planned(remote.data) && planned(S) && S.signedOutEdits) {
+  // The first open after an update: nothing was noted yet, so it cannot be told whose week is the right one. It asks if a week that is planned on both would lose something.
+  const unsure = theirs && ours && had.first && theirs.updatedAt !== had.at && (theirs.updatedAt > had.at ? drops(theirs, S, S.thisMon) : drops(S, theirs, S.thisMon));
+  if (theirs && planned(theirs) && planned(S) && (!ours || unsure)) {
+    const foods = !ours && ['avoid', 'avoidText', 'allergens'].some((k) => S.settings[k]?.length) ? 'Foods to avoid from this phone are added too' : '';
     const pick = await askChoice('This phone and your account both have a plan. Which do you want?', [
-      { value: 'account', label: 'The one saved to my account', sub: remote.updated_at ? `Last changed ${fmtDate(remote.updated_at.slice(0, 10))}` : '' },
-      { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }]);
-    useRemote = pick !== 'phone';
-  } else if (remote?.data && planned(remote.data) && !planned(S)) useRemote = true;
-  S.signedOutEdits = false;
-  if (useRemote && remote?.data) applyRemote(remote.data, 'Synced from your account');
-  else pushStateSoon(syncable);
+      { value: 'account', label: 'The one saved to my account', sub: [theirs.updatedAt && `Last changed ${fmtDate(theirs.updatedAt.slice(0, 10))}`, foods].filter(Boolean).join('. ') },
+      { value: 'phone', label: 'The one on this phone', sub: 'It replaces the account copy', ghost: true }], true);
+    if (cloud.user?.id !== uid) return;
+    if (!pick) { putOff = true; toast('Nothing changed. FU£L asks again next time, and saves nothing to your account until you pick one.', 5000); return; }
+    const lists = { ...had, lists: true, foods: !ours && pick === 'account', ticks: ours ? had.ticks : null }; // the choice is about the plan: foods to leave out, own recipes, weigh-ins and spending stay from both, and in this account's own plan the ticks too. From a plan made here signed out, the account's plan only takes the foods to leave out
+    if (pick === 'phone') { const rd = accountCopy(theirs); agree(theirs.updatedAt, rd, theirs.by); joinHere(rd, lists, true); delete S.times; S.planEdit = S.updatedAt = stampAfter(theirs.updatedAt); render(); } else applyRemote(theirs, 'Synced from your account', lists); // the plan chosen here is the newest, for the other phone too
+  } else if (theirs && had.at !== '') settle(theirs, 'Synced from your account');
+  else if (theirs) applyRemote(theirs, 'Synced from your account', had, planned(theirs) || !S.settings.onboarded); // a new phone: the account's plan and settings, or, when no meals are planned there, this phone's own
+  settled(uid, theirs);
 }
+function settled(uid, theirs) { S.owner = uid; S.signedOutEdits = false; if (!theirs) { if (!agreed(uid)) newHere(S, uid); S.updatedAt ||= stampAfter(); } try { keepAside(aside().filter((st) => st.waits && st.owner !== uid)); } catch {} saveHere(); startSending(uid); pushStateSoon(syncable); } // from here on edits go up, starting with any the account has not got
 // Two phones on one account: when the app comes back to the front, take the other phone's changes if they are newer (at most twice a minute,
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
 async function syncOnFocus() {
   if (!cloud.user || Date.now() - lastPull < 30000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
-  lastPull = Date.now(); const uid = cloud.user.id;
+  lastPull = Date.now(); noteActive(); if (!maySend()) return syncOnSignIn(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
-  const theirs = Date.parse(remote.data.updatedAt || ''), mine = Date.parse(S.updatedAt || '');
-  if (!(theirs > mine) || !document.getElementById('sheet').hidden) return;
-  applyRemote(remote.data, 'Updated from your other device');
+  if (!document.getElementById('sheet').hidden) return;
+  settle(remote.data, 'Updated from your other device'); pushStateSoon(syncable);
 }
 
+// One rule for every text box on a page. A redraw nobody pressed for (an account save landed, prices came in) would wipe what is being typed, so it waits until the box is left. Pressing something, or a new page, draws at once.
+let drawWaits = false;
+function waitsForTyping(opts) {
+  const box = document.activeElement; if (window.event || opts.top || !box?.closest?.('#view') || !box.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])')) return false;
+  if (!drawWaits) { drawWaits = true; box.addEventListener('blur', () => setTimeout(() => { if (drawWaits) { drawWaits = false; render(); } }, 300), { once: true }); } // a moment later, so the tap that left the box still lands
+  return true;
+}
 // The 1 and 2 on the tab bar turn into ticks: Plan once a meal is picked, Shop once the list is all ticked off. Cook never does (the app can't know you cooked).
 const SUB_SCREENS = ['recipes', 'pantry', 'settings', 'lockin']; // screens reached from More (or a link), not from the tab bar: they carry a Back button
 function markTabs() { const w = W(); if (!w) return; const d = { plan: Object.values(w.portions || {}).some((n) => n > 0), shop: !!w.done }; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('done', !!d[b.dataset.tab])); }
+let drawnLocked = null; // were the padlocks on when the page was last drawn?
 function render(opts = {}) {
+  if (waitsForTyping(opts)) return; drawWaits = false;
   if (weekLocked(S.activeWeek) && !['off', 'loading'].includes(cloud.status)) S.activeWeek = S.thisMon; // not while the account is still loading: a web buyer would look free for a moment
   if (S.tab !== 'shop') { saveUndo = null; saveOpen = false; priceOpen = false; trolleyOpen = false; hideUndo(); } // leaving Shop drops the Undo: the week may be edited elsewhere
   const view = document.getElementById('view'); const y = view.scrollTop;
@@ -585,8 +709,8 @@ function render(opts = {}) {
   const body = page(); const inRecipe = S.tab === 'cook' && !!cookView; // the recipe page and the screens under More carry their own Back, so no brand bar
   view.classList.toggle('has-dock', page === renderPlan || inRecipe); view.classList.toggle('bare', inRecipe);
   const bar = `<div class="brandbar">${S.tab === 'settings' ? '' : `<button class="gear" data-action="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`}<span class="wordmark" aria-label="Fuel">FU<b>£</b>L</span>${S.tab === 'settings' ? '' : trialPill()}</div>`;
-  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar) + body;
-  view.scrollTop = opts.top ? 0 : y; showPill(view);
+  view.innerHTML = (inRecipe || SUB_SCREENS.includes(S.tab) ? '' : bar) + body; drawCannotSave();
+  view.scrollTop = opts.top ? 0 : y; showPill(view); drawnLocked = isLocked();
   view.classList.remove('push', 'pop'); // a page turn never outlives the next draw (an animation paused in the background would leave the page dim)
   if (opts.anim) { void view.offsetWidth; view.classList.add(opts.anim); view.addEventListener('animationend', () => view.classList.remove('push', 'pop'), { once: true }); }
 }
@@ -595,11 +719,11 @@ function render(opts = {}) {
 // One point per week for the spend chart: a till total from a check-in or a ticked-off shop counts as real (filled); a planned week's list price is hollow.
 function spendSeries() {
   const log = S.spendLog || {}; const pts = [];
-  for (const k of [...new Set([...Object.keys(log), ...Object.keys(S.weeks)])].sort()) {
+  for (const k of [...new Set([...Object.keys(log), ...Object.keys(S.weeks).filter((x) => x >= addDays(S.thisMon, -7))])].sort()) {
     const v = log[k];
     if (v && v.total > 0) { pts.push({ key: k, total: v.weekly ?? v.total, kind: v.source === 'till' ? 'till' : 'shop', meals: v.meals || 0 }); continue; }
     const wk = S.weeks[k]; if (!wk || !wk.grid || !Object.values(wk.portions || {}).some((n) => n > 0)) continue;
-    const c = shopTotals(wk).chosen; if (c && c.lines.length) pts.push({ key: k, total: c.weekly, kind: 'list', meals: P.gridStats(wk.grid, REC(), ING(), snackExtra(wk), wk.days).filled });
+    const c = shopTotals(wk, { whole: k < S.thisMon }).chosen; if (c && c.lines.length) pts.push({ key: k, total: c.weekly, kind: 'list', meals: P.gridStats(wk.grid, REC(), ING(), snackExtra(wk), wk.days).filled });
   }
   return pts.slice(-8);
 }
@@ -613,23 +737,27 @@ function sparkline(pts, { refY = null, H = 92, W = 300 } = {}) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${refY != null ? `<line x1="0" x2="${W}" y1="${y(refY).toFixed(1)}" y2="${y(refY).toFixed(1)}" class="refline"/>` : ''}<polyline points="${line}"/>${dots}${labels}${lastLabel}</svg>`;
 }
 // v100 Home: where the week is at. Three step chips, the next thing to do with one arrow, and a thin line for how far through you are.
+const onlyTubs = (w) => !Object.keys(weekCounts(w, { live: true })).length && Object.values(lockedCells(w)).some((v) => P.isTub(v));
 function homeTop(w) {
   const recipes = REC(), ing = ING();
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length > 0;
   const T = planned ? shopTotals(w) : null; const c = T ? T.chosen : null; const lines = c ? c.lines : []; // every line on the list, basics included, so Home and Shop count the same
   const ticked = c ? lines.filter((l) => w.ticks[`${c.shop}:${l.id}`]).length : 0;
-  const rs = planned ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true }), recipes) : null;
+  const rs = planned ? P.runSheet(weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true }), recipes) : null;
   const cookGone = planned && cookDate(w, S.activeWeek) < todayISO();
   const due = checkinWeeks();
-  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: !!w.done }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w)) }];
+  // nothing to cook = what is left to eat is all freezer tubs; nothing to buy = that, or it is all in Pantry already
+  const noCook = onlyTubs(w), noShop = planned && !Object.keys(T.needs).length && (noCook || Object.keys(T.counts).length > 0);
+  const steps = [{ k: 'plan', word: 'Plan', done: planned }, { k: 'shop', word: 'Shop', done: noShop || (!!w.done && !(T?.byShop[w.done.shop]?.lines || []).some((l) => !l.got)) }, { k: 'cook', word: 'Cook', done: planned && ((cookGone && !!w.done) || cookedAll(w) || noCook) }];
   const left = steps.filter((x) => !x.done).length; const now = steps.findIndex((x) => !x.done);
   const chips = `<div class="hsteps">${steps.map((x, i) => `${i ? '<i></i>' : ''}<button class="${x.done ? 'done' : i === now ? 'now' : ''}" data-action="go-tab" data-to="${x.k}">${x.word}${x.done ? ic('check', 14) : ''}</button>`).join('')}<span>${left ? `${left} to go` : 'All done'}</span></div>`;
-  let next = null;
+  let next = null; const again = lines.filter((l) => l.more).length; // ticked, but open again for the extra
   if (due.length && !isLocked()) next = { eye: 'Sunday check-in', title: due[0] === S.thisMon ? 'Check in on this week' : `Check in on ${fmtDate(due[0])}`, sub: 'Under a minute', attrs: `data-action="checkin-start" data-week="${due[0]}"` };
   else if (!planned) next = null;
-  else if (now === 1) next = { eye: 'Next · step 2 of 3', title: c && lines.length ? `Shop at ${esc(P.SHOP_NAMES[c.shop])}` : 'Shop', sub: c && lines.length ? `${lines.length - ticked} to get${ticked ? ` · ${ticked} in the trolley` : ''}` : 'Your list is ready', attrs: 'data-action="go-tab" data-to="shop"' };
+  else if (now === 1) next = { eye: 'Next · step 2 of 3', title: c && lines.length ? `Shop at ${esc(P.SHOP_NAMES[c.shop])}` : 'Shop', sub: c && lines.length ? `${lines.length - ticked + again} to get${ticked > again ? ` · ${ticked - again} in the trolley` : ''}` : 'Your list is ready', attrs: 'data-action="go-tab" data-to="shop"' };
   else if (now === 2) next = { eye: 'Next · step 3 of 3', title: `Cook ${cookShort(w)}${cookGone ? ' · gone' : ''}`, sub: rs && rs.list.length ? `${rs.list.length} recipe${rs.list.length === 1 ? '' : 's'} · ${rs.minutes} min` : 'Nothing to batch cook', attrs: 'data-action="go-tab" data-to="cook"' };
   else if (S.activeWeek === S.thisMon) next = { eye: 'Week sorted', title: 'Plan next week', sub: weekLocked(S.nextMon) ? 'Opens on Friday, or now with Premium' : `${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}`, attrs: `data-action="go-tab" data-to="plan" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}` };
+  if (!isLocked() && LOCK.late(due[0])) next.sub = 'Too late for January points';
   const nextHtml = next ? `<button class="nextrow" ${next.attrs}><span class="grow"><small>${next.eye}</small><b>${next.title}</b><span>${next.sub}</span></span><i>${ic('go', 20)}</i></button><div class="pline"><i style="width:${Math.round(((3 - left) / 3) * 100)}%"></i></div>` : '';
   const nxt = S.weeks[S.nextMon]; const nextPlanned = Object.values(nxt?.portions || {}).some((n) => n > 0);
   const nudge = S.activeWeek === S.thisMon && todayIdx() >= 5 && !nextPlanned && now !== -1 ? `<button class="hlink" data-action="go-tab" data-to="plan" data-week="${S.nextMon}">Next week is not planned yet${ic('go', 14)}</button>` : '';
@@ -637,9 +765,9 @@ function homeTop(w) {
 }
 // v100: this week's meals as photos, on Home. Tapping one opens it on Cook.
 function homeMenu(w) {
-  const items = Object.entries(P.gridCounts(w.grid)).filter(([id, n]) => n > 0 && recById(id)).sort((a, b) => b[1] - a[1]);
+  const items = Object.entries(P.gridCounts(liveGrid(w))).filter(([id, n]) => n > 0 && recById(id)).sort((a, b) => b[1] - a[1]);
   if (!items.length) return '';
-  return `<div class="hmenu-h"><h2>On the menu</h2><span>Tap one to cook it</span></div><div class="hmenu">${items.map(([id, n]) => { const r = recById(id); return `<button class="hmeal" data-action="cook-open" data-id="${id}" aria-label="${esc(r.name)}: open on Cook">${photoImg(r)}<span class="mt-scrim"></span><b class="mt-cnt">×${n}</b><span class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${r.cookMinutes ? `${r.cookMinutes} min` : 'No cooking'}</span></span></button>`; }).join('')}</div>`;
+  return `<div class="hmenu-h"><h2>On the menu</h2><span>Tap one to cook it</span></div><div class="hmenu">${items.map(([id, n]) => { const r = recById(id); return `<button class="hmeal" data-action="cook-open" data-id="${id}" aria-label="${esc(r.name)}: open on Cook">${photoImg(r)}<span class="mt-scrim"></span><b class="mt-cnt">×${n}</b><span class="mt-txt"><b class="mt-name">${esc(r.name)}</b><span>${r.cookMinutes ? `${r.cookMinutes} min` : 'No cooking'}</span>${hasTag(r)}</span></button>`; }).join('')}</div>`;
 }
 // v107: what adds up over the weeks. Worked out from the check-ins every time, never trusted from a stored number.
 const streakNow = () => M.streakFor(S, S.thisMon);
@@ -663,14 +791,15 @@ function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
   const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${/^Week of/.test(lab) ? 'to' : `${fmtDate(S.activeWeek)} –`} ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
-  const next = homeTop(w);
+  const next = clashNote() + homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
   if (!planned) return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen; const budget = st0.budget, target = st0.proteinTarget;
-  const food = c ? c.weekly : 0; const pm = mealCost(food, st.filled); const over = food > budget + 0.004;
+  const food = c ? c.weekly : 0; const pm = mealCost(c ? mealsFood(w, c) : 0, st.filled); const over = food > budget + 0.004;
   const live = w.days.map((on, i) => on && !isPast(i)); const lowDays = st.perDay.map((p, i) => ({ p, i })).filter(({ p, i }) => live[i] && p < target);
-  const pair = `<div class="pair"><div class="pc onp pcshop"><button class="pcmain" data-action="go-tab" data-to="shop"><small>Food at ${c ? esc(P.SHOP_NAMES[c.shop]) : 'the shop'}</small><b>${P.gbp(food)}</b><span class="${over ? 'bad' : ''}">${over ? `${P.gbp(food - budget)} over your ${P.gbp(budget)}` : `${P.gbp(budget - food)} under your ${P.gbp(budget)}`}</span></button>${c ? `<button class="pcswap" ${isLocked() ? 'data-action="set-sheet" data-sheet="myshop"' : 'data-action="shop-sheet"'}>Change shop${ic('right', 14)}</button>` : ''}</div><button class="pc" data-action="go-tab" data-to="plan"><small>Protein a day</small><b>${st.avg}g</b><span class="${lowDays.length ? 'bad' : ''}">${lowDays.length ? `${lowDays.length} day${lowDays.length > 1 ? 's' : ''} short of ${target}g` : `On target · ${target}g`}</span></button></div>`;
+  const noneLeft = !live.some(Boolean); // every planned day has gone: there is nothing left to be under budget or on target with
+  const pair = `<div class="pair"><div class="pc onp pcshop"><button class="pcmain" data-action="go-tab" data-to="shop"><small>Food at ${c ? esc(P.SHOP_NAMES[c.shop]) : 'the shop'}</small><b>${P.gbp(food)}</b><span class="${over ? 'bad' : ''}">${noneLeft && !food ? 'Nothing left to buy' : over ? `${P.gbp(food - budget)} over your ${P.gbp(budget)}` : `${P.gbp(budget - food)} under your ${P.gbp(budget)}`}</span></button>${c ? `<button class="pcswap" ${isLocked() ? 'data-action="set-sheet" data-sheet="myshop"' : 'data-action="shop-sheet"'}>Change shop${ic('right', 14)}</button>` : ''}</div><button class="pc" data-action="go-tab" data-to="plan"><small>Protein a day</small><b>${noneLeft ? '–' : `${st.avg}g`}</b><span class="${lowDays.length ? 'bad' : ''}">${noneLeft ? 'No days left' : lowDays.length ? `${lowDays.length} day${lowDays.length > 1 ? 's' : ''} short of ${target}g` : `On target · ${target}g`}</span></button></div>`;
   const daysLeft = live.filter(Boolean).length; const freezer = Object.values(S.tubs || {}).reduce((t, n) => t + n, 0);
   const rows = `<div class="hrows"><div><span>Meals to go</span><b>${st.filled}${S.activeWeek === S.thisMon && todayIdx() > 0 ? ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : ''}</b></div>${pm ? `<div><span>A meal costs</span><b>${P.gbp(pm)}</b></div>` : ''}<div><span>Cook day</span><b>${cookShort(w)}</b></div>${freezer ? `<div><span>In the freezer</span><b>${freezer} tub${freezer > 1 ? 's' : ''}</b></div>` : ''}</div>`;
   const max = Math.max(target * 1.2, ...st.perDay);
@@ -688,7 +817,7 @@ function renderHome() {
     const goalName = { build: 'building muscle', lean: 'staying lean', lose: 'losing fat', eatwell: 'eating well' }[st0.goal] || st0.goal;
     const svg = sparkline(wt.points.slice(-8).map((p) => ({ v: p.kg, label: fmtDate(p.date), title: `${fmtDate(p.date)}: ${p.kg} kg`, valLabel: `${p.kg} kg` })));
     const sug = st0.adjustTargets === false ? null : adjustSuggestion(st0.goal, S.weights, todayISO(), S.adjSnooze);
-    const verdict = wt.points.length < 3 || wt.days < 21 ? `${wt.points.length} weigh-in${wt.points.length > 1 ? 's' : ''}. After 3 weeks there's enough to read a trend.` : sug ? '' : st0.goal === 'build' ? `Up ${wt.change} kg over ${wt.days} days: moving the right way for ${goalName}.` : st0.goal === 'lose' ? `${wt.change} kg over ${wt.days} days: moving the right way for ${goalName}.` : `${wt.change >= 0 ? '+' : ''}${wt.change} kg over ${wt.days} days.`;
+    const verdict = wt.points.length < 3 || wt.days < 21 ? `${wt.points.length} weigh-in${wt.points.length > 1 ? 's' : ''}. After 3 weeks there's enough to read a trend.` : sug ? '' : st0.goal === 'build' && wt.change > 0 ? `Up ${wt.change} kg over ${wt.days} days: moving the right way for ${goalName}.` : st0.goal === 'lose' && wt.change < 0 ? `${wt.change} kg over ${wt.days} days: moving the right way for ${goalName}.` : `${wt.change >= 0 ? '+' : ''}${wt.change} kg over ${wt.days} days.`;
     weight = `<div class="card"><div class="row"><span class="grow lbl">${ic('scale', 15)}Weight · ${goalName}</span><button class="btn ghost small" data-action="weigh-add">Add today</button></div>${svg}<p class="small muted" style="margin:4px 0 0">${esc(verdict)}</p></div>`
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
   }
@@ -706,35 +835,55 @@ function renderMore() {
   return `<h1>More</h1>${memoryChips('streak')}
   ${LOCK.on() ? gl('', gr('Lock-In', '', 'data-action="go-tab" data-to="lockin"', { icon: 'flame', sub: 'The feed and the January Challenge' })) : ''}
   ${gl('', gr('Recipes', `${REC().filter((r) => inLibrary(r.id)).length} in your list`, 'data-action="go-tab" data-to="recipes"', { icon: 'book' }) + gr('Pantry', 'What you have', 'data-action="go-tab" data-to="pantry"', { icon: 'tub' }) + gr('Settings', '', 'data-action="go-tab" data-to="settings"', { icon: 'cog' }))}
-  ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, isLocked() ? lockMark() : 'Due', `data-action="checkin-start" data-week="${k}"${lockAttr('ahead')}`, { icon: 'check', cls: 'due' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', isLocked() ? lockMark() : done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"${lockAttr('ahead')}`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
+  ${gl('Sunday check-in', due.map((k) => gr(`Check in on ${k === S.thisMon ? 'this week' : `the week of ${fmtDate(k)}`}`, isLocked() ? lockMark() : 'Due', `data-action="checkin-start" data-week="${k}"${lockAttr('ahead')}`, { icon: 'check', cls: 'due', sub: LOCK.late(k) ? 'Too late for January points. It still counts for your weeks in a row.' : '' })).join('') + (due.includes(S.thisMon) ? '' : gr(done ? 'Check in on this week again' : 'Check in on this week early', isLocked() ? lockMark() : done ? 'Done' : '', `data-action="checkin-start" data-week="${S.thisMon}"${lockAttr('ahead')}`, { icon: 'check' })), 'Three taps: what got eaten, the till, the portions. Next week plans itself from it.')}
   ${gl('About', gr('What is new', APP_VERSION, 'data-action="set-sheet" data-sheet="whatsnew"') + grLink('Help and contact', 'support.html') + (LOCK.on() ? grLink('Community guidelines', 'community-guidelines.html') : '') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
   <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION}<br>Most meal photos are AI-made for FU£L; the rest are by the people in Photo credits.</p>`;
 }
 
 // ----- Plan -----
-const AVOID = {
-  fish: { label: 'Fish & tuna', ids: ['tuna', 'salmon', 'prawns'] }, pork: { label: 'Pork', ids: ['pork_mince_5', 'nduja'] }, beef: { label: 'Beef', ids: ['beef_mince_5'] },
-  thigh: { label: 'Chicken thighs', ids: ['chicken_thigh'] }, eggs: { label: 'Eggs', ids: ['egg'] }, dairy: { label: 'Dairy', ids: ['cheddar', 'skyr', 'cottage_cheese', 'milk', 'butter', 'parmesan'] },
-  spicy: { label: 'Spicy food', ids: ['sriracha', 'chilli_powder', 'curry_paste'] }, nuts: { label: 'Peanuts', ids: ['peanut_butter'] }, coconut: { label: 'Coconut', ids: ['coconut_milk'] },
-};
+const AVOID = M.AVOID; // the lists live in memory.js, where a test keeps them complete
 function avoidedIds() { return new Set((S.settings.avoid || []).flatMap((k) => AVOID[k]?.ids || [])); }
-// Free-text avoids ("mushrooms", "prawn") match ingredient names and recipe names, loosely singular/plural.
-function avoidTerms() { return (S.settings.avoidText || []).map((t) => t.toLowerCase().replace(/s$/, '')).filter(Boolean); }
+// Free-text avoids ("mushrooms", "gluten", "nuts"): what each one covers is worked out in memory.js, once per change of the words or the recipes.
+let TYPED = { key: '', raw: null, list: [], byId: {} };
+function avoidTyped() { const words = S.settings.avoidText || [], key = words.join('|'), raw = RAW(); if (TYPED.key !== key || TYPED.raw !== raw) { const names = [...ING(), ...raw].map((x) => x.name); TYPED = { key, raw, list: words.map((t) => M.typedMeans(t, names)), byId: Object.fromEntries(ING().map((i) => [i.id, i])) }; } return TYPED.list; }
+const typedHides = (r, means) => M.typedHides(r, means, { byId: TYPED.byId, resolve: resolveFor(null), allergens: DATA.allergens, groups: AVOID });
+// Typed words that hide no meal at all (a spelling, a food we do not cook with, or the allergen list did not load): said out loud, never shown as if they worked.
+function idleWords() { const means = avoidTyped(); return (S.settings.avoidText || []).filter((t, i) => !RAW().some((r) => typedHides(r, [means[i]]))); }
 // What the recipe is known to contain of the allergens you picked (data/allergens.json). Not in that file = unknown, so an empty answer never means safe.
 function flagged(r) { const mine = S.settings.allergens || []; if (!mine.length || !DATA.allergens) return []; return M.allergensIn(r, DATA.allergens, resolveFor(null)).filter((a) => mine.includes(a)); }
 const needs = (r) => M.needsText(M.missingKit(r, M.kitOf(S.settings))); // "Needs an oven", or nothing
 const canCook = (r) => !M.missingKit(r, M.kitOf(S.settings)).length;
 const canSuggest = (r) => !isAvoided(r) && canCook(r);
 const allergenWords = (list) => list.map((a) => M.ALLERGENS[a].toLowerCase()).join(', ');
+// A meal you planned (or open) that has one of your allergens: a tag beside its name in a list, a line of its own on its page.
+const hasTag = (r) => (flagged(r).length ? `<span class="badge warn">has ${allergenWords(flagged(r))}</span>` : '');
+const hasNote = (r) => (flagged(r).length ? `<div class="warn-box"><b>Has ${allergenWords(flagged(r))}.</b> That is on your allergen list.</div>` : '');
 function isAvoided(r) {
   if (flagged(r).length) return true;
   const av = avoidedIds(); if (av.size > 0 && r.ingredients.some((x) => av.has(x.id))) return true;
-  const terms = avoidTerms(); if (!terms.length) return false;
-  const names = [r.name, ...r.ingredients.map((x) => ingById(x.id)?.name || x.id)].join(' | ').toLowerCase();
-  return terms.some((t) => names.includes(t));
+  const typed = avoidTyped(); return typed.length > 0 && typedHides(r, typed);
 }
-function avoidTextChips(action) { return `<div class="chip-row" style="margin-top:8px">${(S.settings.avoidText || []).map((t) => `<button class="chip on" data-action="${action}" data-term="${esc(t)}">${esc(t)} ×</button>`).join('')}</div>`; }
-function addAvoidText(inputId) { const inp = document.getElementById(inputId); const v = (inp?.value || '').trim().toLowerCase().slice(0, 40); if (!v) return false; S.settings.avoidText ||= []; if (S.settings.avoidText.length >= 40) return false; if (!S.settings.avoidText.includes(v)) S.settings.avoidText.push(v); save(); return true; }
+// Meals planned before something was ticked, typed or put on the allergen list, this week (from today) and next. A tick never changes a planned week by itself:
+// this says which meals, on the sheet you ticked it on and on Home, Plan and Shop, and takes them out if you tap the button.
+const firstDay = (key) => (key === S.thisMon ? (new Date().getDay() + 6) % 7 : 0);
+const clashes = () => [S.thisMon, S.nextMon].map((key) => ({ key, ids: M.plannedThat(S.weeks[key], (id) => { const r = recById(id); return !!r && isAvoided(r); }, firstDay(key)) })).filter((c) => c.ids.length);
+function clashNote() {
+  const list = clashes(), many = list.reduce((n, c) => n + c.ids.length, 0) > 1; if (!list.length) return '';
+  const name = (r) => `${esc(r.name)}${flagged(r).length ? ` (${allergenWords(flagged(r))})` : ''}`;
+  return `<div class="warn-box"><b>Still in your plan.</b> ${list.map(({ key, ids }) => `<b>${weekLabel(key)}:</b> ${ids.map((id) => name(recById(id))).join(' · ')}.`).join(' ')} ${many ? 'They have' : 'It has'} something you do not eat.<div class="row" style="margin-top:8px"><button class="btn small" data-action="clash-out">Take ${many ? 'them' : 'it'} out</button></div></div>`;
+}
+function takeOutClashes() {
+  const keys = [S.thisMon, S.nextMon], was = JSON.stringify([keys.map((k) => S.weeks[k]), S.tubs]);
+  for (const { key, ids } of clashes()) { const w = S.weeks[key]; for (const id of M.takeOut(w, ids, firstDay(key))) S.tubs[id] = (S.tubs[id] || 0) + 1; portionsFromGrid(w); }
+  planAdd = null; closeSheet(); render(); showUndo('Taken out. Fill the gaps on Plan.', () => { const [weeks, tubs] = JSON.parse(was); keys.forEach((k, i) => { S.weeks[k] = weeks[i]; }); S.tubs = tubs; planAdd = null; save(); render(); }, 8000);
+}
+function avoidTextChips(action) { const idle = idleWords(), allergy = avoidTyped().some((m) => m.allergens.length); return `<div class="chip-row" style="margin-top:8px">${(S.settings.avoidText || []).map((t) => `<button class="chip ${idle.includes(t) ? '' : 'on'}" data-action="${action}" data-term="${esc(t)}">${esc(t)}${idle.includes(t) ? ': hides nothing' : ''} ×</button>`).join('')}</div>${allergy ? '<p class="small muted">Allergies: always check labels. We only know the obvious ones, and brands differ.</p>' : ''}`; }
+function addAvoidText(inputId) {
+  const foods = M.typedFoods(document.getElementById(inputId)?.value); if (!foods.length) return false;
+  S.settings.avoidText ||= []; if (S.settings.avoidText.length >= 40) return false; for (const v of foods) if (S.settings.avoidText.length < 40 && !S.settings.avoidText.includes(v)) S.settings.avoidText.push(v); save();
+  const idle = idleWords().filter((t) => foods.includes(t)); if (idle.length) toast(`No meal mentions ${idle.map((t) => `“${t}”`).join(' or ')}, so nothing is hidden for ${idle.length > 1 ? 'them' : 'it'}. Check the spelling, or type the foods one at a time.`, 6000);
+  return true;
+}
 function removeAvoidText(term) { S.settings.avoidText = (S.settings.avoidText || []).filter((t) => t !== term); save(); }
 function suggestions(n = 6) { const list = REC(), ing = ING(), raw = (RAW_C.byId ||= Object.fromEntries(RAW().map((r) => [r.id, r]))); // ranked on the recipe as written: protein per £ is the same at any portion size, but the rounded resized numbers are not, and the first Quick pick used to swap the chips under your thumb
   return list.filter((r) => inLibrary(r.id) && !r.slots.includes('snack') && canSuggest(r) && r.cookMinutes > 0).map((r) => { const o = raw[r.id] || r, c = P.costPerPortion(o, ing).cost; return { r, score: c ? P.proteinPerPortion(o, ing) / c : 0 }; }).sort((a, b) => b.score - a.score).slice(0, n).map((x) => x.r); }
@@ -749,18 +898,19 @@ function mealMeta(r) {
   const fz = r.freezer ? '<span class="badge">freezes</span>' : (r.fridgeDays ? `<span class="badge warn">fridge ${r.fridgeDays}d</span>` : '<span class="badge">made fresh</span>');
   return `${pp}g protein · ${kcal.toLocaleString()} kcal${cost ? ` · ${cost} a portion` : ''} ${flex}${cold}${fz}`;
 }
+const toCome = (w) => liveDays(w).filter(Boolean).length || 1; // days still to come this week
 function snackExtra(w) {
-  const active = w.days.filter(Boolean).length || 1;
+  const active = w.days.filter(Boolean).length || 1, left = toCome(w);
   let p = 0, k = 0;
-  for (const [id, n] of Object.entries(w.snacks || {})) { const r = recById(id); if (!r || !n) continue; p += metaFor(r).pp * n; k += metaFor(r).kcal * n; }
-  return { protein: p / active, kcal: k / active, count: Object.values(w.snacks || {}).reduce((a, b) => a + b, 0) };
+  for (const [id, n] of Object.entries(w.snacks || {})) { const r = recById(id); if (!r || !n) continue; const a = Math.max(n / active, Math.min(n, left) / left); p += metaFor(r).pp * a; k += metaFor(r).kcal * a; } // a = how many a day: two added on Saturday are one a day too
+  return { protein: p, kcal: k, count: Object.values(w.snacks || {}).reduce((a, b) => a + b, 0) };
 }
 // Everything to buy/cook this week: grid portions plus snack counts.
 function weekCounts(w, opts) { const c = P.gridCounts(opts?.live ? liveGrid(w) : w.grid, opts); for (const [id, n] of Object.entries(w.snacks || {})) if (n > 0 && recById(id)) c[id] = (c[id] || 0) + n; return c; }
-// Cells to make fresh: per-cell flags plus any recipe the user has set to "always fresh".
+// Cells to make fresh: per-cell flags, any recipe the user has set to "always fresh", and anything eaten before the cook.
 function freshMap(w) {
   const m = { ...(w.fresh || {}) };
-  (w.grid || []).forEach((d, i) => { for (const sl of P.SLOTS) { const v = d[sl]; if (P.isRecipeCell(v) && S.freshDefault?.[v]) m[`${i}-${sl}`] = true; } });
+  (w.grid || []).forEach((d, i) => { for (const sl of P.SLOTS) { const v = d[sl]; if (P.isRecipeCell(v) && (S.freshDefault?.[v] || (P.beforeCook(i, sl, w.cookDay) && recById(v)?.cookMinutes > 0))) m[`${i}-${sl}`] = true; } });
   return m;
 }
 function snackBar(w) {
@@ -780,7 +930,7 @@ function planDock(w) {
   return `<div class="plandock" id="plan-dock"><span class="grow"><b>${st.filled >= st.slots ? `Week full · ${st.slots} meals` : `${st.filled} of ${st.slots} meals`}</b><small>${(w.overflow || []).length ? `Some portions won't fit` : `${st.avg}g protein a day · target ${S.settings.proteinTarget}g`}</small></span><button class="btn sun" data-action="plan-week">Done</button></div>`;
 }
 function planTop(w) {
-  const nudge = S.activeWeek === S.thisMon && (todayIdx() >= 5 || !liveDays(w).some(Boolean)) ? `<div class="card tipcard"><h3>${todayIdx() >= 6 ? 'This week is done' : 'This week is nearly done'}</h3><p class="small">Plan next week now so Sunday's cook and shop are sorted.</p><button class="btn small" data-action="week" data-week="${S.nextMon}">Plan next week</button></div>` : '';
+  const nudge = S.activeWeek === S.thisMon && (todayIdx() >= 5 || !liveDays(w).some(Boolean)) ? `<div class="card tipcard"><h3>${todayIdx() >= 6 ? 'This week is done' : 'This week is nearly done'}</h3><p class="small">Plan next week now so Sunday's cook and shop are sorted.</p><button class="btn small" data-action="week" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}>Plan next week</button></div>` : '';
   if (planAdd) return nudge; // Add meals view: the meal list is the page, so nothing above it may grow or shrink while you tick
   const recipes = REC(), ing = ING();
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); // gone days don't count as planned
@@ -794,7 +944,7 @@ function planTop(w) {
   const colours = weekColours(w);
   const cell = (v, i, s) => {
     if (!w.days[i]) return `<div class="cell off"></div>`;
-    if (isPast(i)) { const r = v && !P.isOut(v) ? recById(P.isTub(v) ? P.tubRecipe(v) : v) : null; return `<button class="cell past" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">${r ? esc(r.name) : P.isOut(v) ? 'Not eaten' : '—'}</span>${r ? '<span class="ctag">✓ eaten · tap if not</span>' : ''}</button>`; }
+    if (isPast(i)) { const r = v && !P.isOut(v) ? recById(P.isTub(v) ? P.tubRecipe(v) : v) : null; return `<button class="cell past" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">${r ? esc(r.name) : P.isOut(v) ? 'Not eaten' : '—'}</span>${r ? '<span class="ctag">✓ eaten</span>' : ''}</button>`; }
     if (!v) return `<button class="cell empty" data-action="cell" data-day="${i}" data-slot="${s}">+ add</button>`;
     if (P.isOut(v)) return `<button class="cell out" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">Skipped</span><span class="ctag">nothing bought</span></button>`;
     if (P.isTub(v)) { const r = recById(P.tubRecipe(v)); return `<button class="cell tubcell" style="${mealStyle(P.tubRecipe(v), colours)}" data-action="cell" data-day="${i}" data-slot="${s}"><span class="cname">${esc(r?.name || '')}</span><span class="ctag">from the freezer</span></button>`; }
@@ -821,7 +971,7 @@ function planTop(w) {
   let midweek = '';
   const goneDays = S.activeWeek === S.thisMon ? todayIdx() : 0;
   if (goneDays > 0 && goneDays < 6 && chosen.length) {
-    const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true }), recipes); const t = todayIdx();
+    const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true, live: true }), recipes); const t = todayIdx();
     midweek = `<div class="card midweek"><b>Started on a ${DAY_FULL[t]}?</b><div class="chips" style="margin:6px 0 8px"><em>${goneDays} day${goneDays > 1 ? 's' : ''} gone</em><em>${st.slots} meals</em><em>cook ${cookLabel(w, S.activeWeek)}</em><em>${rs.list.length} recipe${rs.list.length === 1 ? '' : 's'} · ${rs.minutes} min</em></div>${cookDayChips(w)}</div>`;
   }
   const planT = chosen.length ? shopTotals(w) : null, c = planT?.chosen || null;
@@ -829,10 +979,11 @@ function planTop(w) {
     ? `<div class="card numstrip"><div><b>${st.filled}<small>/${st.slots}</small></b><span>${ic('cal', 14)}${gone ? 'to go' : 'meals'}</span></div><div><b>${st.avg}g<small>/${target}</small></b><span>${ic('flame', 14)}protein a day</span></div><div><b>${c && c.lines.length ? P.gbp(c.weekly) : '—'}</b><span>${ic('pound', 14)}${c && c.lines.length ? `at ${esc(P.SHOP_NAMES[c.shop])}` : 'food'}</span></div></div>${c && c.lines.length ? switcher(planT, true) : ''}${limitNote ? `<p class="small muted" style="margin:-4px 0 10px">${limitNote}</p>` : ''}`
     : `<div class="card"><p><b>Nothing planned yet.</b></p><p class="small muted">Pick a few meals and Fuel fits them into your week.</p><button class="btn block" style="margin-top:10px" data-action="autoplan">Plan my week for me</button><button class="btn ghost block" style="margin-top:8px" data-action="plan-add">Choose meals myself</button>${tubHtml}</div>`;
   const gone0 = cookDate(w, S.activeWeek) < todayISO();
-  return `${tips}${nudge}${dueOnPlan().length ? useUpCard(w, true) : ''}${strip}
+  const early = P.DAYS.flatMap((d, i) => { const s = live[i] ? P.SLOTS.filter((x) => P.beforeCook(i, x, w.cookDay) && recById(w.grid[i][x])?.cookMinutes > 0) : []; return s.length ? [i === w.cookDay ? `${d} ${s.join(' and ')}` : d] : []; }); // batch meals eaten before the cook
+  return `${clashNote()}${tips}${nudge}${dueOnPlan().length ? useUpCard(w, true) : ''}${strip}
   ${hasGrid ? `<div class="card gridcard">${gridHtml}${gridTip}${tubHtml}${snackBar(w)}
     <div class="rowbtns"><button class="btn" data-action="plan-add">Change meals</button></div>
-    <div class="rowbtns"><button class="btn ghost" data-action="cookday-sheet">${ic('pan', 16)}Cook day: ${P.DAYS[w.cookDay]} ${fmtDate(cookDate(w, S.activeWeek))}${gone0 ? ' <span style="color:#c81e4a;white-space:nowrap">· gone</span>' : ''}</button></div>
+    <div class="rowbtns"><button class="btn ghost" data-action="cookday-sheet">${ic('pan', 16)}Cook day: ${P.DAYS[w.cookDay]} ${fmtDate(cookDate(w, S.activeWeek))}${gone0 ? ' <span style="color:#c81e4a;white-space:nowrap">· gone</span>' : ''}</button></div>${early.length ? `<p class="small muted" style="margin:8px 0 0">No tubs until the ${DAY_FULL[w.cookDay]} cook, so these are made fresh on the day: ${early.join(', ')}.</p>` : ''}
     <div class="rowbtns quiet">${st.filled ? '<button class="btn ghost small" data-action="share-week">Share my week</button>' : ''}<button class="btn ghost small" data-action="relayout">Re-arrange</button><button class="btn ghost small" data-action="clear-week">Clear week</button></div></div>${midweek}<button class="btn block big sun nextbtn" data-action="go-tab" data-to="shop">Next: Shop</button>` : ''}
   ${installCard()}${overflow}${lateWarnings(w)}`;
 }
@@ -870,7 +1021,7 @@ function renderPlan() {
   const listOpen = planAdd || !everPlanned(); // v88: a planned week shows the grid; the meal list sits behind Change meals
   let pick = '';
   if (listOpen) {
-    const free = P.freeSlots(w.grid, w.days); const colours = weekColours(w);
+    const free = P.freeSlots(w.grid, liveDays(w)); const colours = weekColours(w);
     const slotOf = (r) => (r.slots.includes('snack') ? 'snack' : r.slots[0] === 'breakfast' ? 'breakfast' : 'mains');
     const pool = recipes.filter((r) => !isAvoided(r));
     const isMine = (r) => inLibrary(r.id) && !justAdded.has(r.id);
@@ -897,7 +1048,7 @@ function renderPlan() {
     const start = !everPlanned()
       ? `<div class="card starthero" id="pick-head"><h3>Plan your week</h3><p class="small muted" style="margin:2px 0 12px">Your targets: <b>${st0.proteinTarget}g protein</b> a day · <b>${(st0.kcalTarget || 0).toLocaleString()} kcal</b> · <b>£${st0.budget}</b> a week</p><button class="btn block autoplanbtn" data-action="autoplan">Plan my week for me</button><p class="small muted" style="margin:8px 0 0">One tap fills your week to those targets and prices it at every supermarket we check. Swap any meal after.</p></div><h2 class="orpick">Or pick the meals yourself</h2>`
       : Object.values(w.portions).some((n) => n > 0) ? '' : `<div class="card pickhead" id="pick-head"><button class="btn block autoplanbtn" data-action="autoplan">Plan my week for me</button><p class="small muted" style="margin:8px 0 0">One tap fills the week to your targets and budget. Or add meals yourself below.</p></div>`;
-    pick = `${start}${tabs}${note}${mine.length ? tiles(mine) : '<p class="small muted">None in your list yet: see More ideas.</p>'}${hidden ? `<p class="small muted" style="margin-top:10px">${hidden} hidden because of what you don't eat (Settings).</p>` : ''}${noKit.length ? `<p class="small muted" style="margin-top:10px">${few ? 'The grey ones need' : `${noKit.length} hidden: ${noKit.length === 1 ? 'it needs' : 'they need'}`} something your kitchen does not have (Settings, My kitchen).</p>` : ''}${moreHtml}`;
+    pick = `${start}${tabs}${note}${mine.length ? tiles(mine) : `<p class="small muted">${!extraAll.length ? 'We have none yet that you eat and can cook.' : !isLocked() ? 'None in your list yet: see More ideas.' : `None of the free ones are meals you eat.${start && tab === 'breakfast' ? ' “Plan my week for me” picks others that are.' : ''}`}</p>`}${hidden ? `<p class="small muted" style="margin-top:10px">${hidden} hidden because of what you don't eat (Settings).</p>` : ''}${noKit.length ? `<p class="small muted" style="margin-top:10px">${few ? 'The grey ones need' : `${noKit.length} hidden: ${noKit.length === 1 ? 'it needs' : 'they need'}`} something your kitchen does not have (Settings, My kitchen).</p>` : ''}${moreHtml}`;
   }
   return `${titleRow('Plan', 1, !everPlanned() ? 'Plan your week first. Shop and Cook come next.' : planAdd ? 'Add meals to your week.' : '')}${weekSwitch()}<div id="plan-top">${planTop(w)}</div>
   <div id="plan-sug">${planSug(w)}</div>
@@ -927,7 +1078,7 @@ function refreshPlan(anchor = '.grid2') {
   holdPlace(anchor, () => {
     top.innerHTML = planTop(w); showPill(top);
     const sug = document.getElementById('plan-sug'); if (sug) { const h = planSug(w); if (sug._html !== h) { sug.innerHTML = h; sug._html = h; } }
-    const free = P.freeSlots(w.grid, w.days); const colours = weekColours(w); const tmp = document.createElement('div');
+    const free = P.freeSlots(w.grid, liveDays(w)); const colours = weekColours(w); const tmp = document.createElement('div');
     document.querySelectorAll('#plan-pick [data-row]').forEach((rowEl) => {
       const r = recById(rowEl.dataset.row); if (!r) return;
       tmp.innerHTML = mealTile(r, w, free, colours); const fresh = tmp.firstElementChild;
@@ -945,7 +1096,7 @@ function lateWarnings(w) {
   const out = [];
   for (const [rid, n] of Object.entries(w.portions)) {
     const r = recById(rid); if (!r || !n || r.cookMinutes === 0) continue;
-    const tp = P.tubPlan(r, w.grid, w.cookDay, freshMap(w));
+    const tp = P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w));
     if (tp.late.length) out.push(`<div class="warn-box"><b>${esc(r.name)}</b> keeps ${r.fridgeDays} day${r.fridgeDays === 1 ? '' : 's'} and can't be frozen, so the ${tp.late.map((d) => P.DAYS[d]).join(', ')} portion${tp.late.length > 1 ? 's need' : ' needs'} a second cook midweek. Move ${tp.late.length > 1 ? 'them' : 'it'} earlier or swap for a freezer recipe.</div>`);
   }
   return out.join('');
@@ -955,22 +1106,22 @@ function defaultPortions(r) { return r.slots[0] === 'breakfast' ? 4 : 3; }
 // ----- Cook (v101): how long is left, the next recipe as one big photo with Start cooking on it, the rest as posters. Each opens its own page. -----
 const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
 const REHEAT = { none: 'Eat it cold', microwave: 'Microwave 2–3 min, stir halfway', hob: 'Warm it through in a pan', 'air-fryer': 'Air-fryer 6 min at 180°C' };
-function cookData(w) {
-  const all = weekCounts(w), fm = freshMap(w);
-  const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true }), REC());
+function cookData(w) { // the days still to come, the same meals Shop buys for
+  const all = weekCounts(w, { live: true }), fm = freshMap(w);
+  const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true, live: true }), REC());
   const fresh = Object.entries(all).filter(([rid, n]) => n > 0 && recById(rid)?.cookMinutes === 0).map(([rid, n]) => ({ recipe: recById(rid), portions: n }));
-  for (const c of P.freshCells(w.grid, fm)) { const r = recById(c.id); if (r) fresh.push({ recipe: r, portions: 1, day: P.DAYS[c.day] }); }
+  for (const c of P.freshCells(liveGrid(w), fm)) { const r = recById(c.id); if (r) fresh.push({ recipe: r, portions: 1, day: P.DAYS[c.day] }); }
   const grouped = {};
   for (const x of fresh) { const g = (grouped[x.recipe.id] ||= { recipe: x.recipe, portions: 0, days: [] }); g.portions += x.portions; if (x.day && !g.days.includes(x.day)) g.days.push(x.day); }
   return { rs, fm, fresh: Object.values(grouped) };
 }
-const cookedAll = (w) => { const l = cookData(w).rs.list; return l.length > 0 && l.every((x) => (w.cooked || {})[x.recipe.id]); };
+const cookedAll = (w) => { const l = cookData(w).rs.list, ck = w.cooked || {}; return (l.length > 0 || Object.values(ck).some(Boolean)) && l.every((x) => ck[x.recipe.id]); };
 function renderCook() {
   const w = W(); const { rs, fm, fresh } = cookData(w);
   if (cookView && !rs.list.some((x) => x.recipe.id === cookView) && !fresh.some((x) => x.recipe.id === cookView)) cookView = null;
   if (cookView) return cookPage(w, cookView, rs, fm, fresh);
   const head = `${titleRow('Cook', 3, '')}${weekSwitch()}`;
-  if (!rs.list.length && !fresh.length) return `${head}<p class="lit">Nothing to cook yet. <b>Pick your meals</b> and the cook list builds itself.</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>`;
+  if (!rs.list.length && !fresh.length) return `${head}<p class="lit">${onlyTubs(w) ? 'Nothing to cook. Your meals this week come out of the freezer.' : 'Nothing to cook yet. <b>Pick your meals</b> and the cook list builds itself.'}</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>`;
   const cookOn = cookDate(w, S.activeWeek), t = todayISO(); const gone = cookOn < t;
   const ck = w.cooked || {}; const todo = rs.list.filter((x) => !ck[x.recipe.id]); const minsLeft = todo.reduce((m, x) => m + x.recipe.cookMinutes, 0);
   const whenWord = cookOn === t ? 'tonight' : cookOn === addDays(t, 1) ? 'tomorrow' : `on ${P.DAYS[w.cookDay]}`;
@@ -979,13 +1130,13 @@ function renderCook() {
   const dayRow = `<button class="tapr ${gone ? 'gone' : ''}" data-action="cookday-sheet"><span class="grow"><b>Cook day</b><span>${cookShort(w)}${gone ? ' · gone' : ''}</span></span><em>Change</em></button>`;
   const facts = (x) => `${x.portions} portion${x.portions > 1 ? 's' : ''} · ${x.recipe.cookMinutes} min`;
   const next = todo[0]; const pos = (x) => rs.list.indexOf(x) + 1;
-  const hero = next ? `<div class="ckhero" data-cook="${next.recipe.id}"><button class="ckhero-open" data-action="cook-view" data-id="${next.recipe.id}" aria-label="${esc(next.recipe.name)}: open the recipe">${photoImg(next.recipe)}<span class="mt-scrim"></span><span class="ck-n">${pos(next)} of ${rs.list.length}</span><span class="mt-txt"><small>${todo.length === rs.list.length ? 'Start here' : 'Up next'}</small><b class="mt-name">${esc(next.recipe.name)}</b><span>${facts(next)} · ${esc(next.recipe.equipment.join(', '))}</span></span></button><button class="btn block" data-action="cm-open" data-id="${next.recipe.id}">Start cooking</button></div>` : '';
+  const hero = next ? `<div class="ckhero" data-cook="${next.recipe.id}"><button class="ckhero-open" data-action="cook-view" data-id="${next.recipe.id}" aria-label="${esc(next.recipe.name)}: open the recipe">${photoImg(next.recipe)}<span class="mt-scrim"></span><span class="ck-n">${pos(next)} of ${rs.list.length}</span><span class="mt-txt"><small>${todo.length === rs.list.length ? 'Start here' : 'Up next'}</small><b class="mt-name">${esc(next.recipe.name)}</b><span>${facts(next)} · ${esc(next.recipe.equipment.join(', '))}</span>${hasTag(next.recipe)}</span></button><button class="btn block" data-action="cm-open" data-id="${next.recipe.id}">Start cooking</button></div>` : '';
   const rest = rs.list.filter((x) => x !== next);
-  const tiles = rest.length ? `<div class="ckgrid">${rest.map((x) => `<button class="cktile ${ck[x.recipe.id] ? 'cooked' : ''}" data-action="cook-view" data-id="${x.recipe.id}" data-cook="${x.recipe.id}">${photoImg(x.recipe)}<span class="mt-scrim"></span><span class="ck-n">${ck[x.recipe.id] ? `${ic('check', 14)}Cooked` : pos(x)}</span><span class="mt-txt"><b class="mt-name">${esc(x.recipe.name)}</b><span>${facts(x)}</span></span></button>`).join('')}</div>` : '';
-  const freshRows = fresh.length ? `<h2>Made fresh, not batched</h2><div class="gl">${fresh.map((g) => `<button class="gr" data-action="cook-view" data-id="${g.recipe.id}" data-cookfresh="${g.recipe.id}">${photoImg(g.recipe, 'thumb')}<span class="gr-l">${esc(g.recipe.name)}<small>${g.portions} portion${g.portions > 1 ? 's' : ''} · ${g.days.length ? `on ${g.days.join(', ')}` : `${g.recipe.slots[0]}, a few minutes each`}</small></span>${ic('right', 16)}</button>`).join('')}</div>` : '';
-  const usesRice = rs.list.some(({ recipe: r }) => (r.ingredients || []).some((x) => /rice/.test(x.id || '')));
+  const tiles = rest.length ? `<div class="ckgrid">${rest.map((x) => `<button class="cktile ${ck[x.recipe.id] ? 'cooked' : ''}" data-action="cook-view" data-id="${x.recipe.id}" data-cook="${x.recipe.id}">${photoImg(x.recipe)}<span class="mt-scrim"></span><span class="ck-n">${ck[x.recipe.id] ? `${ic('check', 14)}Cooked` : pos(x)}</span><span class="mt-txt"><b class="mt-name">${esc(x.recipe.name)}</b><span>${facts(x)}</span>${hasTag(x.recipe)}</span></button>`).join('')}</div>` : '';
+  const freshRows = fresh.length ? `<h2>Made fresh, not batched</h2><div class="gl">${fresh.map((g) => `<button class="gr" data-action="cook-view" data-id="${g.recipe.id}" data-cookfresh="${g.recipe.id}">${photoImg(g.recipe, 'thumb')}<span class="gr-l">${esc(g.recipe.name)}<small>${g.portions} portion${g.portions > 1 ? 's' : ''} · ${g.days.length ? `on ${g.days.join(', ')}` : `${g.recipe.slots[0]}, a few minutes each`}</small>${hasTag(g.recipe)}</span>${ic('right', 16)}</button>`).join('')}</div>` : '';
+  const usesRice = rs.list.some(({ recipe: r }) => (r.ingredients || []).some((x) => /rice/i.test(`${x.id} ${ingById(x.id)?.name}`))); // the name too: the usual rice has the id 'basmati'
   const nextRow = S.activeWeek === S.thisMon
-    ? `<button class="nextrow" data-action="go-tab" data-to="plan" data-week="${S.nextMon}"><span class="grow"><small>All boxed up?</small><b>Plan next week</b><span>${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}</span></span><i>${ic('go', 20)}</i></button>`
+    ? `<button class="nextrow" data-action="go-tab" data-to="plan" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}><span class="grow"><small>All boxed up?</small><b>Plan next week</b><span>${weekLocked(S.nextMon) ? 'Opens on Friday, or now with Premium' : `${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}`}</span></span><i>${ic('go', 20)}</i></button>`
     : `<button class="nextrow" data-action="go-tab" data-to="home"><span class="grow"><small>All boxed up?</small><b>Back to Home</b><span>See how the week adds up</span></span><i>${ic('go', 20)}</i></button>`;
   return `${head}${headCard}${dayRow}${hero}${tiles}${freshRows}
   ${usesRice ? `<p class="small muted" style="margin:14px 0 0">Rice: freeze cooked rice the same day unless it is eaten within 24 hours.</p>` : ''}
@@ -995,31 +1146,32 @@ function renderCook() {
 function cookPage(w, id, rs, fm, fresh) {
   const r = recById(id); const ing = ING(); const batch = rs.list.find((x) => x.recipe.id === id); const fr = fresh.find((x) => x.recipe.id === id);
   const n = batch ? batch.portions : 1; const mt = metaFor(r);
-  const scaled = P.scaleIngredients(r, n, ing); const tp = batch ? P.tubPlan(r, w.grid, w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
+  const scaled = P.scaleIngredients(asBought(r), n, ing); const tp = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
   const eye = batch ? `${rs.list.indexOf(batch) + 1} of ${rs.list.length} · ${cooked ? 'cooked' : `batch on ${P.DAYS[w.cookDay]}`}` : `Made fresh${fr && fr.days.length ? ` on ${fr.days.join(', ')}` : ''}`;
   const fact = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   const facts = batch ? `<div class="rp-facts">${fact(n, n === 1 ? 'portion' : 'portions')}${fact(r.cookMinutes, 'minutes')}${fact(tp.total, tp.total === 1 ? 'tub' : 'tubs')}</div>`
     : `<div class="rp-facts">${fact(fr ? fr.portions : 1, 'this week')}${fact(`${Math.round(mt.pp)}g`, 'protein each')}${r.cookMinutes ? fact(r.cookMinutes, 'minutes') : fact(Math.round(mt.kcal), 'kcal each')}</div>`;
-  const seg = r.cookMinutes > 0 ? `<div class="seg"><button class="${batch ? 'on' : ''}" ${batch ? '' : `data-action="fresh-default" data-id="${id}" data-on="0"`}>Batch on ${P.DAYS[w.cookDay]}</button><button class="${batch ? '' : 'on'}" ${batch ? `data-action="fresh-default" data-id="${id}" data-on="1"` : ''}>Make fresh each time</button></div>` : '';
+  const seg = r.cookMinutes > 0 && (batch || S.freshDefault?.[id]) ? `<div class="seg"><button class="${batch ? 'on' : ''}" ${batch ? '' : `data-action="fresh-default" data-id="${id}" data-on="0"`}>Batch on ${P.DAYS[w.cookDay]}</button><button class="${batch ? '' : 'on'}" ${batch ? `data-action="fresh-default" data-id="${id}" data-on="1"` : ''}>Make fresh each time</button></div>` : '';
   const ingRows = scaled.map((x, i) => { const k = `${id}:${i}`; return `<label class="gr tickrow ${cookGot.has(k) ? 'done' : ''}"><input type="checkbox" data-cookgot="${k}" ${cookGot.has(k) ? 'checked' : ''}><span class="gr-l">${esc(x.name)}</span><span class="gr-v">${P.fmtQty(x.qty, x.unit)}</span></label>`; }).join('');
   const store = tp ? [tp.fridge.length ? ['Fridge', `${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.`] : null, tp.freezer.length ? ['Freezer', `${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.`] : null, REHEAT[r.reheat] ? ['Reheat', `${REHEAT[r.reheat]}.`] : null].filter(Boolean) : [];
   return `<div class="rp-hero">${photoImg(r)}<span class="mt-scrim"></span><button class="rp-back" data-action="cook-back" aria-label="Back to Cook">${ic('left', 20)}</button><div class="rp-t"><small>${eye}</small><h1>${esc(r.name)}</h1></div></div>
-  ${facts}${seg}
+  ${hasNote(r)}${facts}${seg}
   <h2>${batch ? `Get out, for ${n}` : 'Get out, for each portion'}</h2><div class="gl onp">${ingRows}</div>
   <h2>Method</h2><ol class="rp-steps">${r.method.map((m, i) => `<li><b>${i + 1}</b><p>${esc(m)}</p></li>`).join('')}</ol>
   ${r.notes ? `<p class="rp-note">${esc(r.notes)}</p>` : ''}
   ${store.length ? `<h2>Then box it up</h2><div class="gl">${store.map(([a, b]) => `<div class="gr"><span class="gr-l">${a}<small>${b}</small></span></div>`).join('')}</div>` : ''}
   ${tp && tp.late.length ? `<div class="warn-box">${dayList(tp.late)}: past its fridge life by then and it does not freeze. Cook ${tp.late.length > 1 ? 'those' : 'that one'} fresh, or move ${tp.late.length > 1 ? 'them' : 'it'} earlier on the Plan tab.</div>` : ''}
+  ${batch && fr ? `<p class="small muted">Not in this batch: ${fr.portions} made fresh on ${fr.days.join(', ')}.</p>` : ''}
   ${tp && tp.total < n ? `<p class="small muted">${n - tp.total} portion${n - tp.total > 1 ? 's' : ''} not in the week grid.</p>` : ''}
   ${batch ? `<button class="btn ghost block" style="margin-top:18px" data-action="cook-done" data-id="${id}" data-on="${cooked ? 0 : 1}">${cooked ? 'Cooked. Tap to undo' : 'Mark as cooked'}</button>` : ''}
   ${r.method.length ? `<div class="ckdock"><button class="btn block" data-action="cm-open" data-id="${id}">Start cooking<span> · one step at a time</span></button></div>` : ''}`;
 }
 // ----- Cook mode (v100): one step on the screen with the photo, a timer when the step has a time in it, and what that step needs. -----
-const CM = { id: null, step: 0, timer: null, tick: null, lock: null };
+const CM = { id: null, step: 0, n: 0, timer: null, tick: null, lock: null };
 function cmSteps(r, w) {
-  const tp = P.tubPlan(r, w.grid, w.cookDay, freshMap(w));
+  const tp = P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w));
   const reheat = REHEAT[r.reheat] || '';
-  const box = !(weekCounts(w, { fresh: freshMap(w), skipFresh: true })[r.id] > 0) ? [] : [tp.fridge.length ? `Fridge: ${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.` : '', tp.freezer.length ? `Freezer: ${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.` : '', reheat ? `To reheat: ${reheat.charAt(0).toLowerCase() + reheat.slice(1)}.` : ''].filter(Boolean);
+  const box = !(weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id] > 0) ? [] : [tp.fridge.length ? `Fridge: ${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.` : '', tp.freezer.length ? `Freezer: ${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.` : '', reheat ? `To reheat: ${reheat.charAt(0).toLowerCase() + reheat.slice(1)}.` : ''].filter(Boolean);
   return [...r.method.map((t) => ({ t })), ...(box.length ? [{ t: `Box it up. ${box.join(' ')}`, box: true }] : [])];
 }
 // The first sentence is what to do now: it is bright, the rest of the step sits back a little.
@@ -1029,11 +1181,13 @@ const cmClock = (ms) => { const sec = Math.max(0, Math.round(ms / 1000)); const 
 function cmRender() {
   const el = document.getElementById('cookmode'); const w = W(); const r = recById(CM.id); if (!el || !r) { cmClose(); return; }
   const steps = cmSteps(r, w); const k = Math.min(CM.step, steps.length - 1); const stp = steps[k]; const last = k === steps.length - 1;
-  const n = weekCounts(w, { fresh: freshMap(w), skipFresh: true })[r.id] || weekCounts(w)[r.id] || 1;
+  const n = CM.n ||= (r.cookMinutes > 0 && weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id]) || 1; // a batch, or one portion of a meal made fresh, as its page says; kept until cook mode closes: midnight must not change the amounts half way through
   const low = stp.t.toLowerCase();
-  const need = stp.box ? [] : P.scaleIngredients(r, n, ING()).filter((x) => { const kw = keywordFor({ name: x.name }); return kw && low.includes(kw); });
+  const amounts = P.scaleIngredients(asBought(r), n, ING()), names = r.ingredients.map((x) => ingById(x.id)); // found by the name the method uses
+  const need = stp.box ? [] : amounts.filter((x, i) => inStep(low, names[i])), also = k ? [] : amounts.filter((x, i) => !r.method.some((t) => inStep(t.toLowerCase(), names[i]))); // named in no step: said at the start, so nothing is left out
+  const foods = (list) => list.map((x) => `${P.fmtQty(x.qty, x.unit)} ${esc(x.name.replace(/\s*\([^)]*\)/g, '').toLowerCase())}`).join(' · ');
   const time = stp.box ? null : cmTime(stp.t); const run = CM.timer;
-  const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${esc(run.what)} · tap to stop`}</small></button>`
+  const timer = run ? `<button class="cm-timer on" data-action="cm-timer-stop"><span id="cm-clock">${run.done ? 'Time is up' : cmClock(run.end - Date.now())}</span><small>${run.done ? 'Tap to clear' : `${run.id !== r.id ? `${esc(shortName(recById(run.id) || r))}, ` : ''}${esc(run.what)} · tap to stop`}</small></button>${run.quiet && !run.done ? '<p class="small" style="margin:-6px 0 16px">It only goes off while FU£L is open. To hear it with the phone locked, turn on notifications for FU£L in iPhone Settings.</p>' : ''}`
     : time ? `<button class="cm-timer" data-action="cm-timer" data-mins="${time.mins}">${ic('clock', 18)}Start a ${time.label} timer</button>` : '';
   el.innerHTML = `<div class="cm-photo">${photoImg(r)}<span class="cm-fade"></span></div>
     <div class="cm-top"><button data-action="cm-close" aria-label="Close cook mode">${ic('left', 18)}<span>${esc(r.name)}</span></button><em>${n} portion${n > 1 ? 's' : ''}</em></div>
@@ -1041,20 +1195,23 @@ function cmRender() {
       <p class="cm-eye">Step ${k + 1} of ${steps.length}${last ? ' · last one' : ` · ${steps.length - 1 - k} to go`}</p>
       <p class="cm-step">${cmLit(stp.t)}</p>
       ${timer}
-      ${need.length ? `<p class="cm-need"><b>You need</b> ${need.map((x) => `${P.fmtQty(x.qty, x.unit)} ${esc(x.name.replace(/\s*\([^)]*\)/g, '').toLowerCase())}`).join(' · ')}</p>` : ''}
+      ${need.length ? `<p class="cm-need"><b>You need</b> ${foods(need)}</p>` : ''}
+      ${also.length ? `<p class="cm-need"><b>Also get out</b> ${foods(also)}</p>` : ''}
       ${k === 0 && r.notes ? `<p class="cm-need">${esc(r.notes)}</p>` : ''}</div>
     <div class="cm-nav"><button class="btn ghost" data-action="${k === 0 ? 'cm-close' : 'cm-back'}">${k === 0 ? 'Close' : 'Back'}</button><button class="btn" data-action="${last ? 'cm-done' : 'cm-next'}">${last ? 'Done' : 'Next step'}</button></div>`;
   el.hidden = false;
 }
-async function cmOpen(id) { CM.id = id; CM.step = 0; cmRender(); try { CM.lock = await navigator.wakeLock?.request('screen'); } catch {} }
-function cmClose() { const el = document.getElementById('cookmode'); if (el) { el.hidden = true; el.innerHTML = ''; } cmTimerStop(); CM.id = null; try { CM.lock?.release(); } catch {} CM.lock = null; }
+async function cmOpen(id) { CM.id = id; CM.step = 0; CM.n = 0; cmRender(); try { CM.lock = await navigator.wakeLock?.request('screen'); } catch {} }
+function cmClose() { const el = document.getElementById('cookmode'); if (el) { el.hidden = true; el.innerHTML = ''; } CM.id = null; try { CM.lock?.release(); } catch {} CM.lock = null;
+  if (CM.timer?.done) cmTimerStop(); else if (CM.timer) toast(`Timer still running: ${cmClock(CM.timer.end - Date.now())} to go`, 4000); } // food is on the hob: only the timer button stops it
 function cmTimerStop() { clearInterval(CM.tick); CM.tick = null; if (CM.timer) setTimerNote(0); CM.timer = null; }
 function cmTimerStart(mins) {
-  cmTimerStop(); const r = recById(CM.id); CM.timer = { end: Date.now() + mins * 60000, what: `Step ${CM.step + 1}`, done: false };
-  setTimerNote(CM.timer.end, r ? r.name : ''); // the iPhone app: it still goes off with the phone locked
+  cmTimerStop(); const r = recById(CM.id); CM.timer = { end: Date.now() + mins * 60000, id: CM.id, what: `Step ${CM.step + 1}`, done: false };
+  const mine = CM.timer; // the iPhone app: it still goes off with the phone locked, unless notifications are off, and then the timer says so
+  setTimerNote(mine.end, r ? r.name : '').then((ok) => { if (ok || !isNative() || CM.timer !== mine) return; mine.quiet = true; if (CM.id) cmRender(); });
   CM.tick = setInterval(() => {
     const t = CM.timer; if (!t) return; const leftMs = t.end - Date.now(); const c = document.getElementById('cm-clock');
-    if (leftMs <= 0 && !t.done) { t.done = true; clearInterval(CM.tick); CM.tick = null; haptic('warn'); navigator.vibrate?.([300, 150, 300, 150, 300]); cmBeep(); if (CM.id) cmRender(); else toast(`${r ? r.name : 'Timer'}: time is up`, 5000); return; }
+    if (leftMs <= 0 && !t.done) { t.done = true; clearInterval(CM.tick); CM.tick = null; haptic('warn'); navigator.vibrate?.([300, 150, 300, 150, 300]); cmBeep(); if (CM.id) cmRender(); else { CM.timer = null; toast(`${r ? r.name : 'Timer'}: time is up`, 5000); } return; }
     if (c) c.textContent = cmClock(leftMs);
   }, 500);
   cmRender();
@@ -1071,6 +1228,7 @@ function chosenFor(w, it) {
   return v.length ? v : [it.choices[0]];
 }
 function shopNeeds(w, recipes, thigh = S.settings.preferThigh, whole = false) {
+  if (w === S.weeks[S.nextMon]) carryOn();
   const counts = weekCounts(w, { live: !whole }); // days already eaten don't need buying (whole = what the full week took, for the check-in)
   const base = resolveFor(w, thigh);
   const rawNeeds = P.aggregateNeeds(counts, recipes);
@@ -1085,18 +1243,21 @@ function shopNeeds(w, recipes, thigh = S.settings.preferThigh, whole = false) {
   const resolve = (id) => { const r = base(id); const it = ingById(r); return it?.choices?.length ? chosenFor(w, it) : [r]; };
   for (const e of extras(w)) { needsAll[e.id] = (needsAll[e.id] || 0) + e.qty; rawNeeds[e.id] = (rawNeeds[e.id] || 0) + e.qty; } // standing "also buy" items, every week
   const pantryFor = {}; for (const id of Object.keys(needsAll)) { const g = genericOf[id]; pantryFor[id] = w.pantry[id] !== undefined ? w.pantry[id] : (g && w.pantry[g] !== undefined ? w.pantry[g] : undefined); }
-  return { counts, resolve, rawNeeds, needsAll, pantryFor, needs: P.netPantry(needsAll, pantryFor) };
+  // over = added while it was ticked in Pantry, so it is wanted on top of what is there: the Pantry covers the meals, not this
+  const over = {}; for (const e of extras(w)) if (e.over) over[e.id] = (over[e.id] || 0) + e.qty; const needs = P.netPantry(Object.fromEntries(Object.entries(needsAll).map(([id, q]) => [id, q - (over[id] || 0)])), pantryFor); for (const id of Object.keys(over)) needs[id] = P.round1((needs[id] || 0) + over[id]);
+  return { counts, resolve, rawNeeds, needsAll, pantryFor, needs };
 }
 // Things bought every week that aren't part of any meal (milk for the coffee, an avocado for the eggs): {id, qty} in the ingredient's unit.
 function extras(w = W()) {
+  if (w?.mealsOnly) return [];
   const always = (S.extras || []).map((e) => ({ ...e, scope: 'always' })), week = ((w && w.extras) || []).map((e) => ({ ...e, scope: 'week' }));
   return [...always, ...week].filter((e) => ingById(e.id) && e.qty > 0);
 }
 function extraList(scope, w = W()) { if (scope === 'week') { w.extras ||= []; return w.extras; } S.extras ||= []; return S.extras; }
-function askChoice(title, options) {
+function askChoice(title, options, away) { // away: tapping or flicking the sheet away answers too, like Cancel
   return new Promise((resolve) => {
-    openSheet(`<h3>${esc(title)}</h3><div class="stack" style="margin-top:12px">${options.map((o) => `<button class="btn block ${o.ghost ? 'ghost' : ''}" data-dlg="${esc(o.value)}"><span>${esc(o.label)}</span>${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ''}</button>`).join('')}<button class="btn ghost block" data-dlg="">Cancel</button></div>`);
-    document.getElementById('sheet-inner').onclick = (e) => { const b = e.target.closest('[data-dlg]'); if (!b) return; document.getElementById('sheet-inner').onclick = null; closeSheet(); resolve(b.dataset.dlg || null); };
+    openSheet(`<h3>${esc(title)}</h3><div class="stack" style="margin-top:12px">${options.map((o) => `<button class="btn block ${o.ghost ? 'ghost' : ''}" data-dlg="${esc(o.value)}"><span>${esc(o.label)}</span>${o.sub ? `<span class="sub">${esc(o.sub)}</span>` : ''}</button>`).join('')}<button class="btn ghost block" data-dlg="">Cancel</button></div>`, away && (() => resolve(null)));
+    document.getElementById('sheet-inner').onclick = (e) => { const b = e.target.closest('[data-dlg]'); if (!b) return; document.getElementById('sheet-inner').onclick = null; resolve(b.dataset.dlg || null); closeSheet(); };
   });
 }
 const AISLES = [['protein', 'Meat, fish & eggs'], ['dairy', 'Dairy'], ['veg', 'Veg & herbs'], ['fruit', 'Fruit'], ['carb', 'Bread, rice & pasta'], ['tin', 'Tins & jars'], ['sauce', 'Sauces'], ['spice', 'Spices'], ['cupboard', 'Cupboard'], ['frozen', 'Frozen']];
@@ -1109,11 +1270,18 @@ function extrasSheet(q = '') {
   <div id="extra-list" style="margin-top:8px">${hits.map((it) => `<button class="line" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f3ecdc" data-action="extra-pick" data-id="${it.id}"><span class="grow"><span class="name">${esc(it.name)}</span><span class="sub">${(it.packs || []).length ? 'priced' : 'no price on file'} · sold by ${it.unit === 'each' ? 'the piece' : it.unit}</span></span></button>`).join('')}${s.length >= 2 ? `<button class="btn ghost block" style="margin-top:10px" data-action="extra-custom" data-name="${esc(q.trim())}">${hits.length ? 'Not there? ' : 'Not in the list. '}Add “${esc(q.trim())}” as my own item</button>` : ''}</div>
   <button class="btn ghost block" data-action="close-sheet" style="margin-top:10px">Done</button>`;
 }
+// "1,50" is 1.50 on a phone set to most of Europe; "1,500" is fifteen hundred
+const typedNumber = (v) => parseFloat(String(v).replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/[^0-9.]/g, ''));
+// The id for an own item: the one it had before, or a new one. Ids keep only a-z and 0-9, so a second name that comes out the same gets a number.
+function ownItemId(name) {
+  const same = S.customIngredients.find((i) => i.name.toLowerCase() === name.toLowerCase()); if (same) return same.id;
+  const id = 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); let n = 1; while (ingById(n > 1 ? `${id}_${n}` : id)) n++; return n > 1 ? `${id}_${n}` : id;
+}
 async function askExtraQty(it, current) {
   const unitWord = it.unit === 'each' ? 'how many' : `how much (${it.unit})`;
   const v = await askNumber(`${it.name}: ${unitWord} each week?`, it.unit === 'each' ? '2' : it.unit === 'ml' ? '2000' : '500', it.unit === 'each' ? '' : it.unit);
   if (v === null) return null;
-  const n = parseFloat(String(v).replace(/[^0-9.]/g, ''));
+  const n = typedNumber(v);
   if (!(n > 0)) { toast('Type a number'); return null; }
   return n;
 }
@@ -1131,9 +1299,14 @@ function shopTotals(w, { recipes = REC(), all = false, thigh = S.settings.prefer
     b.weekly = P.round2(b.comparable - b.stock);
     b.elsewhereWeek = P.round2(b.notSold.filter((m) => !isStock(m.id)).reduce((t, m) => t + cheapestElsewhere(m.id, b.shop), 0));
   }
+  // got = in the trolley. A tick covers what the week took when it was ticked (w.bought, see noteBought): swap in a meal that needs more and the line opens again, with only the extra to get (more).
+  const takes = Object.keys(w.bought || {}).length ? weekTakes(w, thigh) : null;
+  for (const b of ranked) for (const l of b.lines) { const k = `${b.shop}:${l.id}`, c = w.bought?.[k]; l.got = !!w.ticks?.[k]; if (!l.got || !c) continue; const t = takes(l.id), extra = (t.meals - c.meals) * c.per + t.own - c.own - c.spare; if (extra > 0.001) { l.got = false; l.more = P.basketAt(b.shop, { [l.id]: Math.min(l.need, extra) }, ING()).lines[0] || l; } }
   ranked.sort((a, b) => (a.unpriced.length - b.unpriced.length) || (a.comparable - b.comparable));
   return { ...sn, ranked, byShop, cheapestElsewhere, isStock, best: ranked[0] || null, chosen: byShop[shopFor(w)] || ranked[0] || null };
 }
+// what a meal works out at leaves out the extras: loo roll is in the shop, not in the dinner
+const mealsFood = (w, c) => (extras(w).length ? shopTotals({ ...w, mealsOnly: true }).byShop[c.shop].weekly : c.weekly);
 const switcher = (T, compact = false) => shopSwitcher(T, { compact, locked: isLocked(), lockMark: lockMark(), checked: DATA.checked, today: todayISO() });
 // the row starts where you can see the shop you are on
 function showPill(root) { for (const row of root.querySelectorAll('.shoppills')) { const on = row.querySelector('.on'); if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 60); } }
@@ -1181,27 +1354,33 @@ function tillNow(w, o) { const t = shopTotals(w, o); return Object.keys(t.needsA
 
 // ----- "Plan my week for me": one tap fills a sensible week to the person's targets, budget and dislikes (autoplan.js) -----
 function autoPlan(seed = 1, opts = {}) {
-  if (S.activeWeek === S.thisMon && W().days.filter((on, i) => on && !isPast(i)).length < 2) { S.activeWeek = S.nextMon; toast('This week is nearly over, so here is next week.'); }
+  const left = liveDays(W()).filter(Boolean).length; // days that can still be planned
+  if (S.activeWeek === S.thisMon && left < 2 && !weekLocked(S.nextMon)) { S.activeWeek = S.nextMon; toast('This week is nearly over, so here is next week.'); }
+  else if (!left) { toast('Every day left is skipped. Tap a day to put it back first.', 3500); return; }
   const w = W(); const before = seed > 1 && Object.keys(w.portions || {}).length ? { ...w.portions } : null; // "Try another week": steer away from this one
   if (S.activeWeek === S.thisMon) for (let i = 0; i < 7; i++) if (isPast(i) && !P.SLOTS.some((sl) => P.isRecipeCell(w.grid?.[i]?.[sl]))) w.days[i] = false; // gone, empty days: nothing to plan
   toast('Planning your week…', 4000);
   setTimeout(() => {
     const raw = RAW(), learn = learnFromMeals(S.meals); // what the Sunday check-ins taught us: skipped-twice mains are left out, eaten-every-time ones get a nudge
-    const pool = raw.filter((r) => !r.slots.includes('snack') && canSuggest(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast') && (premium() || inLibrary(r.id))); // the free version plans from its own recipes
+    const eats = raw.filter((r) => !r.slots.includes('snack') && canSuggest(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast'));
+    const mine = poolFor(eats, (r) => inLibrary(r.id), liveDays(w).filter(Boolean).length), pool = premium() ? eats : mine; // the free version plans from its own recipes, and from others only for a kind of meal its own cannot fill
     const args = { P, ING: ING(), core: new Set(raw.filter((r) => r.core).map((r) => r.id)), liked: learn.liked, days: liveDays(w), cookDay: w.cookDay, kcal: S.settings.kcalTarget, protein: S.settings.proteinTarget, budget: S.settings.budget,
       pantry: w.pantry || {}, resolve: resolveFor(w), choiceOf: (id) => { const it = ingById(id); return it?.choices?.length ? chosenFor(w, it) : null; }, seed, differentFrom: before };
-    let r = planWeek({ ...args, pool: before ? pool : pool.filter((x) => inLibrary(x.id)) }); // "Try another week" draws on every recipe they eat, so it really is another week
+    let r = planWeek({ ...args, pool: before ? pool : mine }); // "Try another week" draws on every recipe they eat, so it really is another week
     if (!r || !r.ok) { const r2 = planWeek({ ...args, pool, seed: seed + 100 }); if (r2 && (!r || (r2.ok && !r.ok) || (!r.ok && r2.overBudget + r2.shortProtein < r.overBudget + r.shortProtein))) r = r2; } // widen to every recipe they eat
     hideHint();
-    if (!r) { toast('Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', 3500); return; }
+    if (!r) { const n = mainsIn(eats); toast(n < 4 ? `Only ${n} of our lunches and dinners are ones you eat and can cook, too few for a week. Take something off your list in Settings to bring more back.` : 'Couldn’t build a week from what you eat and can cook. Tick meals yourself below.', n < 4 ? 6000 : 3500); return; }
+    const extra = isLocked() ? Object.keys(r.portions).filter((id) => !inLibrary(id)) : [];
     for (const id of Object.keys(r.portions)) if (S.library && !S.library.includes(id)) S.library.push(id);
-    w.portions = { ...r.portions }; w.overflow = []; relayout(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
+    w.portions = { ...r.portions }; for (const [id, n] of Object.entries(P.gridCounts(w.grid.filter((_, i) => isPast(i))))) w.portions[id] = (w.portions[id] || 0) + n; delete w.skipped; delete w.cooked; rearrange(w); planAdd = false; planMore = false; S.tab = 'plan'; save(); render({ top: true });
     const changed = [...(opts.changed || [])]; const nm = (id) => shortName(recById(id)).toLowerCase();
+    if (r.noBreakfast) changed.push('Breakfasts are left empty: we have none yet that you eat and can cook.');
+    if (extra.length) changed.push(`Added ${extra.map((id) => recById(id).name).join(', ')} from the full library: too few of the free recipes are ones you eat.`);
     const kept = Object.keys(r.portions).filter((id) => learn.liked.has(id)); if (kept.length) changed.push(`Kept ${kept.map(nm).join(', ')}: eaten every time.`);
     const dropped = [...learn.dropped].filter((id) => inLibrary(id) && recById(id)); if (dropped.length) changed.push(`Left out ${dropped.map(nm).join(', ')}: skipped twice. Still in your list if you want it back.`);
     const tubs = Object.values(S.tubs || {}).reduce((t, n) => t + n, 0); if (tubs) changed.push(`${tubs} freezer tub${tubs > 1 ? 's' : ''} to use first: tap an empty slot in the week.`);
     if (seed > 1) changed.push('A different week from the last one.');
-    autoPlanSheet(r, seed, { changed });
+    autoPlanSheet(r, seed, { changed, noBreakfast: r.noBreakfast });
   }, 40);
 }
 const NUM_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one'];
@@ -1212,10 +1391,12 @@ async function autoPlanSheet(r, seed, extra = {}) {
   const food = c.weekly, stock = c.stock, shop = P.SHOP_NAMES[c.shop];
   const notes = [];
   if (food > S.settings.budget + 0.004) notes.push(`£${S.settings.budget} is tight for ${st.filled} high-protein meals, so this is the cheapest sensible week FU£L could find.`);
-  if (st.avg < S.settings.proteinTarget) notes.push(`It comes to ${S.settings.proteinTarget - st.avg}g a day under your protein target. A snack closes the gap.`);
-  if (S.settings.kcalTarget && st.avgKcal < S.settings.kcalTarget * 0.93) notes.push(`It comes to ${st.avgKcal.toLocaleString()} kcal a day against your ${S.settings.kcalTarget.toLocaleString()}: meals stay in line with the recipes, so a snack or two fills the rest.`);
+  if (st.avg < S.settings.proteinTarget) notes.push(`It comes to ${S.settings.proteinTarget - st.avg}g a day under your protein target. ${extra.noBreakfast ? 'Your own breakfast helps close' : 'A snack closes'} the gap.`);
+  if (S.settings.kcalTarget && st.avgKcal < S.settings.kcalTarget * 0.93) notes.push(`It comes to ${st.avgKcal.toLocaleString()} kcal a day against your ${S.settings.kcalTarget.toLocaleString()}: meals stay in line with the recipes, so ${extra.noBreakfast ? 'your own breakfast and a snack fill' : 'a snack or two fills'} the rest.`);
   const T = shopTotals(w); const under = S.settings.budget - food;
-  const shops = T.ranked.filter((x) => x.lines.length).map((x) => `<div class="${x === T.best ? 'best' : ''}"><b>${esc(P.SHOP_NAMES[x.shop])}</b>${x === T.best ? '<em>Cheapest</em>' : ''}<span>${P.gbp(x.weekly)}</span></div>`).join('');
+  // the iPhone app's free version: your own shop's price, a padlock on the others, and a fixed order that gives nothing away (as in shop-switcher.js)
+  const free = isLocked(), top = free ? T.chosen : T.best, list = free ? P.SHOPS.map((s) => T.byShop[s]).filter(Boolean) : T.ranked;
+  const shops = list.filter((x) => x.lines.length).map((x) => `<div class="${x === top ? 'best' : ''}"${free && x !== top ? ' role="button" data-action="paywall" data-lock="compare"' : ''}><b>${esc(P.SHOP_NAMES[x.shop])}</b>${x === top && !free ? '<em>Cheapest</em>' : ''}<span>${free && x !== top ? lockMark() : P.gbp(x.weekly)}</span></div>`).join('');
   const img = `<p class="lit">${numWord(st.filled)} meal${st.filled === 1 ? '' : 's'}. <b>${st.avg}g</b> of protein a day. <b>${P.gbp(food)}</b> at ${esc(shop)}${under > 0.004 ? `, <b>${P.gbp(under)}</b> under your budget` : ''}.</p><div class="shoprows onp">${shops}</div>`;
   const changed = (extra.changed || []).filter(Boolean);
   openSheet(`<span class="lbl">Your week is planned</span>
@@ -1239,16 +1420,15 @@ async function shareCard(w, link = '') {
   const blob = await drawCard({ look: LOOKS[lookKey()], title: `My week · ${fmtDate(S.activeWeek)} – ${fmtDate(addDays(S.activeWeek, 6))}`, cost: P.gbp(n.cost), shop, meals: n.meals, protein: n.protein, kcal: n.kcal, list, url, foot: link ? 'Open it. Copy it into your week.' : 'Planned in FU£L. First week free.', priced: `Prices checked ${n.checked}` });
   return blob && { blob, url, text: `My week: ${n.meals} meals, ${P.gbp(n.cost)} of food at ${shop}, ${n.protein}g protein a day. Planned in FU£L:` };
 }
-// A shared week goes into this week or next: the person's own pantry, shop and extras stay, everything about the old meals goes. Undo puts it all back.
+// A shared week goes into this week or next: the person's own pantry, shop and extras stay, everything about the old meals goes. A shop already logged stays in Money: it was paid for. Undo puts it all back.
 function putSharedWeek(key, made, label) {
   const old = S.weeks[key] || blankWeek(), was = JSON.stringify({ week: old, spend: S.spendLog?.[key] || null, library: S.library, recipes: S.customRecipes, foods: S.customIngredients, active: S.activeWeek });
   const { pantry, useUp, rolled, shop, extras: also, choices } = old;
   S.weeks[key] = { ...blankWeek(), ...JSON.parse(JSON.stringify({ pantry: pantry || {}, useUp, rolled, shop, extras: also, choices: choices || {} })), portions: made.portions, grid: made.grid, days: made.days, cookDay: made.cookDay, snacks: made.snacks };
-  if (S.spendLog) delete S.spendLog[key];
   const add = (have, more) => [...(have || []).filter((o) => !more.some((m) => m.id === o.id)), ...more]; S.customRecipes = add(S.customRecipes, made.recipes); S.customIngredients = add(S.customIngredients, made.foods);
   for (const id of [...Object.keys(made.portions), ...Object.keys(made.snacks)]) if (!S.library.includes(id)) S.library.push(id);
   const fresh = !S.settings.onboarded; if (fresh) S.setupFirst = true; // someone new: their own targets still come from set-up, which keeps this week as it is
-  S.activeWeek = key; S.tab = 'plan'; planAdd = false; bustCaches(); save(); render({ top: true }); haptic('save');
+  S.activeWeek = key; S.tab = 'plan'; planAdd = false; bustCaches(); save(); applyReminders(false); render({ top: true }); haptic('save');
   const gone = made.dropped ? ` ${made.dropped} meal${made.dropped === 1 ? ' is' : 's are'} no longer in FU£L.` : '';
   if (fresh && canUse()) { ensureIntro(); toast(`The week is saved.${gone} A few quick questions size it to you.`, 4500); return; }
   gateScreen(); showUndo(`It’s in ${label.toLowerCase()}.${gone}`, () => {
@@ -1265,6 +1445,7 @@ function shareWeeks() {
 const PLANS = planScreens({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, showText, showUndo, ask, askChoice, accountSheet, track, haptic, nativeShare, matesCode, recipe: (id) => recById(id), recipes: () => RAW(), short: shortName, photo: (r) => photoImg(r), numbers: weekNumbers, card: shareCard, weeks: shareWeeks, put: putSharedWeek, warn: shareWarn, sharePicture: () => shareWeek(),
   blocked: (plan) => { if (!isLocked() || !plan.grid.some((d) => P.SLOTS.some((s) => { const id = P.isTub(d[s]) ? P.tubRecipe(d[s]) : d[s]; return P.isRecipeCell(id) && !inLibrary(id); }))) return false; paywall('library'); return true; } }); // the free iPhone version plans from its own recipes
 const LOCK = lockIn({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe: (id) => recById(id), photo: (r) => photoImg(r), numbers: weekNumbers, streak: () => streakNow().weeks, locked: isLocked, today: () => todayISO(), sheetOpen: () => !document.getElementById('sheet').hidden, goLockIn: () => { if (S.tab !== 'lockin') { S.prevTab = SUB_SCREENS.includes(S.tab) ? S.prevTab : S.tab; S.tab = 'lockin'; save(); render({ top: true }); LOCK.opened(); } }, plans: PLANS, leave: () => screenBack() });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') LOCK.back(); });
 async function shareWeek() {
   const card = await shareCard(W(), await PLANS.address(W())); if (!card) { toast('Plan some meals first'); return; }
   const { blob, url, text } = card; const file = new File([blob], 'my-fuel-week.png', { type: 'image/png' });
@@ -1357,7 +1538,7 @@ function renderShop() {
   for (const e of extras(w)) (usedBy[e.id] ||= []).push(e.scope === 'week' ? 'extra this week' : 'extra every week');
   const choiceHtml = Object.keys(rawNeeds).map(ingById).filter((it) => it?.choices?.length).map((it) => { const picks = chosenFor(w, it); return `<div class="small muted" style="margin-bottom:6px"><b>${esc(it.name)}</b> · pick yours</div><div class="chip-row">${it.choices.map((c) => `<button class="chip ${picks.includes(c) ? 'on' : ''}" data-action="choice-toggle" data-choice="${it.id}" data-val="${c}">${esc((ingById(c)?.name || c).replace(/^Frozen /, ''))}</button>`).join('')}</div>`; }).join('');
   const shopTop = `${titleRow('Shop', 2, '')}${weekSwitch()}`; const head = shopTop + tipCard('shop');
-  if (!Object.keys(needsAll).length) return `${head}<p class="lit">Nothing to buy yet. <b>Pick your meals</b> and the list builds itself.</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>${gl('Also buy every week', gr('Add something', '', 'data-action="extra-add"', { icon: 'plus' }), 'Things that are not part of a meal but you always get. They are priced into the list.')}`;
+  if (!Object.keys(needsAll).length) return `${head}<p class="lit">${onlyTubs(w) ? 'Nothing to buy. Your meals this week come out of the freezer.' : 'Nothing to buy yet. <b>Pick your meals</b> and the list builds itself.'}</p><button class="btn block" data-action="go-tab" data-to="plan">Pick my meals</button>${gl('Also buy every week', gr('Add something', '', 'data-action="extra-add"', { icon: 'plus' }), 'Things that are not part of a meal but you always get. They are priced into the list.')}`;
   const budget = S.settings.budget;
   // The budget is judged on the one total. If only one-off stock-ups push it over we say so kindly (amber, not red): next week is just the food.
   const verdict = P.budgetVerdict(chosen.weekly, 0, budget); // v86: the budget is judged on the week's food; one-off basics are shown on their own
@@ -1367,28 +1548,29 @@ function renderShop() {
   // v99: one short line per item (what it is, then the pack to pick up), the whole row is the tick, and a ticked line leaves the list for
   // "In the trolley" at the end, so the list gets shorter as you shop. Basics sit in their aisles with everything else.
   const tickKey = (l) => `${chosen.shop}:${l.id}`; const left = Object.fromEntries(leftovers(T).map((x) => [x.id, x]));
-  const lineHtml = (l) => {
-    const k = tickKey(l); const done = !!w.ticks[k];
+  const lineHtml = (line) => {
+    const l = line.more || line, k = tickKey(l), done = line.got;
     const shelfName = l.pack.name.replace(/\s*\((?!\d+\s?(g|ml|kg|l)\b)[^)]*\)/g, '').trim(); // drop notes like "(Aldi has no natural skyr)" but keep sizes like "(580g)"
     const what = (ingById(l.id)?.name || shelfName).replace(/\s*\([^)]*\)/g, '').trim();
     const size = (shelfName.match(/\d+(?:\.\d+)?\s?(?:kg|g|ml|l|cl)\b|\d+\s?(?:pack|pk)\b/gi) || []).pop() || ''; // the pack size leads the second line, where a long shelf name would otherwise cut it off
-    return `<label class="line ${done ? 'done' : ''}"><input type="checkbox" data-tick="${k}" data-what="${esc(what)}" ${done ? 'checked' : ''}><span class="grow"><span class="name">${l.n > 1 ? `<b class="n">${l.n} ×</b> ` : ''}${esc(what)}</span><span class="sub">${esc(size ? `${size} · ${shelfName.replace(size, '').replace(/\s{2,}/g, ' ').trim()}` : shelfName)}</span>${left[l.id] && !done ? `<span class="sub leaves">Leaves about ${P.about(left[l.id].leftover, l.unit)}</span>` : ''}</span>${reportsOn() ? `<button type="button" class="cost pricebtn" data-action="price-wrong" data-id="${l.id}" aria-label="${P.gbp(l.cost)}. Price wrong?">${P.gbp(l.cost)}</button>` : `<span class="cost">${P.gbp(l.cost)}</span>`}</label>`;
+    return `<label class="line ${done ? 'done' : ''}"><input type="checkbox" data-tick="${k}" data-what="${esc(what)}" ${done ? 'checked' : ''}><span class="grow"><span class="name">${l.n > 1 ? `<b class="n">${l.n} ×</b> ` : ''}${esc(what)}</span><span class="sub">${esc(size ? `${size} · ${shelfName.replace(size, '').replace(/\s{2,}/g, ' ').trim()}` : shelfName)}</span>${line.more ? '<span class="sub leaves">More, on top of what you ticked</span>' : left[l.id] && !done ? `<span class="sub leaves">Leaves about ${P.about(left[l.id].leftover, l.unit)}</span>` : ''}</span>${reportsOn() ? `<button type="button" class="cost pricebtn" data-action="price-wrong" data-id="${l.id}" aria-label="${P.gbp(l.cost)}. Price wrong?">${P.gbp(l.cost)}</button>` : `<span class="cost">${P.gbp(l.cost)}</span>`}</label>`;
   };
   // grouped by aisle so the list reads top to bottom as you walk the shop
   const aisleHtml = (ls) => { const groups = {}; for (const l of ls) (groups[aisleOf(ingById(l.id))] ||= []).push(l); return AISLES.filter(([k]) => groups[k]).map(([k, label]) => `<h4 class="aisle">${label}<span>${groups[k].length}</span></h4>${groups[k].map(lineHtml).join('')}`).join(''); };
   const weekLines = chosen.lines.filter((l) => !isStock(l.id));
-  const toGet = chosen.lines.filter((l) => !w.ticks[tickKey(l)]), got = chosen.lines.filter((l) => w.ticks[tickKey(l)]);
+  const toGet = chosen.lines.filter((l) => !l.got), got = chosen.lines.filter((l) => l.got);
   const lines = aisleHtml(toGet);
   const trolleyHtml = got.length ? `<details class="trolley" id="trolleyfold" ${trolleyOpen ? 'open' : ''}><summary>In the trolley <span>${got.length}</span><i>Tap one to put it back</i></summary>${got.map(lineHtml).join('')}</details>` : '';
   const aisleGroups = {}; for (const l of weekLines) (aisleGroups[aisleOf(ingById(l.id))] ||= []).push(l);
   const breakdown = AISLES.filter(([k]) => aisleGroups[k]).map(([k, label]) => `${label.split(',')[0].split(' &')[0]} ${P.gbp(P.round2(aisleGroups[k].reduce((t, l) => t + l.cost, 0)))}`).concat(chosen.stock ? [`Stock-ups ${P.gbp(chosen.stock)}`] : [], chosen.elsewhereWeek ? [`From another shop ${P.gbp(chosen.elsewhereWeek)}`] : []).join(' · '); // adds up to the one total, so it lives under "Why £X?" and not beside the big number
-  const extraRows = extras(w).map((e) => { const it = ingById(e.id); const l = chosen.lines.find((x) => x.id === e.id); return `<div class="line"><span class="grow"><span class="name">${esc(it.name)}</span><span class="sub">${e.scope === 'week' ? 'this week only' : 'every week'}${l ? ` · ${esc(l.pack.name.replace(/\s*\([^)]*\)/g, ''))}` : ' · no price at this shop'}</span></span><button class="chip" data-action="extra-qty" data-id="${e.id}" data-scope="${e.scope}">${P.fmtQty(e.qty, it.unit)}${it.unit === 'each' ? (e.qty === 1 ? ' piece' : ' pieces') : ''}</button><span class="cost">${l ? P.gbp(l.cost) : '—'}</span><button class="btn ghost small" data-action="extra-remove" data-id="${e.id}" data-scope="${e.scope}" aria-label="Remove">×</button></div>`; }).join('');
+  const extraRows = extras(w).map((e) => { const it = ingById(e.id); const l = chosen.lines.find((x) => x.id === e.id); return `<div class="line"><span class="grow"><span class="name">${esc(it.name)}</span><span class="sub">${e.scope === 'week' ? 'this week only' : 'every week'}${l ? ` · ${esc(l.pack.name.replace(/\s*\([^)]*\)/g, ''))}` : pantryFor[e.id] !== undefined ? ' · already in your pantry' : ' · no price at this shop'}</span></span><button class="chip" data-action="extra-qty" data-id="${e.id}" data-scope="${e.scope}">${P.fmtQty(e.qty, it.unit)}${it.unit === 'each' ? (e.qty === 1 ? ' piece' : ' pieces') : ''}</button><span class="cost">${l ? P.gbp(l.cost) : '—'}</span><button class="btn ghost small" data-action="extra-remove" data-id="${e.id}" data-scope="${e.scope}" aria-label="Remove">×</button></div>`; }).join('');
   const extrasCard = extraRows ? `<h2>Extras</h2><div class="card">${extraRows}</div>` : '';
-  const complete = chosen.lines.length > 0 && chosen.lines.every((l) => w.ticks[`${chosen.shop}:${l.id}`]);
-  const doneBox = complete ? `<div class="done-box"><b>Shop done ✓</b> ${P.gbp(chosen.comparable)} at ${P.SHOP_NAMES[chosen.shop]}${w.done?.date ? ` on ${fmtDate(w.done.date)}` : ''}. Logged under Settings → Money.</div>` : '';
+  const complete = chosen.lines.length > 0 && chosen.lines.every((l) => l.got);
+  const paid = S.spendLog?.[S.activeWeek] || w.done || { total: chosen.comparable, shop: chosen.shop }; // what was logged, not today's price of the days left
+  const doneBox = complete ? `<div class="done-box"><b>Shop done ✓</b> ${P.gbp(paid.total)} at ${P.SHOP_NAMES[paid.shop]}${w.done?.date ? ` on ${fmtDate(w.done.date)}` : ''}. Logged under Settings → Money.</div>` : '';
   const notSold = chosen.notSold.map((m) => esc(m.name.replace(/\s*\([^)]*\)/g, ''))); const unpriced = chosen.unpriced.map((m) => esc(m.name));
   const missing = (notSold.length ? `<div class="warn-box">Not sold at ${P.SHOP_NAMES[chosen.shop]}: ${notSold.join(', ')}. Pick ${notSold.length > 1 ? 'them' : 'it'} up elsewhere; the price above already counts ${notSold.length > 1 ? 'them' : 'it'}.</div>` : '') + (unpriced.length ? `<div class="warn-box">No ${P.SHOP_NAMES[chosen.shop]} price on file for: ${unpriced.join(', ')}.${chosen.shop === 'lidl' ? ' Lidl publishes no prices online.' : ''}</div>` : '');
-  const done = chosen.lines.filter((l) => !isStock(l.id) && w.ticks[`${chosen.shop}:${l.id}`]).length; const weekCount = chosen.lines.filter((l) => !isStock(l.id)).length;
+  const done = chosen.lines.filter((l) => !isStock(l.id) && l.got).length; const weekCount = chosen.lines.filter((l) => !isStock(l.id)).length;
   // item-by-item, folded away
   const ids = Object.keys(needs).filter((id) => ingById(id));
   const SHORT = { ...P.SHOP_NAMES, sainsburys: 'Sains' };
@@ -1436,14 +1618,14 @@ function renderShop() {
     : `<div class="rowbtns"><button class="btn ghost" data-action="cup-open">I've got some already</button><button class="btn" data-action="cup-done">I need them all</button></div>`}</div>`;
   }
   // The two numbers people screenshot: the cheapest protein on the list, and what a meal works out at (the meal deal is a reference, not a claim).
-  const stS = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const cp = cheapestProtein(chosen.lines.filter((l) => ['protein', 'dairy'].includes(ingById(l.id)?.category)), ingById); const pm = mealCost(chosen.weekly, stS.filled);
+  const stS = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const cp = cheapestProtein(chosen.lines.filter((l) => ['protein', 'dairy'].includes(ingById(l.id)?.category)), ingById); const pm = mealCost(mealsFood(w, chosen), stS.filled);
   const factsHtml = cp || pm ? `<div class="pair ${cp && pm ? '' : 'one'}" style="margin-top:22px">${pm ? `<div class="pc onp"><small>A meal costs</small><b>${P.gbp(pm)}</b><span>Tesco meal deal £3.85, Clubcard price (Which?, 2026)</span></div>` : ''}${cp ? `<div class="pc"><small>Cheapest protein</small><b>${cp.pencePer30g >= 100 ? P.gbp(cp.pencePer30g / 100) : `${cp.pencePer30g}p`}</b><span>for 30g · ${esc(cp.name.replace(/\s*\([^)]*\)/g, '').toLowerCase())}</span></div>` : ''}</div>` : '';
   const toolRows = gl('', gr('Add something to this shop', '', 'data-action="extra-add"', { icon: 'plus' }) + gr('Share the list', '', 'data-action="share-list"', { icon: 'share' }) + gr('Copy the list', '', 'data-action="copy-list"', { icon: 'copy', plain: true }) + (online[chosen.shop] ? grLink(`Shop online at ${P.SHOP_NAMES[chosen.shop]}`, online[chosen.shop](''), { icon: 'basket', blank: true }) : ''));
   const cd = cookData(w).rs; const nextRow = `<button class="nextrow" data-action="go-tab" data-to="cook"><span class="grow"><small>Next · step 3 of 3</small><b>Cook ${cookShort(w)}</b><span>${cd.list.length ? `${cd.list.length} recipe${cd.list.length === 1 ? '' : 's'} · ${hm(cd.minutes)}` : 'Nothing to batch cook'}</span></span><i>${ic('go', 20)}</i></button>`;
   // v88: price → where are you shopping → basics → save fold → the list → stock-ups → extras → facts → share → next
   const verdictHtml = verdict.state === 'ok' ? `<p class="verdict ok">✓ ${P.gbp(verdict.left)} under your ${P.gbp(budget)}</p>` : `<p class="verdict over">${P.gbp(verdict.over)} over your ${P.gbp(budget)} · <a href="#" data-action="open-save"${lockAttr('compare')}>Where can I save?</a></p>`;
   const myShopCard = isLocked() && !S.settings.myShop ? `<div class="card myshop"><h3>Where do you shop?</h3><p class="small muted" style="margin:2px 0 10px">Your list is for one supermarket. Pick yours; you can change it in Settings.</p><div class="chip-row">${P.SHOPS.map((x) => `<button class="chip ${x === chosen.shop ? 'on' : ''}" data-action="my-shop" data-shop="${x}">${P.SHOP_NAMES[x]}</button>`).join('')}</div></div>` : '';
-  return `${shopTop}
+  return `${shopTop}${clashNote()}
   ${myShopCard}
   ${doneBox}
   <div class="card shophead slim"><div class="row"><span class="grow"><b class="bigtotal">${P.gbp(chosen.weekly)}</b> <span class="muted">at ${P.SHOP_NAMES[chosen.shop]}</span></span><span class="leftn"><b>${toGet.length}</b> left</span></div>
@@ -1469,11 +1651,14 @@ function renderShop() {
   <div style="margin-top:22px">${nextRow}</div>
   <details class="fold quiet"><summary><b>About these prices</b></summary><p class="small muted">Prices on this week's lists were read on: ${T.ranked.filter((b) => b.lines.length).map((b) => `${P.SHOP_NAMES[b.shop]} ${dateRange(listDates(T, b))}`).join(' · ')}.</p><p class="small muted">${esc(DATA.priceNote || '')}</p></details>`;
 }
-// A day that has gone: was the meal eaten? If not, it goes in the freezer as a tub and straight into next week's first free slot.
+const dayOf = (i) => P.DAYS[((i % 7) + 7) % 7];
+const tubNow = (w, key, d, sl) => { const v = w.grid[d][sl]; return P.uneatenTub(recById(P.isTub(v) ? P.tubRecipe(v) : v), v, d, w.cookDay, freshMap(w)[`${d}-${sl}`], P.daysBetween(key, todayISO())); };
+// A day that has gone: was the meal eaten? If not, and it is still good, it goes in the freezer as a tub and straight into next week's first free slot.
 async function pastCell(w, day, slot) {
   const cur = w.grid[day][slot]; const rid = P.isTub(cur) ? P.tubRecipe(cur) : cur; const r = rid && !P.isOut(rid) ? recById(rid) : null;
   if (!r) { toast('Nothing was planned there'); return; }
-  const v = await askChoice(`${P.DAYS[day]} ${slot}: ${r.name}`, [{ value: 'eaten', label: 'Eaten', sub: 'Leave it as it is' }, { value: 'freeze', label: "Didn't eat it — freeze it", sub: 'Goes in the freezer and into next week', ghost: true }, { value: 'skip', label: "Didn't eat it — bin the slot", sub: 'Just mark it as not eaten', ghost: true }]);
+  const t = tubNow(w, S.activeWeek, day, slot), keep = t.frozen ? { value: 'freeze', label: "Didn't eat it — still in the freezer", sub: 'Goes into next week', ghost: true } : t.freeze ? { value: 'freeze', label: "Didn't eat it — freeze it", sub: 'Goes in the freezer and into next week', ghost: true } : null;
+  const v = await askChoice(`${P.DAYS[day]} ${slot}: ${r.name}`, [{ value: 'eaten', label: 'Eaten', sub: 'Leave it as it is' }, ...(keep ? [keep] : []), { value: 'skip', label: "Didn't eat it — bin the slot", sub: t.frozen ? 'If it has been out of the freezer, bin the food too' : t.past && r.cookMinutes > 0 ? `Eat by ${dayOf(t.eatBy)}: too late to freeze, so bin the food too` : 'Just mark it as not eaten', ghost: true }]);
   if (!v || v === 'eaten') return;
   w.grid[day][slot] = 'out';
   if (v === 'freeze') {
@@ -1489,13 +1674,18 @@ async function pastCell(w, day, slot) {
 // CI is the check-in under way; nothing is saved until the last tap. S.checkins[week], S.meals (eaten/skipped per recipe), S.weights,
 // S.spendLog (the till total) and S.tubs (uneaten portions that freeze) are what it leaves behind.
 let CI = null;
-function checkinWeeks() { const t = (new Date().getDay() + 6) % 7; return Object.keys(S.weeks).filter((k) => k <= S.thisMon && checkinDue({ weekKey: k, thisMon: S.thisMon, todayIdx: t, planned: Object.values(S.weeks[k].portions || {}).some((n) => n > 0), hasCheckin: !!(S.checkins || {})[k] })).sort(); }
+function checkinWeeks() { const t = (new Date().getDay() + 6) % 7; return Object.keys(S.weeks).filter((k) => k <= S.thisMon && k >= addDays(S.thisMon, -7) && checkinDue({ weekKey: k, thisMon: S.thisMon, todayIdx: t, planned: Object.values(S.weeks[k].portions || {}).some((n) => n > 0), hasCheckin: !!(S.checkins || {})[k] })).sort(); }
 function checkinStart(key) {
   const w = S.weeks[key]; if (!w) { toast('Nothing to check in'); return; } if (!w.grid) relayout(w);
-  const planned = {}; w.grid.forEach((d) => { for (const sl of P.SLOTS) { const v = d[sl]; const rid = P.isRecipeCell(v) ? v : P.isTub(v) ? P.tubRecipe(v) : null; if (rid && recById(rid)) planned[rid] = (planned[rid] || 0) + 1; } });
+  const planned = {}, tubs = {}, today = P.daysBetween(key, todayISO()); // tubs: per recipe, how many were boxed for the freezer, and whether any tub is now too old to freeze
+  w.grid.forEach((d, i) => { for (const sl of P.SLOTS) { const v = d[sl]; const rid = P.isRecipeCell(v) ? v : P.isTub(v) ? P.tubRecipe(v) : null; if (!rid || !recById(rid)) continue; planned[rid] = (planned[rid] || 0) + 1;
+    const t = tubNow(w, key, i, sl), c = (tubs[rid] ||= { frozen: 0, old: false, eatBy: null }); if (t.frozen) c.frozen++; if (t.frozen ? i <= today : t.past) c.old = true; if (t.past) c.eatBy = t.eatBy; } });
   if (!Object.keys(planned).length) { toast('Nothing was planned that week'); return; }
   const c = shopTotals(w, { whole: true }).chosen; // the whole week's list: by Sunday the days still to come are nearly none
-  CI = { week: key, step: 1, planned, eaten: { ...planned }, out: 0, till: w.done?.total ?? null, listPrice: c ? c.comparable : null, shop: w.done?.shop || c?.shop || 'aldi', shopName: c ? P.SHOP_NAMES[c.shop] : '', items: c ? c.lines.length : 0, portions: 'same', weight: '', left: checkinLeft(w), kept: {} };
+  const last = S.checkins?.[key] ? { ...S.checkins[key] } : null; // done before: open with those answers, and take what they added back off before the new ones go on
+  if (last) last.tubs ||= Object.fromEntries(Object.entries(last.planned || {}).map(([rid, p]) => [rid, recById(rid)?.freezer ? Math.max(0, p - (last.eaten?.[rid] || 0)) : 0])); // saved before the tubs were kept: every uneaten portion that freezes became one
+  CI = { week: key, step: 1, planned, eaten: { ...planned }, out: 0, till: w.done?.total ?? null, listPrice: c ? c.comparable : null, shop: w.done?.shop || c?.shop || 'aldi', shopName: c ? P.SHOP_NAMES[c.shop] : '', items: c ? c.lines.length : 0, portions: 'same', weight: '', left: checkinLeft(w), kept: {}, tubs, frozen: {}, last };
+  if (last) Object.assign(CI, { eaten: Object.fromEntries(Object.entries(planned).map(([rid, p]) => [rid, Math.min(p, last.eaten?.[rid] ?? p)])), out: last.out || 0, till: last.till ?? null, shop: last.shop || CI.shop, portions: last.portions || 'same', weight: last.weight ?? '', kept: { ...S.weeks[checkinTarget()]?.rolled }, frozen: { ...last.tubs } });
   checkinStep(1);
 }
 // What the week's packs left over, for "Still have some?": the food that was bought (everything on the list if nothing was ticked), biggest first.
@@ -1514,16 +1704,25 @@ function rollLeftovers() {
     to.pantry[l.id] = l.unit === 'each' ? Math.max(1, Math.round(l.leftover * (v === 'half' ? 0.5 : 0.9))) : Math.round(l.leftover * (v === 'half' ? 0.5 : 0.9)); to.rolled[l.id] = v;
   }
 }
-function checkinMealsAfter() { const m = JSON.parse(JSON.stringify(S.meals || {})); for (const [rid, p] of Object.entries(CI.planned)) { const e = CI.eaten[rid] || 0; const x = (m[rid] ||= { eaten: 0, skipped: 0, weeks: 0 }); x.eaten += e; x.skipped += Math.max(0, p - e); x.weeks = (x.weeks || 0) + (e > 0 ? 1 : 0); } return m; }
+const lastTubs = (rid) => CI.last?.tubs?.[rid] || 0, tubsAfter = (rid) => Math.max(0, (S.tubs?.[rid] || 0) + newTubs(rid) - lastTubs(rid)); // last time's tubs may be in a week already, so only the difference goes on
+// The calorie target the portions answer starts from: what it was before last time's answer, unless it has been changed since.
+const kcalBefore = () => { const k = CI.last?.kcal; return k && S.settings.kcalTarget === k.to ? k.from : S.settings.kcalTarget; };
+const newPortions = () => CI.portions !== (CI.last?.portions || 'same');
+function checkinMealsAfter() { const m = JSON.parse(JSON.stringify(S.meals || {})); for (const [rid, p] of Object.entries(CI.last?.planned || {})) { const e = CI.last.eaten?.[rid] || 0, x = m[rid]; if (!x) continue; x.eaten = Math.max(0, x.eaten - e); x.skipped = Math.max(0, x.skipped - Math.max(0, p - e)); x.weeks = Math.max(0, (x.weeks || 0) - (e > 0 ? 1 : 0)); }
+  for (const [rid, p] of Object.entries(CI.planned)) { const e = CI.eaten[rid] || 0; const x = (m[rid] ||= { eaten: 0, skipped: 0, weeks: 0 }); x.eaten += e; x.skipped += Math.max(0, p - e); x.weeks = (x.weeks || 0) + (e > 0 ? 1 : 0); } return m; }
 function checkinTarget() { return CI.week < S.thisMon ? S.thisMon : S.nextMon; } // "next week" after last week's check-in is this week
+// How many uneaten portions of a recipe become freezer tubs. Past the eat-by day only the ones the person says never left the freezer do.
+const notEaten = (rid) => Math.max(0, CI.planned[rid] - (CI.eaten[rid] || 0));
+const stillFrozen = (rid) => Math.min(notEaten(rid), CI.tubs[rid].frozen);
+const newTubs = (rid) => (!recById(rid)?.freezer ? 0 : CI.tubs[rid].old ? Math.min(CI.frozen[rid] || 0, stillFrozen(rid)) : notEaten(rid));
 function checkinPreview() {
   const learn = learnFromMeals(checkinMealsAfter()); const out = []; const nm = (id) => shortName(recById(id)).toLowerCase();
   const kept = Object.keys(CI.planned).filter((id) => learn.liked.has(id)); if (kept.length) out.push(`Keep ${kept.map(nm).join(', ')}: eaten every time.`);
   const dropped = Object.keys(CI.planned).filter((id) => learn.dropped.has(id)); if (dropped.length) out.push(`Leave out ${dropped.map(nm).join(', ')}: skipped twice. Still in your list.`);
-  const tubs = Object.entries(CI.planned).reduce((t, [rid, p]) => t + (recById(rid)?.freezer ? Math.max(0, p - (CI.eaten[rid] || 0)) : 0), 0) + Object.values(S.tubs || {}).reduce((t, n) => t + n, 0);
+  const tubs = Object.keys(CI.planned).reduce((t, rid) => t + tubsAfter(rid) - (S.tubs?.[rid] || 0), 0) + Object.values(S.tubs || {}).reduce((t, n) => t + n, 0);
   if (tubs) out.push(`Use ${tubs} freezer tub${tubs > 1 ? 's' : ''} first, so you buy less.`);
   if (CI.out) out.push(`You ate out ${CI.out >= 3 ? '3 or more times' : CI.out === 1 ? 'once' : 'twice'}: mark a meal "out" next week and the shop drops.`);
-  if (CI.portions === 'more') out.push('Calorie target up 10%: bigger carb portions where the recipes allow, and the shop list with them.'); if (CI.portions === 'less') out.push('Calorie target down 10%: smaller carb portions.');
+  if (newPortions() && CI.portions === 'more') out.push('Calorie target up 10%: bigger carb portions where the recipes allow, and the shop list with them.'); if (newPortions() && CI.portions === 'less') out.push('Calorie target down 10%: smaller carb portions.');
   if (!out.length) out.push('Plan a fresh week to your targets and budget.');
   return out;
 }
@@ -1534,9 +1733,9 @@ function checkinStep(n) {
   if (n === 1) {
     const rows = Object.entries(CI.planned).map(([rid, p]) => { const e = CI.eaten[rid] || 0; return `<div class="line ci-row"><span class="grow"><span class="name">${esc(recById(rid)?.name || rid)}</span><span class="sub">planned ×${p}${e < p ? ` · <b class="ci-skip">${p - e} not eaten</b>` : ' · all eaten'}</span></span><span class="stepper ${e ? '' : 'zero'}"><button data-action="checkin-eaten" data-id="${rid}" data-d="-1">−</button><b>${e}</b><button data-action="checkin-eaten" data-id="${rid}" data-d="1" ${e >= p ? 'disabled' : ''}>+</button></span></div>`; }).join('');
     const uneaten = Object.entries(CI.planned).map(([rid, p]) => [rid, p - (CI.eaten[rid] || 0)]).filter(([, k]) => k > 0);
-    const freeze = uneaten.filter(([rid]) => recById(rid)?.freezer), bin = uneaten.filter(([rid]) => !recById(rid)?.freezer); const nm = (rid) => shortName(recById(rid)).toLowerCase();
-    body = `<h3>How did ${label} go?</h3><p class="small muted">Pre-filled from your week. Turn down anything you didn't eat.</p><div class="card list ci-list">${rows}</div>
-      ${uneaten.length ? `<div class="card"><span class="lbl">Not eaten</span><p class="small" style="margin:4px 0 0">${freeze.length ? `${freeze.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: into the freezer as tubs, offered first next week.` : ''}${bin.length ? ` ${bin.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: ${bin.length === 1 && bin[0][1] === 1 ? 'that one doesn\u2019t' : 'those don\u2019t'} freeze, so just a skip.` : ''}</p></div>` : ''}
+    const old = uneaten.filter(([rid]) => recById(rid)?.freezer && CI.tubs[rid].old), freeze = uneaten.filter(([rid]) => recById(rid)?.freezer && !CI.tubs[rid].old), bin = uneaten.filter(([rid]) => !recById(rid)?.freezer); const nm = (rid) => shortName(recById(rid)).toLowerCase();
+    body = `<h3>How did ${label} go?</h3><p class="small muted">${CI.last ? 'Your answers from last time. What you change replaces them.' : 'Pre-filled from your week. Turn down anything you didn\'t eat.'}</p><div class="card list ci-list">${rows}</div>
+      ${uneaten.length ? `<div class="card"><span class="lbl">Not eaten</span><p class="small" style="margin:4px 0 0">${freeze.length ? `${freeze.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: into the freezer as tubs, offered first next week.` : ''}${bin.length ? ` ${bin.map(([rid, k]) => `${k} ${nm(rid)}`).join(', ')}: ${bin.length === 1 && bin[0][1] === 1 ? 'that one doesn\u2019t' : 'those don\u2019t'} freeze, so just a skip.` : ''}</p>${old.map(([rid, k]) => { const by = CI.tubs[rid].eatBy, max = stillFrozen(rid); return `<div class="leftrow"><b>${k} ${esc(nm(rid))}</b><p class="small" style="margin:4px 0 0">${by == null ? 'Bin it if it has been out of the freezer.' : `Eat by ${dayOf(by)}. Too late to freeze now, so bin what was in the fridge.`}${max ? ' Any still in the freezer?' : ''}</p>${max ? `<div class="chip-row">${Array.from({ length: max + 1 }, (_, n) => `<button class="chip ${newTubs(rid) === n ? 'on' : ''}" data-action="checkin-frozen" data-id="${rid}" data-n="${n}">${n || 'None'}</button>`).join('')}</div>` : ''}</div>`; }).join('')}</div>` : ''}
       <div class="card"><span class="lbl">Ate out or got a takeaway?</span><div class="chip-row" style="margin-top:6px">${[0, 1, 2, 3].map((k) => `<button class="chip ${CI.out === k ? 'on' : ''}" data-action="checkin-out" data-n="${k}">${k === 3 ? '3+' : k === 1 ? '1 time' : k}</button>`).join('')}</div><p class="small muted" style="margin:6px 0 0">Only so next week's plan isn't bigger than you need.</p></div>
       <button class="btn block" data-action="checkin-next">Next</button><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Not now</button>`;
   } else if (n === 2) {
@@ -1569,36 +1768,64 @@ function checkinSaved() {
 function checkinReadInputs() { const t = document.getElementById('ci-till'); if (t) CI.till = t.value === '' ? null : +t.value; const wgt = document.getElementById('ci-weight'); if (wgt) CI.weight = wgt.value; }
 function checkinFinish() {
   const key = CI.week, w = S.weeks[key], today = todayISO();
+  const food = w && (CI.till == null || CI.till === w.done?.total) ? w.done?.weekly ?? shopTotals(w, { whole: true }).chosen?.weekly : null; // no receipt of its own: the budget is judged on the week's food, as on Home and Shop, not the cupboard basics
   S.meals = checkinMealsAfter(); rollLeftovers();
-  S.tubs ||= {}; for (const [rid, p] of Object.entries(CI.planned)) { const k = p - (CI.eaten[rid] || 0); if (k > 0 && recById(rid)?.freezer) S.tubs[rid] = (S.tubs[rid] || 0) + k; }
+  const tubs = {}; S.tubs ||= {}; for (const rid of Object.keys(CI.planned)) { const k = newTubs(rid); if (k) tubs[rid] = k; if (k !== lastTubs(rid)) S.tubs[rid] = tubsAfter(rid); }
   const till = CI.till != null && CI.till >= 0 ? P.round2(CI.till) : null; const total = till ?? CI.listPrice;
   S.spendLog ||= {}; if (total != null) S.spendLog[key] = { ...(S.spendLog[key] || {}), shop: CI.shop, total, weekly: till ?? (w?.done?.weekly ?? total), budget: S.settings.budget, date: S.spendLog[key]?.date || today, source: till != null ? 'till' : 'list', meals: Object.values(CI.planned).reduce((t, n) => t + n, 0) };
-  const kg = +CI.weight; if (kg >= 30 && kg <= 200) { S.weights = (S.weights || []).filter((x) => x.date !== today); S.weights.push({ date: today, kg: Math.round(kg * 10) / 10 }); S.weights.sort((a, b) => a.date.localeCompare(b.date)); S.weights = S.weights.slice(-60); }
-  if (CI.portions !== 'same') setTargets(Math.round((S.settings.kcalTarget * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget);
-  S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null };
+  const kg = +CI.weight, was = CI.last?.weight; if (kg >= 30 && kg <= 200 && kg !== was) { S.weights = (S.weights || []).filter((x) => x.date !== today && !(was && x.date === (CI.last.weighed || CI.last.at.slice(0, 10)) && x.kg === Math.round(was * 10) / 10)); S.weights.push({ date: today, kg: Math.round(kg * 10) / 10 }); S.weights.sort((a, b) => a.date.localeCompare(b.date)); S.weights = S.weights.slice(-60); }
+  let kcal = CI.last?.kcal; if (newPortions()) { const from = kcalBefore(); setTargets(CI.portions === 'same' ? from : Math.round((from * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget); kcal = { from, to: S.settings.kcalTarget }; }
+  S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null, ...(kg >= 30 ? { weighed: kg === was ? CI.last.weighed || CI.last.at.slice(0, 10) : today } : {}), tubs, ...(kcal ? { kcal } : {}) };
   { const { due, ...k } = M.streakFor(S, S.thisMon); S.streak = k; } // so the best run outlives old check-ins
+  if (food != null && S.spendLog[key]) S.spendLog[key].weekly = food;
   track('checkin'); save(); LOCK.checkedIn();
 }
 // First-time tip cards, one per tab. Dismissed with "Got it" (S.tips[key]); "Show the tips again" in Settings clears them.
 const TIPS = {
   cook: { title: 'How Cook works', items: ['<b>Batch cook</b> lists everything for your cook day with amounts already scaled for your week.', '<b>Box it up</b> tells you what goes in the fridge, what goes in the freezer, and how to reheat it.', 'Tap a meal on the Plan grid and tick <b>make fresh</b> if you\'d rather cook it on the day.'] },
-  shop: { title: 'How Shop works', items: ['The big number is <b>what you pay at the till</b>. Tap another shop to see its price.', 'Tick things off as you go round. A finished shop is saved under <b>Settings → Money</b>.', 'Over budget? <b>Where can I save?</b> can make cheaper switches for you.'] },
+  shop: { title: 'How Shop works', items: ['The big number is <b>the week\'s food</b>. Cupboard basics are on the line under it. Tap another shop to see its price.', 'Tick things off as you go round. A finished shop is saved under <b>Settings → Money</b>.', 'Over budget? <b>Where can I save?</b> can make cheaper switches for you.'] },
   pantry: { title: 'How Pantry works', items: [`The top list is only what this week's meals need. The rest of your cupboard is folded away underneath.`, 'Only got some? Type how much. Something needs eating? Tap <b>Use up</b>, or add a use-by date.'] },
 };
 function tipCard(key) { if (S.tips && S.tips[key]) return ''; const t = TIPS[key]; return `<div class="card tipcard"><h3>${t.title}</h3><ol class="tips">${t.items.map((i) => `<li>${i}</li>`).join('')}</ol><button class="btn small" data-action="tip-done" data-tip="${key}">Got it</button></div>`; }
-// Every line at the chosen shop ticked? Then the shop is done: the total is logged for Settings → Money (and unlogged if a line is unticked).
+// What the whole week takes of one thing. meals: days gone included and at the recipes' own sizes, so eating a meal or a new target does not change it, only a change of plan does. own: extras, less what is in the Pantry.
+function weekTakes(w, thigh, whole = true) {
+  const sn = shopNeeds(w, RAW(), thigh, whole);
+  return (id) => { const extra = extras(w).reduce((t, e) => t + (e.id === id ? e.qty : 0), 0), have = sn.pantryFor[id]; return { meals: (sn.needsAll[id] || 0) - extra, own: extra - (typeof have === 'number' ? have : 0) }; };
+}
+// Remember what each new tick covers: that amount, and what is spare in the packs. per turns the recipes' sizes into this person's.
+// A line that had opened again and is ticked now covers the new amount, and a finished shop pays for the extra.
+function noteBought(w) {
+  const chosen = shopTotals(w).chosen, all = weekTakes(w), left = weekTakes(w, undefined, false); w.bought ||= {};
+  for (const k of Object.keys(w.bought)) if (!w.ticks[k]) delete w.bought[k];
+  for (const l of chosen?.lines || []) {
+    const k = `${chosen.shop}:${l.id}`, had = w.bought[k]; if (!w.ticks[k] || (had && !had.again)) continue;
+    if (l.more && w.done?.shop === chosen.shop && w.done.got?.[l.id]) w.done.got[l.id] += l.more.cost;
+    const x = l.more || l, now = left(l.id); w.bought[k] = { ...all(l.id), per: now.meals > 0 ? (l.need - now.own) / now.meals : 1, spare: x.n * x.pack.size - x.need };
+  }
+}
+// Every line at the chosen shop ticked? Then the shop is done: the total is logged for Settings → Money.
+// From then on it is money spent: the days going by, new targets or a tick at another shop never price it again. Only that shop's own trolley does.
+// done.got is what each line cost when it went in, so something bought there since is added and something put back comes off. done.rest is the part with no line (not sold there, bought elsewhere).
 function shopDone(w) {
-  const b = shopTotals(w).chosen; // the same shop and the same number as the Shop page
-  const all = b && b.lines.length > 0 && b.lines.every((l) => w.ticks[`${b.shop}:${l.id}`]);
-  S.spendLog ||= {};
-  if (all) { if (!w.done) { w.done = { shop: b.shop, total: b.comparable, weekly: b.weekly, date: iso(new Date()) }; toast(`Shop done: ${P.gbp(b.comparable)} at ${P.SHOP_NAMES[b.shop]}`); } else { w.done.shop = b.shop; w.done.total = b.comparable; w.done.weekly = b.weekly; } S.spendLog[S.activeWeek] = { ...w.done, budget: S.settings.budget }; } // an extra added after the last tick keeps the log in step with the page
-  else if (w.done) { delete w.done; delete S.spendLog[S.activeWeek]; }
+  noteBought(w); const T = shopTotals(w), b = T.chosen, key = S.activeWeek, on = (shop, id) => w.ticks[`${shop}:${id}`];
+  const all = b && b.lines.length > 0 && b.lines.every((l) => l.got);
+  S.spendLog ||= {}; const typed = S.spendLog[key]?.source === 'till', log = (d) => { if (!typed) S.spendLog[key] = { ...S.spendLog[key], shop: d.shop, total: d.total, weekly: d.weekly, date: d.date, budget: S.settings.budget }; }; // a receipt typed at the check-in is what was really paid
+  const sum = (d, week, all) => Object.entries(d.got).reduce((t, [id, cost]) => t + ((all || on(d.shop, id)) && !(week && T.isStock(id)) ? cost : 0), 0);
+  const start = (d, lines) => { d.got = Object.fromEntries(lines.map((l) => [l.id, l.cost])); d.rest = { total: d.total - sum(d, false, true), weekly: d.weekly - sum(d, true, true) }; return d; };
+  const d = w.done, lines = (d && T.byShop[d.shop]?.lines) || [];
+  if (d && !d.got) start(d, lines.filter((l) => on(d.shop, l.id) !== undefined)); // finished before this was kept (false = in it, and put back just now)
+  if (d && Object.entries(w.ticks).some(([k, yes]) => yes && k.startsWith(`${d.shop}:`)) && Object.keys(d.got).every((id) => on(d.shop, id) !== undefined)) { // not all put back, and not a cleared week
+    for (const l of lines.filter((x) => x.got)) if (!(l.id in d.got) || extras(w).some((e) => e.id === l.id && e.qty === T.rawNeeds[l.id])) d.got[l.id] = l.cost; // new in the trolley, or an extra whose amount was changed
+    d.total = P.round2(d.rest.total + sum(d)); d.weekly = P.round2(d.rest.weekly + sum(d, true)); log(d); return all;
+  }
+  if (d) { delete w.done; if (!typed) delete S.spendLog[key]; }
+  if (all) { w.done = start({ shop: b.shop, total: b.comparable, weekly: b.weekly, date: iso(new Date()) }, b.lines); log(w.done); toast(`Shop done: ${P.gbp(b.comparable)} at ${P.SHOP_NAMES[b.shop]}`); }
   return all;
 }
 // Plain-text version of the chosen shop's list, for sharing or pasting into an online basket.
 function shopListText() {
   const w = W(); const b = shopTotals(w).chosen;
-  const line = (l) => `${w.ticks[`${b.shop}:${l.id}`] ? '☑' : '☐'} ${l.n > 1 ? `${l.n} × ` : ''}${l.pack.name.replace(/\s*\([^)]*\)/g, '')} — ${P.gbp(l.cost)}`;
+  const line = (x) => { const l = x.more || x; return `${x.got ? '☑' : '☐'} ${l.n > 1 ? `${l.n} × ` : ''}${l.pack.name.replace(/\s*\([^)]*\)/g, '')} — ${P.gbp(l.cost)}`; };
   const grouped = (ls) => { const g = {}; for (const l of ls) (g[aisleOf(ingById(l.id))] ||= []).push(l); return AISLES.filter(([k]) => g[k]).map(([k, label]) => `${label.toUpperCase()}\n${g[k].map(line).join('\n')}`).join('\n\n'); };
   const weekLs = b.lines.filter((l) => !ingById(l.id)?.staple), stockLs = b.lines.filter((l) => ingById(l.id)?.staple);
   return `Fuel shop, ${weekLabel(S.activeWeek).toLowerCase()} at ${P.SHOP_NAMES[b.shop]}: ${P.gbp(b.comparable)}\n\n${grouped(weekLs)}${stockLs.length ? `\n\nSTOCK UP (lasts weeks, included in the price above)\n${stockLs.map(line).join('\n')}` : ''}${b.notSold.length ? `\n\nNOT SOLD AT ${P.SHOP_NAMES[b.shop].toUpperCase()} (get elsewhere, about ${P.gbp(b.elsewhere)}, included in the price above)\n${b.notSold.map((m) => `☐ ${m.name}`).join('\n')}` : ''}\n\nMade with Fuel · fuel app`;
@@ -1648,22 +1875,23 @@ function linkForm() {
 function recipeDetail(r) {
   const ing = ING();
   const custom = S.customRecipes.some((c) => c.id === r.id);
+  const wide = custom ? 'btn block" style="margin-top:12px' : 'btn grow', main = inLibrary(r.id) ? `<button class="${wide}" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button>` : `<button class="${wide}" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`; // your own recipe has a third button, Delete: three do not fit on one line
   const c = P.costPerPortion(r, ing);
-  const ings = P.scaleIngredients(r, 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
+  const ings = P.scaleIngredients(asBought(r), 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
   const lib = inLibrary(r.id);
-  return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>
+  return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>${hasNote(r)}
   <h2>Per portion${r.tweaked ? ' <span class="badge">edited by you</span>' : ''}</h2><div class="ing-list">${ings}</div>
-  <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}"${lockAttr('swaps')}>Change the ingredients${lockMark()}</button>
+  <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}"${lockAttr('swaps')}>Change the ingredients${lockMark()}</button>${r.tweaked && isLocked() ? ` <button class="btn ghost small" style="margin-top:8px" data-action="tweak-reset" data-id="${r.id}">Back to original</button>` : ''}
   <h2>Method${r.tweakedMethod ? ' <span class="badge">adjusted for your changes</span>' : ''}</h2><ol class="steps">${r.method.map((m) => `<li>${esc(m)}</li>`).join('')}</ol>
   ${r.notes ? `<p class="small muted">${esc(r.notes)}</p>` : ''}
   ${r.source && r.source.startsWith('http') ? `<p class="small"><a href="${esc(r.source)}" target="_blank" rel="noopener">Source reel</a></p>` : ''}
-  <div class="row" style="margin-top:12px">${lib ? `<button class="btn grow" data-action="add-portion" data-id="${r.id}">Add to ${weekLabel(S.activeWeek).toLowerCase()}</button><button class="btn ghost" data-action="lib-remove" data-id="${r.id}">Remove from my recipes</button>` : `<button class="btn grow" data-action="lib-add" data-id="${r.id}">+ Add to my recipes</button>`}${custom ? `<button class="btn danger" data-action="delete-recipe" data-id="${r.id}">Delete</button>` : ''}</div>`;
+  ${custom ? main : ''}<div class="row" style="margin-top:12px">${custom ? '' : main}${lib ? `<button class="btn ghost${custom ? ' grow' : ''}" data-action="lib-remove" data-id="${r.id}">Remove from my recipes</button>` : ''}${custom ? `<button class="btn danger" data-action="delete-recipe" data-id="${r.id}">Delete</button>` : ''}</div>`;
 }
 // Sheet for leaving ingredients out of a recipe or adding one, for this account only.
 function tweakSheet(id) {
   const base = RAW_ORIGINAL(id); if (!base) return '';
   const t = (S.tweaks && S.tweaks[id]) || { drop: [], add: [] };
-  const rows = base.ingredients.map((x) => { const it = ingById(x.id); const off = t.drop.includes(x.id); const sw = swapsFor(x.id); const chosen = t.add.find((a) => a.for === x.id)?.id;
+  const rows = base.ingredients.map((x) => { const it = ingById(x.id); const off = t.drop.includes(x.id); const chosen = t.add.find((a) => a.for === x.id)?.id; const sw = swapsFor(x.id, chosen);
     const swapHtml = off && sw.length ? `<div class="chip-row swaprow"><span class="small muted">Instead:</span>${sw.map((o) => `<button class="chip ${chosen === o.id ? 'on' : ''}" data-action="tweak-swap" data-id="${id}" data-from="${x.id}" data-to="${o.id}" data-qty="${x.qty}">${esc(o.name)}</button>`).join('')}<button class="chip ${!chosen ? 'on' : ''}" data-action="tweak-swap" data-id="${id}" data-from="${x.id}" data-to="">Nothing</button></div>` : '';
     return `<label class="check"><input type="checkbox" data-tweak-drop="${x.id}" ${off ? '' : 'checked'}><span class="grow">${esc(it?.name || x.id)}${off ? '<span class="sub">left out</span>' : ''}</span><span class="small muted">${P.fmtQty(x.qty, it?.unit || '')}</span></label>${swapHtml}`; }).join('');
   const added = t.add.filter((x) => !x.for).map((x) => { const i = t.add.indexOf(x); const it = ingById(x.id); return `<label class="check"><span class="grow">${esc(it?.name || x.id)}<span class="sub">added by you</span></span><span class="small muted">${P.fmtQty(x.qty, it?.unit || '')}</span><button class="btn ghost small" data-action="tweak-rm-add" data-id="${id}" data-i="${i}">Remove</button></label>`; }).join('');
@@ -1697,7 +1925,7 @@ function newIngredientForm() {
   <label class="field">Protein per 100g/ml (or per each)<input name="protein" type="number" inputmode="decimal" step="any" value="0"></label>
   <label class="field">Category<select name="category"><option>protein</option><option>carb</option><option>veg</option><option>fruit</option><option>dairy</option><option>tin</option><option>sauce</option><option>spice</option><option>cupboard</option></select></label>
   <label class="field">Kept in<select name="store"><option>fridge</option><option>freezer</option><option>cupboard</option></select></label>
-  <p class="small muted">It'll show as "no price on file" on the Shop tab until Claude adds a price.</p>
+  <p class="small muted">We have no price for it, so Shop lists it under "no price on file" and it is left out of the total.</p>
   <button class="btn block" type="submit">Save ingredient</button></form>`;
 }
 
@@ -1730,10 +1958,19 @@ function macroPreview(kTarget, pTarget) {
 }
 function accountCard() {
   if (!cloud.enabled) return `<p class="small muted">Everything is saved on this phone only. Sign-in and sync switch on once the app is connected to its cloud project.</p>`;
-  if (cloud.status === 'error') return `<div class="bad-box">Cloud problem: ${esc(cloud.error || 'unknown')}. The app keeps working on this phone.</div>`;
+  if (cloud.status === 'error') return `<div class="bad-box">Cloud problem: ${esc((cloud.error || 'unknown').replace(/\.$/, ''))}. The app keeps working on this phone.</div>`;
   if (!cloud.user) return `<p class="small muted">Not signed in.</p>`;
   const until = cloud.planExpires ? ` until ${fmtDate(cloud.planExpires.slice(0, 10))}` : '';
   return `<div class="row"><span class="grow"><b>${esc(cloud.user.email)}</b><span class="sub muted">Access${until}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span><button class="btn ghost small" data-action="signout">Sign out</button></div>`;
+}
+// Has the account got what is on this phone? Sends it, then looks at what the two last agreed on (not at the account's newest copy: the other phone may have saved since, and nothing here is lost then). A note that is only a guess (first) is no proof. again: keeps trying until the time is up.
+async function savedToAccount(ms, again) {
+  const end = Date.now() + ms, nap = (t) => new Promise((r) => setTimeout(r, t));
+  do {
+    const has = () => { const c = agreed(); return !!c?.at && !c.first && c.at === S.updatedAt; }, got = pushState(syncable()).then(has, () => false);
+    if (await Promise.race([got, nap(end - Date.now())])) return true;
+  } while (again && end - Date.now() > 1500 && !(await nap(1500)));
+  return false;
 }
 // The door. Since v81 nobody meets it on the way in: the first week is free with no account. It appears only when the free week is over
 // and nothing else unlocks the app (a purchase, a code, or three mates), and offers exactly that: pick a plan, or get it free.
@@ -1745,9 +1982,15 @@ function authFormHtml(mode, dark) {
 }
 let HARD_OK = false; // "Delete my account" only shows once the server can do it (supabase/hardening.sql)
 let hardAsk = null;
-function hardeningReady() { hardAsk ||= cloud.client.rpc('fuel_hardening').then(({ data, error }) => !error && !!data?.ok, () => false); return hardAsk; }
-function newPassSheet() {
-  openSheet(`<h3>Choose a new password</h3><p class="small muted" style="margin:0 0 12px">For ${esc(cloud.user?.email || 'your account')}.</p><form id="newpass-form"><input class="big field" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="New password (8+ characters)" style="width:100%;font-size:18px;text-align:left"><button class="btn block" type="submit" style="margin-top:10px">Save password</button><div id="newpass-msg" class="signin-msg" hidden></div></form>`);
+function hardeningReady() { hardAsk ||= cloud.client.rpc('fuel_hardening').then(({ data, error }) => (error ? !(error.code === 'PGRST202' || /could not find the function/i.test(error.message || '')) : !!data?.ok), () => true); return hardAsk; } // only a server that says it cannot do it hides the row: a check that failed does not
+let passUp = null; // settles when the sheet that a reset link brought up has gone
+function newPassSheet(done) {
+  openSheet(`<h3>Choose a new password</h3><p class="small muted" style="margin:0 0 12px">For ${esc(cloud.user?.email || 'your account')}.</p><form id="newpass-form"><input class="big field" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="New password (8+ characters)" style="width:100%;font-size:18px;text-align:left"><button class="btn block" type="submit" style="margin-top:10px">Save password</button><div id="newpass-msg" class="signin-msg" hidden></div></form><button class="btn ghost block" data-action="newpass-skip" style="margin-top:8px">Keep my old password</button>`, done);
+}
+// A reset link that is still opening, has run out, or could not be checked for want of signal.
+function resetLinkSheet(state, done) {
+  openSheet(state === 'expired' ? `<h3>That link no longer works</h3><p class="small muted" style="margin:0 0 12px">A reset link works once, and only for a short time. We can email you a new one.</p><form id="resetagain-form"><input class="big field" name="email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="254" placeholder="you@uni.ac.uk" autocomplete="email" style="width:100%;font-size:18px;text-align:left"><button class="btn block" type="button" data-action="auth-forgot" style="margin-top:10px">Send a new link</button><div id="signin-msg" class="signin-msg" hidden></div></form><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Not now</button>`
+    : `<h3>${state === 'opening' ? 'Opening your reset link…' : 'Your reset link did not open'}</h3><p class="small muted" style="margin:0 0 12px">${state === 'opening' ? 'Still here after a few seconds? Check your signal, then try again.' : 'We could not reach the server. Check your signal, then try again.'}</p><button class="btn block" data-action="gate-retry">Try again</button>`, done);
 }
 const badPassword = (p) => (!p.trim() ? 'A password cannot be only spaces.' : p !== p.trim() ? 'A password cannot start or end with a space.' : p.length < 8 ? 'Password needs to be at least 8 characters.' : '');
 let GROWTH_OK = false; // the mates card only shows once the backend for it answers (supabase/growth.sql)
@@ -1771,7 +2014,7 @@ function gateScreen() {
   const weeks = Object.values(S.weeks).filter((w) => Object.keys(w.portions || {}).length).length;
   const buy = !canSell() ? '' : cloud.user
     ? `${planCards()}${webCta()}<p class="gfoot"><button class="back" data-action="gate-refresh">I've paid, refresh</button><span>·</span><button class="back" data-action="signout">Sign out</button></p>`
-    : `${planCards()}${(S.authMode || 'signup') === 'signup' ? `<div class="gcard"><b>Make an account to keep it</b><small>Then you pay on Stripe. Your plan comes with you.</small>${authFormHtml('signup', true)}</div>`
+    : `${planCards()}${(S.authMode || 'signup') === 'signup' ? `<div class="gcard"><b>Make an account to keep it</b><small>Then you pay on Stripe. ${ownedNote() || 'Your plan comes with you.'}</small>${authFormHtml('signup', true)}</div>`
       : `<div class="gcard"><b>Sign in to keep it</b><small>Already have FU£L or used a code? Sign in and it opens.</small>${authFormHtml('signin', true)}</div>`}`;
   const code = cloud.user && !codesHidden() ? `<form id="code-form" class="gcard codecard"><label for="gate-code"><b>Have a code?</b><small>From a friend, a club, or the founder.</small></label><div class="row"><input id="gate-code" class="big grow" name="code" required maxlength="40" placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go" type="submit">Use it</button></div><div id="code-msg" class="signin-msg" hidden></div></form>` : '';
   el.innerHTML = `<div class="wrap gate-access"><div class="logo wordmark" aria-label="${name}">FU<b>£</b>L</div><h1>Your free week's up.</h1>
@@ -1781,10 +2024,12 @@ function gateScreen() {
   el.hidden = false; return true;
 }
 // Small sheets used from anywhere in the app: the account form, the way to buy, and the free-week explainer.
+// Signed out, with a plan on the phone that belongs to an account: a new one does not get it (startEmpty), so say so before, not after.
+const ownedNote = () => (S.owner && !cloud.user ? 'The plan on this phone belongs to the account that was signed in here before. Sign in to that one to carry on with it. A different account starts with its own plan.' : '');
 function accountSheet(mode = 'signup', why = '') {
   S.authMode = mode;
   if (!why && S.pendingBuy) why = 'Premium is saved to your account, so it works on any phone. You pay on the next screen.';
-  openSheet(`<h3>${mode === 'signup' ? 'Save your plan to an account' : 'Sign in'}</h3><p class="small muted" style="margin:0 0 12px">${why || 'Then it syncs to any phone or laptop, and nothing is lost if this phone is.'}</p>${authFormHtml(mode, false)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:6px">Not now</button>`);
+  openSheet(`<h3>${mode === 'signup' ? 'Save your plan to an account' : 'Sign in'}</h3><p class="small muted" style="margin:0 0 12px">${[why, ownedNote()].filter(Boolean).join(' ') || 'Then it syncs to any phone or laptop, and nothing is lost if this phone is.'}</p>${authFormHtml(mode, false)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:6px">Not now</button>`);
 }
 function buySheet() {
   if (!canSell()) { toast('Premium opens soon. Everything stays free until then.', 3500); return; }
@@ -1792,7 +2037,7 @@ function buySheet() {
   paywall('upgrade');
 }
 function trialSheet() {
-  if (paidUp() && cloud.planExpires) { openSheet(`<h3>Premium is on</h3><p class="small muted">Until ${dayName(new Date(cloud.planExpires))}, on ${esc(cloud.user?.email || 'your account')}.</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
+  if (paidUp() && cloud.planExpires) { openSheet(`<h3>Premium is on</h3><p class="small muted">${paidUntil(cloud) ? `Until ${dayName(paidUntil(cloud))}, on` : 'On'} ${esc(cloud.user?.email || 'your account')}.</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
   if (paidUp() || matesUnlocked()) { openSheet(`<h3>FU£L is yours for life</h3><p class="small muted">${paidUp() ? esc(cloud.user?.email || '') : 'Three mates planned a week with your link.'}</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
   const left = trialLeft();
   const e = trialEnd(), days = S.trial?.days || TRIAL_DAYS;
@@ -1813,7 +2058,7 @@ function refreshTrialPill() { const b = document.querySelector('.brandbar .trial
 // App Review 3.1.2: the amount billed ("£19.99 a year") is the biggest price on each plan; the per-month figure and the saving sit under it, smaller.
 // The day the trial ends and what is charged then are above the button, and Restore, Terms and Privacy are always on the screen.
 // #paywall is three parts: the hero (a photo, and their own week in one line, drawn once so it does not jump), the body (what they get, the plans) and the foot (dates, button, links).
-const PW = { why: '', plan: 'yearly', busy: false, load: '', note: null, from: null, run: 0 };
+const PW = { why: '', plan: 'yearly', busy: false, load: '', got: null, note: null, from: null, run: 0 }; // got: did the App Store answer? null while it is being asked
 const PW_WHY = {
   first: ['Your week is planned.', 'Now make every week this easy.'],
   compare: ['Find the cheapest shop.', 'Your list priced at Aldi, ASDA, Tesco and Sainsbury’s, side by side.'],
@@ -1864,16 +2109,24 @@ function paywall(why = '') {
 // Fresh prices, whether the trial is still on offer, and whether this Apple ID already has Premium. Silence for 12 seconds counts as no answer.
 function pwLoad() {
   if (!tiered() || !iapReady()) { PW.load = ''; return; }
-  const run = ++PW.run, had = !!Object.keys(iapPlans()).length; PW.load = had ? '' : 'loading';
+  const run = ++PW.run, had = !!Object.keys(iapPlans()).length; PW.load = had ? '' : 'loading'; PW.got = null;
   const done = () => { if (run !== PW.run) return; PW.load = Object.keys(iapPlans()).length ? '' : 'none'; if (paywallOpen() && !PW.busy) renderPaywall(); };
-  const t = setTimeout(done, 12000); iapSync().then(() => { clearTimeout(t); done(); });
+  const t = setTimeout(done, 12000); iapSync().then((ok) => { clearTimeout(t); PW.got = ok; done(); });
 }
+// Fresh prices, and whether the trial is still on offer. Also the paywall's Try again, for when the App Store did not answer or had nothing to sell.
 // The paywall once, the first time someone leaves Plan with a week planned (or keeps a "Plan my week for me" week).
 function firstPaywall() { if (tiered() && !premium() && !S.pwSeen && everPlanned()) setTimeout(() => { if (!S.pwSeen && !premium()) paywall('first'); }, 450); }
 const behindPaywall = (on) => ['view', 'tabs'].forEach((id) => { document.getElementById(id).inert = on; });
 function closePaywall() {
   const el = document.getElementById('paywall'), was = !el.hidden; el.hidden = true; el.innerHTML = ''; PW.busy = false; PW.note = null; behindPaywall(false);
   if (was && PW.from?.isConnected) PW.from.focus({ preventScroll: true }); PW.from = null;
+}
+// Someone who turns out to have Premium (their account was still loading when the paywall opened) is not asked to buy it: the screen says so instead.
+// Never while the App Store is taking a payment.
+function pwOver() {
+  if (PW.busy || !(tiered() ? premium() : paidUp())) return false;
+  if (paywallOpen()) renderPaywall();
+  return true;
 }
 // What is really on offer: the plans the App Store answered with, or the website plans that have a checkout link.
 function offerNow() {
@@ -1902,7 +2155,7 @@ function payDates(f, trial, now = new Date()) {
 // The website's way to pay: Stripe, in a new tab. Coming back re-checks the account.
 function webCta() { const { f } = offerNow(); return f ? `${payDates(f, 0).html}<a class="pwcta" href="${esc(checkoutUrl())}" target="_blank" rel="noopener" data-action="buy"><span>Subscribe for ${amt(f.price)} a ${f.per}</span></a><p class="pwfine">You pay on Stripe’s page. ${amt(f.price)} every ${f.per} until you cancel, then Premium runs to the end of what you paid for.</p>` : ''; }
 function pwFoot() {
-  const { f, trial } = offerNow(), web = !tiered(), off = !web && !iapReady(), links = `<p class="pwlinks">${web ? '<button data-action="gate-refresh">I’ve paid, refresh</button>' : '<button data-action="iap-restore">Restore purchases</button>'}<a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></p>`;
+  const { f, trial } = offerNow(), web = !tiered(), off = !web && !iapReady(), links = `<p class="pwlinks">${web ? '<button data-action="gate-refresh">I’ve paid, refresh</button>' : '<button data-action="iap-restore">Restore purchases</button>'}<a href="terms.html" data-action="pw-read">Terms</a><a href="privacy.html" data-action="pw-read">Privacy</a></p>`;
   const note = `<p class="pwnote${PW.note?.bad ? ' bad' : ''}" role="status">${esc(PW.note?.text || '')}</p>`;
   if (web) return `${webCta()}${links}`;
   if (!f && (off || PW.load === 'none')) return `${note}${off ? '' : '<button class="pwcta" data-action="pw-retry">Try again</button>'}${links}`;
@@ -1916,6 +2169,7 @@ function pwFoot() {
 function pwPlans() {
   const { f } = offerNow(); if (f) return planCards();
   if (!iapReady()) return '<p class="pwgone"><b>Not on sale in this build yet.</b>Everything free stays free.</p>';
+  if (PW.load === 'none' && PW.got) return '<p class="pwgone"><b>Premium is not on sale right now.</b>Try again later. Your plan is safe, and nothing was charged.</p>';
   if (PW.load === 'none') return '<p class="pwgone"><b>The App Store is not answering.</b>So there is no price to show you. Check your signal and try again. Your plan is safe, and nothing was charged.</p>';
   return `<div class="pwplans pwwait" role="status" aria-label="Getting the price from the App Store">${'<div class="pwplan"><span class="pwtick"></span><span class="pwname"></span><span class="pwprice"></span><span class="pwbar"></span></div>'.repeat(2)}</div>`;
 }
@@ -1994,7 +2248,10 @@ document.addEventListener('keydown', (e) => {
 async function pwBuy() {
   if (PW.busy) return; if (!iapReady()) { toast('Buying is not switched on in this build yet.', 4000); return; }
   const plan = PW.plan, f = iapPlans()[plan]; if (!f) return; const trial = iapTrialDays(plan);
+  if (pwOver()) return;
+  if (cloud.status === 'loading' && Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))) { toast('Your account is still loading. Try again in a moment.', 4000); return; } // signed in, and it may have Premium already
   if (iapMock() && !(await ask(`Test purchase: FU£L Premium, ${plan}. ${trial ? `${trial} days free, then ${f.price} a ${f.per}.` : `${f.price} a ${f.per}.`} Nothing is charged in a test build.`, trial ? 'Start trial' : 'Subscribe'))) return;
+  if (pwOver()) return;
   PW.busy = true; PW.note = null; renderPaywall();
   iapBuy(plan).then((r) => iapDone(r, null, 'The purchase did not go through.'));
 }
@@ -2019,7 +2276,7 @@ async function refreshMates(force = false) {
   matesAsked = Date.now();
   try {
     const st = await mateStatus(); if (!st) return;
-    const was = !!S.mate.unlocked; S.mate.planned = st.planned; S.mate.unlocked = !!st.unlocked; save();
+    const was = !!S.mate.unlocked; S.mate.planned = st.planned; S.mate.unlocked = !!st.unlocked; saveHere();
     if (st.unlocked && !was) { toast('3 mates planned their week. FU£L is yours for life.', 3500); if (cloud.user) afterSignIn(); }
     gateScreen(); refreshTrialPill();
     document.querySelectorAll('.matescard').forEach((c) => { const d = document.createElement('div'); d.innerHTML = matesHtml(c.classList.contains('gcard')); c.replaceWith(d.firstElementChild); });
@@ -2110,11 +2367,12 @@ function moneyCard() {
   if (cur && !cur.done && Object.keys(cur.portions || {}).length) { const c = shopTotals(cur).chosen; if (c && c.lines.length) planned = { shop: c.shop, total: c.comparable }; }
   if (!log.length && !planned) return `<p class="small muted">Nothing tracked yet. When every line of a week's shop is ticked, its total lands here.</p>`;
   const totals = log.map(([, v]) => v.total); const avg = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : 0;
-  const under = log.filter(([, v]) => v.total <= (v.budget || S.settings.budget)).length;
+  const over = (v) => (v.weekly ?? v.total) > (v.budget || S.settings.budget) + 0.004; // the budget is for the week's food, as on Home and Shop: the cupboard basics are in the total but not judged
+  const under = log.filter(([, v]) => !over(v)).length;
   const best = totals.length ? Math.min(...totals) : 0, worst = totals.length ? Math.max(...totals) : 0;
   const stats = totals.length ? `<div class="stat-grid"><div class="stat"><b>${P.gbp(avg)}</b><span>average a week</span></div><div class="stat"><b>${P.gbp(totals.reduce((a, b) => a + b, 0))}</b><span>spent over ${totals.length} week${totals.length > 1 ? 's' : ''}</span></div><div class="stat"><b>${under}<span>/${totals.length}</span></b><span>weeks on budget</span></div></div>
-    <p class="small muted" style="margin-top:8px">Cheapest week ${P.gbp(best)}, dearest ${P.gbp(worst)}. Budget ${P.gbp(S.settings.budget)} a week.</p>` : '';
-  const rows = [...log].reverse().slice(0, 8).map(([k, v]) => `<div class="line"><span class="grow"><span class="name">Week of ${fmtDate(k)}</span><span class="sub">${P.SHOP_NAMES[v.shop] || v.shop}${v.date ? ` · shopped ${fmtDate(v.date)}` : ''}</span></span><span class="cost ${v.total > (v.budget || S.settings.budget) ? 'over' : ''}">${P.gbp(v.total)}</span></div>`).join('');
+    <p class="small muted" style="margin-top:8px">Cheapest week ${P.gbp(best)}, dearest ${P.gbp(worst)}. Budget ${P.gbp(S.settings.budget)} a week, for food and not the cupboard basics.</p>` : '';
+  const rows = [...log].reverse().slice(0, 8).map(([k, v]) => `<div class="line"><span class="grow"><span class="name">Week of ${fmtDate(k)}</span><span class="sub">${P.SHOP_NAMES[v.shop] || v.shop}${v.date ? ` · shopped ${fmtDate(v.date)}` : ''}</span></span><span class="cost ${over(v) ? 'over' : ''}">${P.gbp(v.total)}</span></div>`).join('');
   const plannedRow = planned ? `<div class="line"><span class="grow"><span class="name">This week, planned</span><span class="sub">${P.SHOP_NAMES[planned.shop]} · tick off the whole shop to log it</span></span><span class="cost muted">${P.gbp(planned.total)}</span></div>` : '';
   return `${stats}${plannedRow}${rows}`;
 }
@@ -2123,31 +2381,31 @@ const MILKS = [['milk', 'Dairy (semi-skimmed)'], ['oat_milk', 'Oat'], ['almond_m
 function renderSettings() {
   const st = S.settings; const wt = weightTrend(S.weights); const open = (k) => `data-action="set-sheet" data-sheet="${k}"`;
   const sub = tiered() ? storePremium() : null;
-  const access = !cloud.enabled ? '' : tiered() ? (sub ? (sub.trial ? `Premium · free trial until ${dayName(new Date(sub.until))}` : `Premium · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}`) : premium() ? (cloud.planExpires ? `Premium · until ${dayName(new Date(cloud.planExpires))}` : 'Premium · yours for life') : 'Free version') : paidUp() ? (cloud.planExpires ? `Premium until ${dayName(new Date(cloud.planExpires))}` : 'Yours for life') : matesUnlocked() ? 'Free for life: 3 mates planned a week' : !trialEnd() ? `Free ${S.trial?.days === 14 ? 'fortnight' : 'week'} · starts when you plan a week` : trialLeft() ? `Free week, day ${trialDay()} of ${trialTotalDays()} · free until ${dayName(trialEnd())}` : 'Free week over';
+  const access = !cloud.enabled ? '' : tiered() ? (sub ? (sub.trial ? `Premium · free trial until ${dayName(new Date(sub.until))}` : `Premium · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}`) : premium() ? (paidUntil(cloud) ? `Premium · until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Premium · yours for life') : 'Free version') : paidUp() ? (paidUntil(cloud) ? `Premium until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Yours for life') : matesUnlocked() ? 'Free for life: 3 mates planned a week' : !trialEnd() ? `Free ${S.trial?.days === 14 ? 'fortnight' : 'week'} · starts when you plan a week` : trialLeft() ? `Free week, day ${trialDay()} of ${trialTotalDays()} · free until ${dayName(trialEnd())}` : 'Free week over';
   const webSub = () => paidUp() && cloud.plan === 'premium'; // a subscription, wherever it was bought
   const canBuy = cloud.enabled && !paidUp() && !matesUnlocked();
   const prof = (av, name, sub) => `<div class="gr prof"><span class="avatar">${av}</span><span class="gr-l">${name}${sub ? `<small>${sub}</small>` : ''}${onTrial() && trialEnd() ? trialSegs() : ''}</span></div>`;
   const account = !cloud.enabled ? prof(ic('user', 22), 'This phone only', 'Everything is saved here.')
-    : (cloud.status === 'error' ? `<div class="bad-box" style="margin:10px 14px">Cloud problem: ${esc(cloud.error || 'unknown')}. The app keeps working on this phone.</div>` : '')
+    : (cloud.status === 'error' ? `<div class="bad-box" style="margin:10px 14px">Cloud problem: ${esc((cloud.error || 'unknown').replace(/\.$/, ''))}. The app keeps working on this phone.</div>` : '')
       + (!cloud.user ? prof(ic('user', 22), 'Your plan lives on this phone', access) + gr('Save to an account', '', 'data-action="account" data-mode="signup"') + gr('Sign in', '', 'data-action="account" data-mode="signin"')
         : prof(esc((cloud.user.email || '?')[0].toUpperCase()), esc(cloud.user.email), `${access}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`) + (paidUp() || codesHidden() ? '' : gr('Have a code?', '', 'data-action="code-sheet"')) + gr('Sign out', '', 'data-action="signout"', { plain: true }) + (HARD_OK || isNative() ? gr('Delete my account', '', 'data-action="delete-account"', { plain: true, cls: 'warnrow' }) : ''))
       + (tiered() ? (sub ? gr('Your subscription', sub.trial ? 'Free trial' : sub.product === PRODUCTS().monthly ? 'Monthly' : 'Yearly', open('premium')) : premium() ? '' : gr('FU£L Premium', iapTrialDays('yearly') ? `${iapTrialDays('yearly')} days free` : 'See plans', 'data-action="paywall" data-why="settings"', { cls: 'accent', sub: 'Every shop compared, plan ahead, swaps, every recipe' }) + gr('Restore purchases', '', 'data-action="iap-restore"', { plain: true }))
         : webSub() ? gr('Manage or cancel', '', 'data-action="web-manage"') : canBuy && canSell() ? gr('FU£L Premium', `${esc(webPlans().yearly?.perMonth || '')}/month`, 'data-action="buy-open"', { cls: 'accent', sub: `Billed ${esc(webPlans().yearly?.price || '')}/year, or ${esc(webPlans().monthly?.price || '')} monthly` }) : '')
       + (canBuy && GROWTH_OK && !matesHidden() ? gr('Or free for life: bring 3 mates', `${Math.min(3, S.mate?.planned || 0)} of 3`, open('mates')) : '');
-  const L = LOOKS[lookKey()]; const avoidN = st.avoid.length + (st.avoidText || []).length;
+  const L = LOOKS[lookKey()]; const avoidN = st.avoid.length + (st.avoidText || []).length - idleWords().length;
   const log = Object.values(S.spendLog || {}); const avg = log.length ? log.reduce((t, v) => t + v.total, 0) / log.length : 0;
   return `<div class="navbar"><button class="navback" data-action="settings-back">${ic('left', 18)}Back</button></div><h1>Settings</h1>
   ${gl('', account)}
   ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change your weight or goal and FU£L offers targets to match.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
   ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')), 'Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.')}
   ${gl('Look', gr('Colours', `<i class="lchip mini" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></i>${L.name}`, open('look')))}
-  ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Allergens', (st.allergens || []).length > 2 ? `${st.allergens.length} chosen` : (st.allergens || []).map((a) => M.ALLERGENS[a]).join(', ') || 'None', open('allergens')) + gr('My kitchen', !st.kit ? 'Everything' : st.kit.length > 2 ? `${st.kit.length} of ${M.KIT.length}` : st.kit.map((k) => M.KIT_NAMES[k]).join(', ') || 'No cooking', open('kit')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
+  ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Allergens', (st.allergens || []).length > 2 ? `${st.allergens.length} chosen` : (st.allergens || []).map((a) => M.ALLERGENS[a]).join(', ') || 'None', open('allergens')) + gr('My kitchen', !st.kit ? 'Everything' : st.kit.length > 2 ? `${st.kit.length} of ${M.KIT.length}` : st.kit.map((k) => M.KIT_NAMES[k]).join(', ') || 'No cooking', open('kit')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() && !st.preferThigh ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
   ${gl('Weigh-ins', gr('Add a weigh-in', isLocked() ? lockMark() : wt ? `${wt.latest} kg · ${fmtDate(wt.points[wt.points.length - 1].date)}` : 'None yet', 'data-action="weigh-add"' + lockAttr('progress')) + (isLocked() ? gr('Suggest target changes', lockMark(), 'data-action="paywall" data-why="progress"') : gsw('Suggest target changes', 'adjustTargets', st.adjustTargets !== false, 'Offers +200 or −200 kcal from your weigh-ins. Never automatic.')))}
   ${gl('Money', gr('Spending by week', isLocked() ? lockMark() : avg ? `${P.gbp(avg)} average` : 'Nothing logged yet', open('money') + lockAttr('progress')) + gr('Saved, estimated', isLocked() ? lockMark() : savedNow().saved >= 1 ? `£${Math.floor(savedNow().saved)}` : 'After a check-in', open('saved') + lockAttr('progress')))}
-  ${gl('App', (isStandalone() ? '' : gr('Put FU£L on your home screen', '', open('install'))) + (isNative() ? gsw('Shop and cook reminders', 'remind', !!st.remind, 'The evening before your cook day, and that morning.') : '') + (cloud.enabled ? gsw('Count my visits, anonymously', 'countSteps', st.countSteps !== false, 'Which steps people get stuck on. A random number for this phone, never your name, email or plan.') : '') + gr('Show the intro again', '', 'data-action="intro"', { plain: true }) + gr('Show the tips again', '', 'data-action="tips-again"', { plain: true }) + gr('Copy a backup', '', 'data-action="export"', { plain: true }) + gr('Paste a backup', '', 'data-action="import"', { plain: true }))}
+  ${gl('App', (isStandalone() ? '' : gr('Put FU£L on your home screen', '', open('install'))) + (isNative() ? gsw('Shop and cook reminders', 'remind', !!st.remind, remindMuted ? 'These cannot appear: notifications are off for FU£L in your iPhone Settings. Turn them on there and the reminders carry on.' : 'The evening before your cook day, and that morning.') : '') + (cloud.enabled ? gsw('Count my visits, anonymously', 'countSteps', st.countSteps !== false, 'Which steps people get stuck on. A random number for this phone, never your name, email or plan.') : '') + gr('Show the intro again', '', 'data-action="intro"', { plain: true }) + gr('Show the tips again', '', 'data-action="tips-again"', { plain: true }) + gr('Copy a backup', '', 'data-action="export"', { plain: true }) + gr('Paste a backup', '', 'data-action="import"', { plain: true }))}
   ${LOCK.on() && LOCK.signedIn() ? gl('Lock-In', gr('Blocked users', '', 'data-action="lk-blocked"')) : ''}
   ${gl('About', gr('What is new', APP_VERSION, open('whatsnew')) + grLink('Help and contact', 'support.html') + (LOCK.on() ? grLink('Community guidelines', 'community-guidelines.html') : '') + grLink('Terms', 'terms.html') + grLink('Privacy', 'privacy.html') + grLink('Photo credits', 'credits.html'))}
-  ${gl('', `<button class="gr danger" data-action="reset"><span class="gr-l">Reset everything</span></button>`)}
+  ${gl('', `<button class="gr danger" data-action="${cloud.user ? 'signout" data-why="reset' : 'reset'}"><span class="gr-l">Reset everything</span></button>`)}
   ${iapMock() ? gl('Test build only', gr('Pretend shop', sub ? `${sub.trial ? 'Trial' : 'Paid'} · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}` : 'Nothing bought', '', { plain: true }) + gr('Stop it renewing', '', 'data-action="mock-act" data-kind="cancel"', { plain: true }) + gr('Skip to the end of the period', '', 'data-action="mock-act" data-kind="end"', { plain: true }) + gr('Forget test purchases (a new Apple ID)', '', 'data-action="mock-act" data-kind="reset"', { plain: true }), 'Simulator debug builds only. Nothing here is charged.') : ''}
   <p class="gl-foot" style="text-align:center;margin-top:18px">${esc(CONFIG.APP_NAME)} ${APP_VERSION} · prices checked ${dateRange(DATA.priceDates || [])}</p>
   ${new URLSearchParams(location.search).has('debug') ? `<p class="small muted screenfacts" style="text-align:center;font-size:12px;opacity:.7;margin-top:-6px">${esc(screenFacts())}</p>` : ''}`;
@@ -2168,10 +2426,10 @@ function settingsSheet(kind) {
     <button class="btn ghost block" data-action="suggest-targets" style="margin-top:12px">Reset to match my weight and goal</button>${done}`;
   if (kind === 'look') return `<h3>Colours</h3><p class="small muted" style="margin:0 0 12px">Tap one. It changes straight away.</p><div class="looks">${Object.entries(LOOKS).map(([k, L]) => `<button class="look ${lookKey() === k ? 'on' : ''}" data-action="look" data-look="${k}" aria-pressed="${lookKey() === k}"${k !== lookKey() && k !== DEFAULT_LOOK ? lockAttr('looks') : ''}><span class="lchip" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></span><b>${L.name}</b>${lookKey() === k ? ic('check', 16) : k !== DEFAULT_LOOK ? lockMark() : ''}</button>`).join('')}</div>${done}`;
   if (kind === 'avoid') return `<h3>Things you do not eat</h3><p class="small muted" style="margin:0 0 12px">Hidden from every list.</p><div class="chip-row">${Object.entries(AVOID).map(([k, v]) => `<button class="chip ${st.avoid.includes(k) ? 'on' : ''}" data-action="avoid" data-id="${k}">${v.label}</button>`).join('')}</div>
-    <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${done}`;
+    <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${clashNote()}${done}`;
   if (kind === 'kit') { const kit = M.kitOf(st); return `<h3>My kitchen</h3><p class="small muted" style="margin:0 0 12px">Untick what you do not have. Meals that need it are left out of plans and ideas.</p><div class="gl">${M.KIT.map((k) => `<button class="gr opt ${kit.includes(k) ? 'on' : ''}" data-action="kit" data-id="${k}" aria-pressed="${kit.includes(k)}"><span class="gr-l">${M.KIT_NAMES[k]}</span>${kit.includes(k) ? ic('check', 18) : ''}</button>`).join('')}</div><p class="gl-foot">${RAW().filter((r) => !isAvoided(r) && canCook(r)).length} meals and snacks fit this kitchen.</p>${done}`; }
-  if (kind === 'allergens') { const on = st.allergens || []; const hit = [...new Set([S.thisMon, S.nextMon].flatMap((k) => [...Object.entries(S.weeks[k]?.portions || {}), ...Object.entries(S.weeks[k]?.snacks || {})].filter(([, n]) => n > 0).map(([rid]) => rid)))].map(recById).filter((r) => r && flagged(r).length);
-    return `<h3>Allergens</h3><p class="labelnote"><b>Always check labels.</b> We only know the obvious ones, brands differ, and many ingredients have not been checked. A meal we show may still contain an allergen.</p><p class="small muted" style="margin:0 0 4px">Meals we know contain these are left out of plans and ideas.</p>${DATA.allergens ? '' : '<div class="bad-box">The allergen list did not load, so nothing is being left out. Open the app again with a signal.</div>'}<div class="chip-row">${Object.entries(M.ALLERGENS).map(([k, l]) => `<button class="chip ${on.includes(k) ? 'on' : ''}" aria-pressed="${on.includes(k)}" data-action="allergen" data-id="${k}">${l}</button>`).join('')}</div>${hit.length ? `<p class="small" style="margin:10px 0 0">Already in your plan: ${hit.map((r) => `<b>${esc(shortName(r))}</b> (${allergenWords(flagged(r))})`).join(', ')}. Swap ${hit.length > 1 ? 'them' : 'it'} on Plan.</p>` : ''}${done}`; }
+  if (kind === 'allergens') { const on = st.allergens || [];
+    return `<h3>Allergens</h3><p class="labelnote"><b>Always check labels.</b> We only know the obvious ones, brands differ, and many ingredients have not been checked (stock cubes, gravy, curry paste, sauces in jars, rice cakes and more). A meal we show may still contain an allergen.</p><p class="small muted" style="margin:0 0 4px">Meals we know contain these are left out of plans and ideas.</p>${DATA.allergens ? '' : '<div class="bad-box">The allergen list did not load, so nothing is being left out. Open the app again with a signal.</div>'}<div class="chip-row">${Object.entries(M.ALLERGENS).map(([k, l]) => `<button class="chip ${on.includes(k) ? 'on' : ''}" aria-pressed="${on.includes(k)}" data-action="allergen" data-id="${k}">${l}</button>`).join('')}</div>${clashNote()}${done}`; }
   if (kind === 'streak') { const k = streakNow(); return `<h3>${k.weeks ? `${weeksTxt(k.weeks)}${k.weeks > 1 ? ' in a row' : ' done'}` : 'Weeks in a row'}</h3><p class="small muted" style="margin:0 0 12px">A week counts when you plan ${M.STREAK_MEALS} or more meals and do its Sunday check-in. Miss one and the count starts again. Your best stays.</p><div class="hrows"><div><span>Your best</span><b>${weeksTxt(k.best)}</b></div></div>${k.due ? '<p class="small">Last week still needs its check-in to keep this going.</p>' : ''}${done}`; }
   if (kind === 'saved') { const v = savedNow(), vs = st.savedVs === 'takeaway' ? 'takeaway' : st.savedClubcard ? 'clubcard' : 'normal';
     const row = (k, l, val) => `<button class="gr opt ${vs === k ? 'on' : ''}" data-action="saved-vs" data-v="${k}" aria-pressed="${vs === k}"><span class="gr-l">${l}</span><span class="gr-v">${val}</span>${vs === k ? ic('check', 18) : ''}</button>`;
@@ -2187,7 +2445,7 @@ function settingsSheet(kind) {
   return '';
 }
 function openSet(kind) { openSheet(settingsSheet(kind), () => { if (['settings', 'more'].includes(S.tab)) render(); }); setSheet = kind; if (kind === 'mates') refreshMates(); const f = document.querySelector('#sheet .numfield input'); if (f) { f.focus(); f.select?.(); } }
-function refreshSet() { if (!setSheet || document.getElementById('sheet').hidden) return false; const inner = document.getElementById('sheet-inner'), y = inner.scrollTop; inner.innerHTML = settingsSheet(setSheet); inner.scrollTop = y; return true; }
+function refreshSet() { if (!setSheet || document.getElementById('sheet').hidden) return false; addAvoidText('settings-avoid-text'); const inner = document.getElementById('sheet-inner'), y = inner.scrollTop; inner.innerHTML = settingsSheet(setSheet); inner.scrollTop = y; return true; }
 
 // ---------- sheet ----------
 // ---------- Install: Chrome/Edge (Android, desktop) hand us a native install prompt; iPhone Safari can only Add to Home Screen ----------
@@ -2215,9 +2473,9 @@ function gateInstallHint() {
   return `<details class="gcard ginstall"><summary><b>On iPhone? Add FU£L to your home screen first</b></summary><small>FU£L isn't on the App Store yet, so it installs from Safari. Do it before you plan: the home-screen app keeps its own copy of your plan.</small>${steps}</details>`;
 }
 // In-app replacements for confirm/alert/prompt: iOS standalone web apps often don't show the built-in ones at all.
-function ask(text, okLabel = 'Yes', danger = false) {
+function ask(text, okLabel = 'Yes', danger = false, first = '') {
   return new Promise((resolve) => {
-    openSheet(`<h3>${esc(text)}</h3><div class="row" style="margin-top:14px"><button class="btn ghost grow" data-dlg="0">Cancel</button><button class="btn grow ${danger ? 'danger' : ''}" data-dlg="1">${esc(okLabel)}</button></div>`);
+    openSheet(`<h3>${esc(text)}</h3>${first ? `<p>${esc(first)}</p>` : ''}<div class="row" style="margin-top:14px"><button class="btn ghost grow" data-dlg="0">Cancel</button><button class="btn grow ${danger ? 'danger' : ''}" data-dlg="1">${esc(okLabel)}</button></div>`);
     document.getElementById('sheet-inner').onclick = (e) => { const b = e.target.closest('[data-dlg]'); if (!b) return; document.getElementById('sheet-inner').onclick = null; closeSheet(); resolve(b.dataset.dlg === '1'); };
   });
 }
@@ -2226,7 +2484,7 @@ const GOAL_NAMES = { build: 'Build muscle', lean: 'Stay lean and strong', lose: 
 // The targets set the portion sizes (P.sizeFor), so new targets mean new portions. Settings is updated in place (no redraw: focus stays put when you tab from weight to budget).
 // Returns true when the active week's portions really changed size (they do not on an empty week or at the 0.5× / 1.5× limits), so the toast never claims it wrongly.
 function setTargets(kcal, prot) {
-  const st = S.settings, w = W(), before = weekSizes(w, st.kcalTarget, st.proteinTarget); st.kcalTarget = kcal; st.proteinTarget = prot; bustCaches(); if (w && w.done) shopDone(w); save(); // a finished shop's logged total follows the resize, so Shop and Settings → Money never disagree
+  const st = S.settings, w = W(), before = weekSizes(w, st.kcalTarget, st.proteinTarget); st.kcalTarget = kcal; st.proteinTarget = prot; bustCaches(); save();
   for (const [k, v] of [['kcalTarget', kcal], ['proteinTarget', prot]]) {
     const r = document.querySelector(`#view input[data-setting="${k}"]`); if (r) r.value = v;
     const b = document.querySelector(`#view [data-val="${k}"]`); if (b) b.textContent = k === 'kcalTarget' ? v.toLocaleString() : v + 'g';
@@ -2279,7 +2537,8 @@ function introOpen() { return !document.getElementById('intro').hidden; }
 function ensureIntro() { if (!S.settings.onboarded && !introOpen()) { openIntro(); track('setup'); } }
 function openIntro() { INTRO.goal = S.settings.onboarded ? (S.settings.goal || null) : null; introStep(S.settings.onboarded ? 1 : 0); } // v100: a new person sees the welcome screen first
 function introStep(n) {
-  INTRO.step = n;
+  addAvoidText('intro-avoid-text'); // a food typed but not yet added counts: Next and Back used to drop it without a word
+  const moved = n !== INTRO.step; INTRO.step = n;
   const el = document.getElementById('intro');
   const dots = n ? `<p class="istep">Step ${n} of 5${n < 5 ? ` · ${5 - n} to go` : ''}</p><div class="pline"><i style="width:${n * 20}%"></i></div>` : '';
   const arc = ['curry', 'chilli', 'fajitas', 'buffalo-chicken-pasta', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
@@ -2288,23 +2547,27 @@ function introStep(n) {
   const wt = S.settings.weight || 85; const g = INTRO.goal || 'build'; const picked = INTRO.goal; // nothing looks chosen until they choose
   const budgets = [30, 40, 50, 60];
   const step = {
-    0: `<div class="wl"><span class="wlmark" aria-label="Fuel">FU<b>£</b>L</span>${freeDays ? `<span class="wl-badge">${S.trial?.codeName ? esc(S.trial.codeName) + '\u2019s code · ' : ''}Free for ${freeDays} days</span>` : ''}<h1>A week of meals, sorted on Sunday.</h1><p>Plan high-protein meals, shop at the cheapest price, cook once.</p><div class="wl-arc">${arc}</div><span class="ring"><button class="go" data-action="intro-start">Build my week</button></span><p class="wl-fine">${freeDays ? 'No account. No card.' : 'Five quick questions.'}</p></div>`,
+    0: `<div class="wl" style="position:relative">${cloud.enabled && !cloud.user ? '<button class="back" data-action="account" data-mode="signin" style="position:absolute;top:-6px;right:0;padding:10px 0 10px 14px;text-align:right">Sign in</button>' : ''}<span class="wlmark" aria-label="Fuel">FU<b>£</b>L</span>${freeDays ? `<span class="wl-badge">${S.trial?.codeName ? esc(S.trial.codeName) + '\u2019s code · ' : ''}Free for ${freeDays} days</span>` : ''}<h1>A week of meals, sorted on Sunday.</h1><p>Plan high-protein meals, shop at the cheapest price, cook once.</p><div class="wl-arc">${arc}</div><span class="ring"><button class="go" data-action="intro-start">Build my week</button></span><p class="wl-fine">${freeDays ? 'No account. No card.' : 'Five quick questions.'}</p></div>`,
     1: `${gateInstallHint()}<h1>What's the goal?</h1><p>This sets your daily protein and calorie targets. You can change them any time.</p>${goals.map(([k, t, d]) => `<button class="opt ${picked === k ? 'on' : ''}" data-action="intro-goal" data-goal="${k}">${t}<small>${d}</small></button>`).join('')}`,
     2: `<h1>How much do you weigh?</h1><p>Kilos, roughly. Your daily protein and calorie targets come from this and your goal. Meals are sized to them, never more than 1.5× the recipe.</p><input class="big" type="number" id="intro-weight" inputmode="decimal" placeholder="kg" value="${S.settings.onboarded ? wt : ''}" min="30" max="200"><div class="stat-row"><div><b id="iw-p">${S.settings.onboarded ? `${P.proteinTargetFor(wt, g)}g` : '—'}</b><span>protein a day</span></div><div><b id="iw-f">${S.settings.onboarded ? P.kcalTargetFor(wt, g).toLocaleString() : '—'}</b><span>kcal a day</span></div></div><button class="go" data-action="intro-weight">Next</button><button class="back" data-action="intro-back">Back</button>`,
-    3: `<h1>Weekly food budget?</h1><p>The shop list always shows what's left against it.</p><div class="chips">${budgets.map((b) => `<button class="opt ${S.settings.budget === b ? 'on' : ''}" data-action="intro-budget" data-budget="${b}">£${b}</button>`).join('')}</div><p style="margin-bottom:6px">Or type your own</p><input class="big" type="number" id="intro-budget" inputmode="numeric" placeholder="£" min="10" max="300"><p style="margin:14px 0 6px">Or work it out from what's left</p><div class="row" style="gap:8px"><input class="big grow" type="number" id="intro-loan-left" inputmode="numeric" placeholder="£ left" value="${S.loan?.left || ''}" style="margin:0"><input class="big grow" type="date" id="intro-loan-until" value="${S.loan?.until || ''}" style="margin:0;font-size:16px"></div><p class="small" id="intro-loan-out" style="margin:8px 0 0;min-height:1.4em"></p><button class="go" data-action="intro-budget-custom">Next</button><button class="back" data-action="intro-back">Back</button>`,
+    3: `<h1>Weekly food budget?</h1><p>The shop list always shows what's left against it.</p><div class="chips">${budgets.map((b) => `<button class="opt ${S.settings.budget === b ? 'on' : ''}" data-action="intro-budget" data-budget="${b}">£${b}</button>`).join('')}</div><p style="margin-bottom:6px">Or type your own</p><input class="big" type="number" id="intro-budget" inputmode="numeric" placeholder="£" min="10" max="300"><p style="margin:14px 0 6px">Or work it out from what's left</p><div class="row" style="gap:8px;align-items:flex-start"><label class="grow small">Money left<input class="big" type="number" id="intro-loan-left" inputmode="numeric" placeholder="£ left" value="${S.loan?.left || ''}" style="margin:4px 0 0"></label><label class="grow small">It has to last until<input class="big" type="date" id="intro-loan-until" value="${S.loan?.until || ''}" style="margin:4px 0 0;font-size:16px"></label></div><p class="small" id="intro-loan-out" style="margin:8px 0 0;min-height:1.4em"></p><button class="go" data-action="intro-budget-custom">Next</button><button class="back" data-action="intro-back">Back</button>`,
     4: `<h1>Anything you don't eat?</h1><p>Recipes with these are hidden. Tap all that apply.</p><div class="chips">${Object.entries(AVOID).map(([k, v]) => `<button class="opt ${S.settings.avoid.includes(k) ? 'on' : ''}" data-action="intro-avoid" data-id="${k}">${v.label}</button>`).join('')}</div><p style="margin:16px 0 6px">Anything else? Allergies, or things you just don't like.</p><div class="row"><input class="big grow" id="intro-avoid-text" data-enter="intro-avoid-add" maxlength="40" placeholder="e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" style="font-size:18px;text-align:left;margin:0"><button class="go" style="width:auto;margin:0;padding:14px 18px;font-size:16px" data-action="intro-avoid-add">Add</button></div>${avoidTextChips('intro-avoid-rm')}<p style="margin:16px 0 6px">Which milk?</p><div class="chips">${[['milk', 'Dairy'], ['oat_milk', 'Oat'], ['almond_milk', 'Almond'], ['soya_milk', 'Soya']].map(([k, l]) => `<button class="opt ${(S.settings.milk || 'milk') === k ? 'on' : ''}" data-action="intro-milk" data-id="${k}">${l}</button>`).join('')}</div><button class="go" data-action="intro-next">Next</button><button class="back" data-action="intro-back">Back</button>`,
     5: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days > TRIAL_DAYS ? `${S.trial.days} days are` : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
   }[n];
-  el.innerHTML = `<div class="wrap ${n ? '' : 'welcome'}">${dots}${step}</div>`; el.hidden = false;
+  el.innerHTML = `<div class="wrap ${n ? '' : 'welcome'}">${dots}${step}</div>`; el.hidden = false; if (moved) el.scrollTop = 0; // a small phone was scrolled down to press Next
   const wIn = document.getElementById('intro-weight');
   if (wIn) wIn.addEventListener('input', () => { const v = +wIn.value; const ok = v >= 30 && v <= 200; document.getElementById('iw-p').textContent = ok ? P.proteinTargetFor(v, g) + 'g' : '—'; document.getElementById('iw-f').textContent = ok ? P.kcalTargetFor(v, g).toLocaleString() : '—'; });
-  el.querySelectorAll('#intro-loan-left, #intro-loan-until').forEach((inp) => inp.addEventListener('input', introLoanPreview));
+  // Two ways to say the budget, so typing in one empties the other: what you typed last is what Next uses.
+  const typed = document.getElementById('intro-budget'), loan = el.querySelectorAll('#intro-loan-left, #intro-loan-until');
+  loan.forEach((inp) => inp.addEventListener('input', () => { if (inp.value) typed.value = ''; introLoanPreview(); }));
+  typed?.addEventListener('input', () => { if (typed.value) { loan.forEach((inp) => { inp.value = ''; }); introLoanPreview(); } });
   // Enter / Go on a keyboard behaves like the Next button.
   el.querySelectorAll('input.big').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (inp.dataset.enter ? el.querySelector(`[data-action="${inp.dataset.enter}"]`) : el.querySelector('button.go'))?.click(); } }));
   if (wIn) { wIn.focus(); wIn.select(); }
 }
 // "£480 until 9 Jan": the budget step works out the week (insights.loanBudget) as they type.
-function introLoanPreview() { const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value, out = document.getElementById('intro-loan-out'); if (!out) return null; const r = l && u ? loanBudget(l, u, todayISO()) : null; out.innerHTML = r ? `${r.weeks} week${r.weeks > 1 ? 's' : ''} → <b>£${r.perWeek} a week</b> for food. Next uses it.` : l && u ? 'That date has already passed.' : l || u ? 'Fill in both and FU£L works out the week.' : ''; return r; }
+const budgetOk = (v) => v >= 10 && v <= 300;
+function introLoanPreview() { const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value, out = document.getElementById('intro-loan-out'); if (!out) return null; const r = l && u ? loanBudget(l, u, todayISO()) : null; out.innerHTML = r ? `${r.weeks} week${r.weeks > 1 ? 's' : ''} → <b>£${r.perWeek} a week</b> for food. ${budgetOk(r.perWeek) ? 'Next uses it' : 'FU£L plans for £10 to £300, so type a budget instead'}.` : l && u ? 'That date has already passed.' : l || u ? 'Fill in both and FU£L works out the week.' : ''; return r; }
 function closeIntro() { const el = document.getElementById('intro'); el.hidden = true; el.innerHTML = ''; }
 document.getElementById('intro').addEventListener('click', onAction);
 document.getElementById('cookmode').addEventListener('click', onAction);
@@ -2314,7 +2577,8 @@ document.getElementById('planview').addEventListener('click', onAction);
 document.getElementById('gate').addEventListener('submit', onSubmit);
 let sheetAfter = null; // run once when the sheet closes, however it closes (a settings sheet redraws the page behind it)
 function openSheet(html, after) { const s = document.getElementById('sheet'), inner = document.getElementById('sheet-inner'); inner.innerHTML = html; inner.style.transform = ''; inner.style.transition = ''; inner.scrollTop = 0; s.hidden = false; sheetAfter = after || null; if (!after) setSheet = null; }
-function closeSheet() { const s = document.getElementById('sheet'); const was = !s.hidden; s.hidden = true; LOCK.closed(); const f = sheetAfter; sheetAfter = null; setSheet = null; if (was && f) f(); }
+// A food still in the "Things you do not eat" box is added on the way out, as in set-up.
+function closeSheet() { const s = document.getElementById('sheet'); const was = !s.hidden; if (was) addAvoidText('settings-avoid-text'); s.hidden = true; LOCK.closed(); const f = sheetAfter; sheetAfter = null; setSheet = null; if (was && f) f(); }
 function dismissSheet() { closeSheet(); LOCK.dismissed(); if (S.pendingBuy) { S.pendingBuy = false; save(); } }
 document.getElementById('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') dismissSheet(); else onAction(e); });
 
@@ -2341,12 +2605,14 @@ function haptic(kind = 'tap') {
 // What "back" means on the screen you are looking at, or null when there is nowhere to go back to.
 function backTarget() {
   if (['sheet', 'intro', 'gate'].some((id) => !document.getElementById(id).hidden)) return null;
+  const pw = document.getElementById('paywall'); if (!pw.hidden) return { el: pw, go: closePaywall }; // it covers the page, so the page behind it must not move
   if (CM.id) return { el: document.getElementById('cookmode'), go: () => { if (CM.step > 0) { CM.step -= 1; cmRender(); } else cmClose(); } };
   if (S.tab === 'cook' && cookView) return { go: () => { cookView = null; render({ top: true, anim: 'pop' }); } };
   if (SUB_SCREENS.includes(S.tab)) return { go: screenBack };
   return null;
 }
-function screenBack() { S.tab = S.prevTab && !SUB_SCREENS.includes(S.prevTab) ? S.prevTab : 'more'; pantryBase = null; save(); render({ top: true, anim: 'pop' }); }
+const cameFrom = () => (S.prevTab && !SUB_SCREENS.includes(S.prevTab) ? S.prevTab : 'more');
+function screenBack() { S.tab = cameFrom(); pantryBase = null; save(); render({ top: true, anim: 'pop' }); }
 // Swipe right from anywhere on the screen to go back, not just from the edge. The page follows the finger; let go past a third of the way, or flick, and it goes.
 (() => {
   let g = null;
@@ -2357,14 +2623,43 @@ function screenBack() { S.tab = S.prevTab && !SUB_SCREENS.includes(S.prevTab) ? 
     if (!g.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { g = null; return; } if (dx > 14 && dx > Math.abs(dy) * 1.7) { g.on = true; g.el.style.transition = 'none'; } else return; }
     g.dx = Math.max(0, dx - 14); g.el.style.transform = `translateX(${g.dx}px)`; g.el.style.opacity = String(1 - Math.min(0.4, g.dx / 800)); if (e.cancelable) e.preventDefault();
   }, { passive: false });
-  const end = () => {
+  const end = (e) => {
     if (!g) return; const { el, b, dx, on, at } = g; g = null; if (!on) return;
-    const go = dx > Math.min(120, innerWidth * 0.3) || (dx > 36 && Date.now() - at < 280);
+    const go = (isNative() || e.type === 'touchend') && (dx > Math.min(120, innerWidth * 0.3) || (dx > 36 && Date.now() - at < 280)); // on the web a swipe that is cut short has become the browser's own Back, below
     el.style.transition = 'transform .17s ease-out, opacity .17s ease-out';
     if (go) { el.style.transform = 'translateX(100%)'; el.style.opacity = '0.4'; haptic('tick'); setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; b.go(); }, 160); }
     else { el.style.transform = ''; el.style.opacity = ''; }
   };
   document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+})();
+// The browser's own Back (Android's button and edge swipe, Safari's swipe) does what Back on the screen does, and leaves the app only from its first screen.
+const isUp = (id) => !document.getElementById(id).hidden, firstTab = () => (everPlanned() ? 'home' : 'plan');
+let halfRecipe = null; // a recipe being typed when Back closed its sheet: still there when "Add a recipe" is opened again
+function stepsBack() { // how many times it can be pressed before the app is left
+  let n = isUp('sheet') + isUp('paywall') + isUp('planview'); if (isUp('gate')) return n;
+  if (CM.id) n += CM.step + 1;
+  if (introOpen()) { n += INTRO.step; if (!S.settings.onboarded) return n; }
+  if (S.tab === 'cook' && cookView) n += 1;
+  return n + (SUB_SCREENS.includes(S.tab) ? 1 + (cameFrom() !== firstTab()) : +(S.tab !== firstTab()));
+}
+function stepBack() { // one of them, from the top
+  if (isUp('sheet')) { if (document.getElementById('recipe-form')) halfRecipe = [...document.getElementById('sheet-inner').childNodes]; dismissSheet(); }
+  else if (isUp('paywall')) closePaywall(); else if (isUp('planview')) PLANS.action('pv-close');
+  else if (introOpen()) { if (INTRO.step > (S.settings.onboarded ? 1 : 0)) introStep(INTRO.step - 1); else closeIntro(); }
+  else if (backTarget()) backTarget().go(); else { S.tab = firstTab(); pantryBase = null; planAdd = null; save(); render({ top: true }); }
+}
+// The browser keeps one history entry for each step. They are only added after a tap: Chrome skips entries added without one, and Back would leave the app. Never in the iPhone app.
+(() => {
+  if (isNative()) return; const here = () => history.state?.fuel || 0; let was = here(), tapped = false, going = false, query = location.search, t = null;
+  const settle = () => { if (going) return; const n = stepsBack(); try { if (here() < n && tapped) for (let i = here() + 1; i <= n; i++) history.pushState({ fuel: i }, ''); else if (here() > n) { going = true; history.go(n - here()); } } catch {} was = here(); query = location.search; }; // Safari allows 100 in 30 seconds
+  const soon = () => { clearTimeout(t); t = setTimeout(settle, 120); }; // one sheet often closes as the next one opens
+  addEventListener('click', () => { tapped = true; soon(); }, true); addEventListener('pageshow', () => { was = here(); going = false; query = location.search; });
+  addEventListener('popstate', () => {
+    const steps = going ? 0 : was - here(); was = here(); if (!going) tapped = false; going = false;
+    if (location.search !== query) history.replaceState(history.state, '', location.pathname + query + location.hash); // a shared week that was closed also stays out of the address further back
+    for (let i = 0; i < steps && stepsBack() > here(); i++) stepBack(); soon();
+  });
+  const seen = new MutationObserver(soon); for (const id of ['view', 'sheet', 'paywall', 'planview', 'cookmode', 'gate', 'intro']) seen.observe(document.getElementById(id), { childList: true, attributes: true, attributeFilter: ['hidden'] });
 })();
 // The keyboard: a sheet is lifted to sit on top of it, so the field you are typing in and its button are never underneath.
 if (window.visualViewport) { const kb = () => { const vv = window.visualViewport, h = Math.round(window.innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', h > 80 ? `${h}px` : '0px'); }; window.visualViewport.addEventListener('resize', kb); window.visualViewport.addEventListener('scroll', kb); }
@@ -2386,14 +2681,20 @@ function pickUp(cell) {
   navigator.vibrate?.(15);
   showHint('Now tap the slot it should move to. They swap places. Tap it again to cancel.');
 }
+// Two slots swap what they hold, and "make this one fresh" goes with its meal.
+function swapCells(w, a, b) {
+  const tmp = w.grid[a.d][a.s]; w.grid[a.d][a.s] = w.grid[b.d][b.s]; w.grid[b.d][b.s] = tmp;
+  const f = w.fresh ||= {}, ka = `${a.d}-${a.s}`, kb = `${b.d}-${b.s}`, wasA = f[ka], wasB = f[kb]; delete f[ka]; delete f[kb]; if (wasB) f[ka] = true; if (wasA) f[kb] = true;
+}
 function dropPicked(target) {
   const from = picked; picked = null; hideHint(); document.getElementById('view').classList.remove('picking');
   document.querySelectorAll('.cell.lifted').forEach((c) => c.classList.remove('lifted'));
   if (!target || target.classList.contains('off')) return;
   const to = { d: +target.dataset.day, s: target.dataset.slot };
   if (to.d === from.d && to.s === from.s) return;
+  if (isPast(to.d)) { toast('That day has gone, so the meal stays where it was.', 3000); return; }
   const w = W();
-  const tmp = w.grid[from.d][from.s]; w.grid[from.d][from.s] = w.grid[to.d][to.s]; w.grid[to.d][to.s] = tmp;
+  swapCells(w, from, to);
   portionsFromGrid(); refreshPlan();
 }
 function showHint(text) { let h = document.getElementById('hint'); if (!h) { h = document.createElement('div'); h.id = 'hint'; document.body.appendChild(h); } h.textContent = text; h.classList.add('on'); }
@@ -2402,7 +2703,7 @@ function hideHint() { document.getElementById('hint')?.classList.remove('on'); }
 function showUndo(text, fn, ms = 5000) { let u = document.getElementById('undo'); if (!u) { u = document.createElement('div'); u.id = 'undo'; u.setAttribute('role', 'status'); u.innerHTML = '<span></span><button type="button">Undo</button>'; document.body.appendChild(u); } u.firstChild.textContent = text; u.lastChild.onclick = () => { hideUndo(); fn(); }; u.classList.add('on'); clearTimeout(showUndo.t); showUndo.t = setTimeout(hideUndo, ms); }
 function hideUndo() { clearTimeout(showUndo.t); document.getElementById('undo')?.classList.remove('on'); }
 function onDragStart(e) {
-  const cell = e.target.closest('.cell'); if (!cell || cell.classList.contains('empty') || cell.classList.contains('off') || e.button > 0 || drag.src) return;
+  const cell = e.target.closest('.cell'); if (!cell || cell.classList.contains('empty') || cell.classList.contains('off') || isPast(+cell.dataset.day) || e.button > 0 || drag.src) return;
   if (picked) return; // a tap while holding something is handled by the click handler
   drag.src = cell; drag.x = drag.lx = e.clientX; drag.y = drag.ly = e.clientY; drag.active = false; drag.touch = e.pointerType !== 'mouse';
   try { cell.setPointerCapture(e.pointerId); } catch {}
@@ -2430,21 +2731,23 @@ function moveGhost(x, y) {
   drag.ghost.style.display = 'none';
   const under = document.elementFromPoint(x, y)?.closest('.cell');
   drag.ghost.style.display = '';
-  const ok = under && under !== drag.src && !under.classList.contains('off');
+  const ok = under && under !== drag.src && !under.classList.contains('off') && !isPast(+under.dataset.day);
   if (drag.over && drag.over !== under) drag.over.classList.remove('over');
   if (ok) { under.classList.add('over'); drag.over = under; } else drag.over = null;
   autoScroll(y);
 }
-// Dragging near the top or bottom edge scrolls the page so the whole week is reachable.
+// Dragging near the top or bottom edge scrolls the page so the whole week is reachable. A meal lifted right by an edge does not: only once the finger moves on towards that edge, or has been away from it.
 function autoScroll(y) {
   const v = document.getElementById('view'); const r = v.getBoundingClientRect();
-  drag.scrollDir = y < r.top + 72 ? -1 : y > r.bottom - 72 ? 1 : 0;
+  const top = y < r.top + 72, bottom = y > r.bottom - 72; if (!top && !bottom) drag.from = null;
+  drag.scrollDir = top && (drag.from == null || y < drag.from - 8) ? -1 : bottom && (drag.from == null || y > drag.from + 8) ? 1 : 0;
   if (drag.scrollDir && !drag.raf) {
     const step = () => { if (!drag.active || !drag.scrollDir) { drag.raf = null; return; } v.scrollTop += drag.scrollDir * 9; moveGhost(drag.lx, drag.ly); drag.raf = requestAnimationFrame(step); };
     drag.raf = requestAnimationFrame(step);
   }
 }
 function startGhost(e) {
+  drag.from = e.clientY; // where the finger was when the meal lifted (autoScroll)
   document.querySelectorAll('.cell.ghost').forEach((x) => x.remove());
   const g = drag.src.cloneNode(true); g.classList.add('ghost'); g.style.width = drag.src.offsetWidth + 'px'; g.style.height = drag.src.offsetHeight + 'px';
   document.body.appendChild(g); drag.ghost = g; drag.src.classList.add('lifted'); document.getElementById('view').classList.add('dragging');
@@ -2469,13 +2772,15 @@ function onDragEnd(e) {
   if (!target) { if (touch && !moved) pickUp(src); return; } // held but not dragged: tap where it should go instead
   const w = W();
   const a = { d: +src.dataset.day, s: src.dataset.slot }, b = { d: +target.dataset.day, s: target.dataset.slot };
-  const tmp = w.grid[a.d][a.s]; w.grid[a.d][a.s] = w.grid[b.d][b.s]; w.grid[b.d][b.s] = tmp;
+  swapCells(w, a, b);
   navigator.vibrate?.(8);
   portionsFromGrid(); refreshPlan();
 }
 function suppressClick() { const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', stop, { capture: true }), 400); }
 
 // ---------- events ----------
+// What a backup holds: everything that is yours. Not what belongs to this phone or to an account (the free week, the mate code, which screen is open).
+const BACKUP = ['weeks', 'activeWeek', 'customRecipes', 'customIngredients', 'settings', 'inbox', 'library', 'coreSeen', 'tweaks', 'freshDefault', 'tubs', 'useBy', 'extras', 'loan', 'spendLog', 'checkins', 'meals', 'streak', 'weights', 'weightAsk', 'adjSnooze', 'look'];
 function onAction(e) {
   const el = e.target.closest('[data-action]');
   if (picked && !(el && el.dataset.action === 'cell')) { dropPicked(null); }
@@ -2484,29 +2789,31 @@ function onAction(e) {
   if (el.dataset.lock && isLocked()) { e.preventDefault?.(); paywall(el.dataset.lock); return; } // v104: a locked feature (the iPhone app's free version)
   haptic(['inc', 'dec', 'week', 'cm-next', 'cm-back', 'avoid', 'look', 'cook-view', 'cook-back', 'set-sheet'].includes(a) ? 'tick' : 'tap');
   if (a === 'inc' || a === 'dec') {
-    if (a === 'inc' && P.roomFor(recById(id), P.freeSlots(w.grid, w.days)) <= 0) return;
+    if (a === 'inc' && P.roomFor(recById(id), P.freeSlots(w.grid, liveDays(w))) <= 0) return;
+    if (a === 'dec' && !P.gridCounts(liveGrid(w))[id]) { toast('That one was for a day that has gone.'); return; }
     w.portions[id] = Math.max(0, (w.portions[id] || 0) + (a === 'inc' ? 1 : -1));
     if (!w.portions[id]) delete w.portions[id];
     relayout(); refreshPlan(rowSel(id));
   } else if (a === 'week') { S.activeWeek = el.dataset.week; planAdd = null; save(); render(); }
-  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); relayout(); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
-  else if (a === 'quick-pick') { const r = recById(id); const room = P.roomFor(r, P.freeSlots(w.grid, w.days)); if (r && w.portions[r.id]) { toast('Already in the week. Change the count in the list below.'); return; } if (r && room > 0) { if (S.library && !S.library.includes(r.id)) S.library.push(r.id); w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); holdPlace(el.closest('#useup-card') ? '#useup-card' : '#pick-head', () => render()); } else toast('No room left in the week for that'); }
-  else if (a === 'relayout') { relayout(); refreshPlan(); }
-  else if (a === 'dayx') { closeSheet(); const i = +el.dataset.day; w.days[i] = !w.days[i]; relayout(w); refreshPlan(); }
+  else if (a === 'cookday') { closeSheet(); w.cookDay = +el.dataset.day; haptic('save'); rearrange(w); if (S.tab === 'plan') refreshPlan(); else render(); applyReminders(false); }
+  else if (a === 'quick-pick') { const r = recById(id); const room = P.roomFor(r, P.freeSlots(w.grid, liveDays(w))); if (r && w.portions[r.id]) { toast('Already in the week. Change the count in the list below.'); return; } if (r && room > 0) { if (S.library && !S.library.includes(r.id)) S.library.push(r.id); w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); holdPlace(el.closest('#useup-card') ? '#useup-card' : '#pick-head', () => render()); } else toast('No room left in the week for that'); }
+  else if (a === 'relayout') { rearrange(w); refreshPlan(); }
+  else if (a === 'dayx') { closeSheet(); P.toggleDay(w, +el.dataset.day, S.tubs, (x) => { const r = recById(x); return !!r && !isAvoided(r); }); save(); refreshPlan(); }
   else if (a === 'day-sheet') { const i = +el.dataset.day; const d = new Date(S.activeWeek + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i); openSheet(`<h3>${DAY_FULL[i]} ${fmtDate(d.toISOString().slice(0, 10))}</h3><p class="small muted">${w.days[i] ? 'Skipping a day takes its meals out of the week, the shop and the cook.' : 'This day is skipped.'}</p><button class="btn block ${w.days[i] ? 'ghost' : ''}" data-action="dayx" data-day="${i}" style="margin-top:8px">${w.days[i] ? 'Skip this day' : 'Put this day back'}</button><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Cancel</button>`); }
   else if (a === 'cookday-sheet') { openSheet(`<h3>Which day do you cook?</h3><p class="small muted" style="margin:0 0 12px">One batch cook, then it is boxed up for the week. A Sunday cook is the Sunday before the week.</p>${cookDayChips(w)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:14px">Done</button>`); }
   
   else if (a === 'need') { delete w.pantry[id]; delete (w.useUp || {})[id]; dropUseBy(id); save(); render(); }
   else if (a === 'extra-add') { openSheet(extrasSheet('')); document.querySelector('[data-extra-search]')?.focus(); }
-  else if (a === 'extra-custom') { const name = el.dataset.name; closeSheet(); (async () => {
-    const price = await askNumber(`${name}: what does one cost?`, '1.50', '£'); if (price === null) return; const pr = parseFloat(String(price).replace(/[^0-9.]/g, '')); if (!(pr >= 0)) { toast('Type a price'); return; }
-    const id = 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    if (!ingById(id)) { S.customIngredients.push({ id, name, unit: 'each', protein: 0, kcal: 0, category: 'cupboard', packs: [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }] }); bustCaches(); }
+  else if (a === 'extra-custom') { const typed = el.dataset.name, name = typed.replace(/\([^)]*\)/g, '').trim() ? typed : typed.replace(/[()]/g, '').trim() || 'My item'; closeSheet(); (async () => { // the list leaves out what is in brackets, so a name that is all brackets loses them
+    const price = await askNumber(`${name}: what does one cost?`, '1.50', '£'); if (price === null) return; const pr = typedNumber(price); if (!(pr >= 0)) { toast('Type a price'); return; }
+    const id = ownItemId(name);
+    const own = S.customIngredients.find((i) => i.id === id && i.unit === 'each'); if (own) { own.packs = [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }]; bustCaches(); } // added again: the price typed now is the price
+    else if (!ingById(id)) { S.customIngredients.push({ id, name, unit: 'each', protein: 0, kcal: 0, category: 'cupboard', packs: [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }] }); bustCaches(); }
     const n = await askExtraQty(ingById(id)); if (n === null) return;
     const scope = await askChoice(`Add ${name}…`, [{ value: 'week', label: 'Just this week', sub: `${weekLabel(S.activeWeek)} only` }, { value: 'always', label: 'Every week', sub: 'Stays on the list until you remove it', ghost: true }]); if (!scope) return;
-    extraList(scope).push({ id, qty: n }); shopDone(W()); save(); render(); toast(`${name} added at ${P.gbp(pr)} each (your price)`);
+    const have = extraList(scope).find((x) => x.id === id); if (have) have.qty += n; else extraList(scope).push({ id, qty: n }); shopDone(W()); save(); render(); toast(`${name} added at ${P.gbp(pr)} each (your price)`);
   })(); }
-  else if (a === 'extra-pick') { const it = ingById(id); closeSheet(); askExtraQty(it).then(async (n) => { if (n === null) return; const scope = await askChoice(`Add ${it.name}…`, [{ value: 'week', label: 'Just this week', sub: `${weekLabel(S.activeWeek)} only` }, { value: 'always', label: 'Every week', sub: 'Stays on the list until you remove it', ghost: true }]); if (!scope) return; extraList(scope).push({ id, qty: n }); shopDone(W()); save(); render(); toast(scope === 'week' ? `${it.name} added to this week's shop` : `${it.name} added to every week`); }); }
+  else if (a === 'extra-pick') { const it = ingById(id); closeSheet(); askExtraQty(it).then(async (n) => { if (n === null) return; const scope = await askChoice(`Add ${it.name}…`, [{ value: 'week', label: 'Just this week', sub: `${weekLabel(S.activeWeek)} only` }, { value: 'always', label: 'Every week', sub: 'Stays on the list until you remove it', ghost: true }]); if (!scope) return; extraList(scope).push({ id, qty: n, ...(W().pantry[id] !== undefined ? { over: true } : {}) }); shopDone(W()); save(); render(); toast(scope === 'week' ? `${it.name} added to this week's shop` : `${it.name} added to every week`); }); }
   else if (a === 'extra-qty') { const it = ingById(id); askExtraQty(it).then((n) => { if (n === null) return; const e = extraList(el.dataset.scope).find((x) => x.id === id); if (e) e.qty = n; shopDone(W()); save(); render(); }); }
   else if (a === 'extra-remove') { const list = extraList(el.dataset.scope); const i = list.findIndex((x) => x.id === id); if (i >= 0) list.splice(i, 1); shopDone(W()); save(); render(); }
   else if (a === 'useby-add') { useByOpen.add(id); const rowEl = el.closest('.check'), it = ingById(id); if (rowEl && it) { rowEl.outerHTML = pantryRow(it); const inp = document.querySelector(`input[data-useby="${CSS.escape(id)}"]`); if (inp) { inp.focus({ preventScroll: true }); try { inp.showPicker(); } catch {} } } }
@@ -2526,6 +2833,7 @@ function onAction(e) {
   else if (a === 'weigh-add') { askNumber('Weight today', '85.4', 'kg').then((v) => { const kg = parseFloat(String(v ?? '').replace(',', '.')); if (v === null) return; if (!(kg >= 30 && kg <= 200)) { toast('Between 30 and 200 kg'); return; } const t = todayISO(); S.weights = (S.weights || []).filter((x) => x.date !== t); S.weights.push({ date: t, kg: Math.round(kg * 10) / 10 }); S.weights.sort((x, y) => x.date.localeCompare(y.date)); S.weights = S.weights.slice(-60); save(); haptic('save'); render(); const o = M.weighInOffer(S.settings, kg, S.weightAsk); if (o) offerWeighIn(o); else toast(`${kg} kg logged`); }); }
   else if (a === 'checkin-start') { const k = el.dataset.week || checkinWeeks()[0] || S.thisMon; checkinStart(k); }
   else if (a === 'checkin-eaten' && CI) { const p = CI.planned[id] || 0; CI.eaten[id] = Math.max(0, Math.min(p, (CI.eaten[id] || 0) + +el.dataset.d)); checkinStep(1); }
+  else if (a === 'checkin-frozen' && CI) { CI.frozen[id] = +el.dataset.n; const y = document.getElementById('sheet-inner').scrollTop; checkinStep(1); document.getElementById('sheet-inner').scrollTop = y; }
   else if (a === 'checkin-out' && CI) { CI.out = +el.dataset.n; checkinStep(1); }
   else if (a === 'checkin-left' && CI) { checkinReadInputs(); CI.kept[id] = el.dataset.v; const y = document.getElementById('sheet-inner').scrollTop; checkinStep(2); document.getElementById('sheet-inner').scrollTop = y; }
   else if (a === 'checkin-shop' && CI) { checkinReadInputs(); CI.shop = el.dataset.shop; checkinStep(2); }
@@ -2564,6 +2872,7 @@ function onAction(e) {
   else if (a === 'avoid') { const i = S.settings.avoid.indexOf(id); if (i >= 0) S.settings.avoid.splice(i, 1); else S.settings.avoid.push(id); save(); if (!refreshSet()) render(); }
   else if (a === 'kit') { const kit = new Set(M.kitOf(S.settings)); if (!kit.delete(id)) kit.add(id); if (kit.size === M.KIT.length) delete S.settings.kit; else S.settings.kit = M.KIT.filter((k) => kit.has(k)); save(); if (!refreshSet()) render(); }
   else if (a === 'allergen') { const on = new Set(S.settings.allergens || []); if (!on.delete(id)) on.add(id); S.settings.allergens = Object.keys(M.ALLERGENS).filter((k) => on.has(k)); save(); if (!refreshSet()) render(); }
+  else if (a === 'clash-out') takeOutClashes();
   else if (a === 'saved-vs' || a === 'takeaway-price') {
     const v = el.dataset.v || 'takeaway', use = () => { S.settings.savedVs = v === 'takeaway' ? 'takeaway' : 'meal-deal'; if (v !== 'takeaway') S.settings.savedClubcard = v === 'clubcard'; save(); };
     if (v !== 'takeaway' || (S.settings.takeawayPrice && a === 'saved-vs')) { use(); refreshSet(); return; }
@@ -2583,11 +2892,12 @@ function onAction(e) {
   else if (a === 'intro') openIntro();
   else if (a === 'intro-goal') { INTRO.goal = el.dataset.goal; S.settings.goal = INTRO.goal; bustCaches(); save(); introStep(2); }
   else if (a === 'intro-weight') { const v = +document.getElementById('intro-weight').value; if (!(v >= 30 && v <= 200)) { toast('Enter a weight between 30 and 200 kg'); return; } S.settings.weight = v; S.settings.proteinTarget = P.proteinTargetFor(v, INTRO.goal || S.settings.goal); S.settings.kcalTarget = P.kcalTargetFor(v, INTRO.goal || S.settings.goal); bustCaches(); save(); introStep(3); }
-  else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; save(); introStep(4); }
+  else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; delete S.loan; save(); introStep(4); }
   else if (a === 'intro-budget-custom') {
     const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value;
-    if (l || u) { const loan = l && u ? loanBudget(l, u, todayISO()) : null; if (!loan) { toast(l && u ? 'That date has already passed' : 'Fill in both: money left and the date'); return; } S.settings.budget = loan.perWeek; S.loan = { left: l, until: u, perWeek: loan.perWeek, set: todayISO() }; save(); introStep(4); return; }
-    const raw = document.getElementById('intro-budget').value.trim(); const v = raw ? +raw : S.settings.budget; if (!(v >= 10 && v <= 300)) { toast('Type a budget between £10 and £300, or tap one above'); return; } S.settings.budget = v; delete S.loan; save(); introStep(4); } // Next with nothing typed keeps the highlighted amount
+    const raw = document.getElementById('intro-budget').value.trim();
+    if (!raw && (l || u)) { const loan = l && u ? loanBudget(l, u, todayISO()) : null; if (!loan) { toast(l && u ? 'That date has already passed' : 'Fill in both: money left and the date'); return; } if (!budgetOk(loan.perWeek)) { toast(`That is £${loan.perWeek} a week. FU£L plans for £10 to £300, so type a budget instead.`, 4000); return; } S.settings.budget = loan.perWeek; S.loan = { left: l, until: u, perWeek: loan.perWeek, set: todayISO() }; save(); introStep(4); return; }
+    const v = raw ? +raw : S.settings.budget; if (!budgetOk(v)) { toast('Type a budget between £10 and £300, or tap one above'); return; } S.settings.budget = v; delete S.loan; save(); introStep(4); } // Next with nothing typed keeps the highlighted amount
   else if (a === 'intro-milk') { S.settings.milk = id; bustCaches(); save(); el.parentElement.querySelectorAll('.opt').forEach((b) => b.classList.toggle('on', b === el)); }
   else if (a === 'intro-avoid') { const i = S.settings.avoid.indexOf(id); if (i >= 0) S.settings.avoid.splice(i, 1); else S.settings.avoid.push(id); save(); el.classList.toggle('on'); }
   else if (a === 'intro-avoid-add') { if (addAvoidText('intro-avoid-text')) introStep(4); else toast('Type something first'); }
@@ -2616,17 +2926,26 @@ function onAction(e) {
   else if (a === 'sinc' || a === 'sdec') { w.snacks[id] = Math.max(0, (w.snacks[id] || 0) + (a === 'sinc' ? 1 : -1)); if (!w.snacks[id]) delete w.snacks[id]; save(); refreshPlan(rowSel(id)); }
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
   else if (a === 'signout') {
-    askChoice('Sign out of this phone?', [{ value: 'keep', label: 'Sign out', sub: 'Your plan stays on this phone' }, { value: 'clear', label: 'Sign out and clear this phone', sub: 'For a shared or borrowed phone. Your plan stays in your account.', ghost: true }]).then(async (v) => {
-      if (!v) return; try { await pushState(syncable()); } catch {} await signOut();
+    // "Reset everything" while signed in comes here too: a wipe alone brings the plan straight back from the account.
+    askChoice(el.dataset?.why ? 'Reset this phone?' : 'Sign out of this phone?', el.dataset?.why ? [{ value: 'clear', label: 'Sign out and clear this phone', sub: 'You are signed in, so wiping alone would bring your plan straight back. It stays in your account.' }] : [{ value: 'keep', label: 'Sign out', sub: `Your plan stays on this phone${storePremium() ? '. Premium goes with your account: to get it back, sign in again or tap Restore purchases in Settings' : ''}` }, { value: 'clear', label: 'Sign out and clear this phone', sub: 'For a shared or borrowed phone. Your plan stays in your account.', ghost: true }]).then(async (v) => {
+      if (!v) return; toast('Signing out…', 4000);
+      if (v === 'keep') await Promise.race([pushState(syncable()).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); // the last save gets two seconds at most
+      else if (!(await savedToAccount(4000))) { // clearing deletes this phone's copy, so not before the account has it
+        let go; do {
+          go = await askChoice('Your latest changes are not in your account yet', [{ value: 'wait', label: 'Wait for them to save', sub: 'Then this phone signs out and clears' }, { value: 'clear', label: 'Sign out and clear anyway', sub: 'Those changes are lost', ghost: true }]);
+          if (!go) return; if (go === 'wait') toast('Saving to your account…', 20000);
+        } while (go === 'wait' && !(await savedToAccount(20000, true)));
+      }
+      await signOut();
       if (v === 'clear') { try { localStorage.removeItem(KEY); } catch {} location.reload(); return; }
-      gateScreen(); render();
+      gateScreen(); render(); toast('Signed out');
     });
   }
   else if (a === 'delete-account') {
-    ask('Delete your account? Your saved plan and your access are removed for good. This cannot be undone.', 'Delete my account', true).then(async (ok) => {
+    ask('Delete your account? Your saved plan and your access are removed for good. This cannot be undone.', 'Delete my account', true, paymentsCarryOn(cloud, storePremium())).then(async (ok) => {
       if (!ok) return; toast('Deleting…', 8000);
       try { await deleteAccount(); try { localStorage.removeItem(KEY); localStorage.removeItem('fuel:mate'); } catch {} location.reload(); }
-      catch (err) { toast(err?.notInstalled ? 'Deleting from inside the app is not switched on yet. Message us (More → Help and contact) and we will delete your account for you.' : 'Could not delete the account just now. Check your signal and try again.', err?.notInstalled ? 8000 : 4500); }
+      catch (err) { toast(err?.notInstalled ? 'Deleting from inside the app is not switched on yet. Message us (More → Help and contact) and we will delete your account for you.' : err?.noAnswer ? 'No answer, so we cannot tell if your account was deleted. When you have signal, tap Delete my account again.' : 'Could not delete the account just now. Check your signal and try again.', err?.notInstalled || err?.noAnswer ? 8000 : 4500); }
     });
   }
   else if (a === 'gate-refresh') { recheckAccess(true); }
@@ -2636,6 +2955,7 @@ function onAction(e) {
   else if (a === 'pw-retry') { PW.note = null; pwLoad(); renderPaywall(); }
   else if (a === 'pw-buy' || a === 'iap-buy') { pwBuy(el); }
   else if (a === 'paywall') { paywall(el.dataset.why || ''); }
+  else if (a === 'pw-read') { try { sessionStorage.setItem('fuel:pw', JSON.stringify({ why: PW.why, plan: PW.plan })); } catch {} } // a page of its own: coming back starts the app again
   else if (a === 'web-manage') { if (/^iap:/.test(cloud.planSource || '')) window.open(iapManageURL(), '_blank'); else if (CONFIG.BILLING_PORTAL_URL) window.open(CONFIG.BILLING_PORTAL_URL, '_blank', 'noopener'); else location.href = 'support.html'; }
   else if (a === 'iap-manage') { if (iapMock()) toast('Test build. In the real app this opens your Apple subscriptions, where you can cancel.', 4500); else window.open(iapManageURL(), '_blank'); }
   else if (a === 'mock-act') { mockAction(el.dataset.kind).then(() => { render(); refreshSet(); toast({ cancel: 'Test: it will not renew', end: 'Test: jumped to the end of the period', reset: 'Test: purchases forgotten (a fresh Apple ID)' }[el.dataset.kind] || 'Done', 3000); }); }
@@ -2643,11 +2963,12 @@ function onAction(e) {
   else if (a === 'buy') { S.buyStarted = Date.now(); save(); el.style.pointerEvents = 'none'; el.style.opacity = '.6'; setTimeout(() => { el.style.pointerEvents = ''; el.style.opacity = ''; }, 4000); } // one checkout page per tap, however fast you tap
   else if (a === 'auth-mode') { e.preventDefault(); S.authMode = el.dataset.mode; if (el.closest('#sheet')) accountSheet(el.dataset.mode); else gateScreen(); }
   else if (a === 'auth-forgot') {
-    e.preventDefault(); const f = document.getElementById('signin-form'); const email = f?.email?.value?.trim(); const msg = f?.querySelector('#signin-msg');
+    e.preventDefault(); const f = el.closest('form') || document.getElementById('signin-form'); const email = f?.email?.value?.trim(); const msg = f?.querySelector('#signin-msg');
     const show = (cls, text) => { if (msg) { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; } else toast(text); };
-    if (!email) { show('bad', 'Type your email above first, then tap Forgot password.'); return; }
+    if (!email) { show('bad', 'Type your email first.'); return; }
     resetPassword(email).then(() => show('ok', `Reset link sent to ${email}. It can take a few minutes; check spam.`)).catch((err) => show('bad', `Couldn't send a reset link: ${err.message}`));
   }
+  else if (a === 'newpass-skip') { try { localStorage.removeItem('fuel:newpass'); } catch {} closeSheet(); }
   else if (a === 'gate-retry') { location.reload(); }
   else if (a === 'trial') { if (tiered()) paywall('pill'); else { trialSheet(); refreshMates(); } }
   else if (a === 'buy-open') { closeSheet(); if (tiered()) paywall('upgrade'); else buySheet(); }
@@ -2663,8 +2984,8 @@ function onAction(e) {
   else if (a === 'plan-more') { planMore = !planMore; justAdded.clear(); render(); if (planMore) document.getElementById('more-meals')?.scrollIntoView({ block: 'start' }); }
   else if (a === 'plan-filter') { S.planFilter = el.dataset.filter; S.ideaTag = ''; planMore = false; justAdded.clear(); save(); const t = document.getElementById('pick-tabs'); const was = t && t.getBoundingClientRect().top <= 1; render(); if (was) document.getElementById('pick-tabs')?.scrollIntoView({ block: 'start' }); }
   else if (a === 'add-snacks') { S.planFilter = 'snack'; planAdd = true; save(); render({ top: true }); }
-  else if (a === 'pick-add') { const r = recById(id); const room = r ? P.roomFor(r, P.freeSlots(w.grid, w.days)) : 0; if (!r || room <= 0) { toast('Your week is full'); return; } if (!inLibrary(r.id)) { S.library.push(r.id); justAdded.add(r.id); } w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); refreshPlan(rowSel(r.id)); toast(`${shortName(r)} × ${w.portions[r.id]} in your week`); }
-  else if (a === 'snack-add') { const r = recById(id); if (!r) return; w.snacks[r.id] = 7; save(); refreshPlan(rowSel(r.id)); }
+  else if (a === 'pick-add') { const r = recById(id); const room = r ? P.roomFor(r, P.freeSlots(w.grid, liveDays(w))) : 0; if (!r || room <= 0) { toast('Your week is full'); return; } if (!inLibrary(r.id)) { S.library.push(r.id); justAdded.add(r.id); } w.portions[r.id] = Math.min(defaultPortions(r), room); relayout(); refreshPlan(rowSel(r.id)); toast(`${shortName(r)} × ${w.portions[r.id]} in your week`); }
+  else if (a === 'snack-add') { const r = recById(id); if (!r) return; w.snacks[r.id] = toCome(w); save(); refreshPlan(rowSel(r.id)); }
   else if (a === 'cup-tick') { const id = el.dataset.id; if (cup.ids.has(id) && w.pantry[id] !== undefined) { delete w.pantry[id]; delete (w.useUp || {})[id]; cup.ids.delete(id); } else { w.pantry[id] = true; cup.ids.add(id); } save(); holdPlace('.cupcheck', () => render()); const t = tillNow(w); if (t) toast(`Shop is now ${P.gbp(t.total)}`); } // the price card has scrolled away by now, so say the new price where the thumb is
   else if (a === 'cup-done') { const off = cup.base === null ? 0 : P.round2(cup.base - (tillNow(w)?.total ?? cup.base)); w.cupChecked = true; save(); render(); toast(off > 0 ? `Cupboard checked. ${P.gbp(off)} off your shop.` : 'Cupboard checked'); }
   else if (a === 'cup-open') { cupOpen = true; holdPlace('.cupcheck', () => render()); }
@@ -2673,9 +2994,14 @@ function onAction(e) {
   else if (a === 'ideas-toggle') { S.ideasOpen = !S.ideasOpen; save(); render(); }
   else if (a === 'idea-tag') { S.ideaTag = el.dataset.tag; save(); holdPlace('#more-meals, #ideas', () => render()); }
   else if (a === 'lib-add') { if (!S.library.includes(id)) S.library.push(id); save(); closeSheet(); render(); toast('Added to your recipes'); }
-  else if (a === 'lib-remove') { S.library = S.library.filter((x) => x !== id); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; delete wk.snacks?.[id]; relayout(wk); } save(); closeSheet(); render(); toast('Removed from your recipes'); }
+  else if (a === 'lib-remove') {
+    const go = () => { S.library = S.library.filter((x) => x !== id); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; delete wk.snacks?.[id]; relayout(wk); } save(); closeSheet(); render(); toast('Removed from your recipes'); };
+    const inPlan = [S.thisMon, S.nextMon].map((k) => [k, (S.weeks[k]?.portions[id] || 0) + (S.weeks[k]?.snacks?.[id] || 0)]).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${weekLabel(k).toLowerCase()}`);
+    if (inPlan.length) ask(`Remove ${recById(id)?.name || 'this'} from your recipes? It also comes out of your plan: ${inPlan.join(', ')}.`, 'Remove', true).then((ok) => { if (ok) go(); }); else go(); // it takes planned meals with it, so ask
+  }
   else if (a === 'clear-pantry') { ask(`Untick everything for ${weekLabel(S.activeWeek).toLowerCase()}? Everything your meals need goes back on the shop list.`, 'Untick all').then((ok) => { if (ok) { const had = Object.keys(w.pantry); w.pantry = {}; w.useUp = {}; had.forEach(dropUseBy); useByOpen.clear(); save(); render(); toast('Pantry cleared'); } }); }
-  else if (a === 'clear-week') { ask(`Clear every meal from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.ticks = {}; relayout(); planAdd = null; render({ top: true }); } }); }
+  else if (a === 'clear-week') { ask(`Clear every meal and snack from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.snacks = {}; w.ticks = {}; w.cooked = {}; delete w.done; delete w.skipped; P.layWeek(w, REC()); save(); planAdd = null; render({ top: true }); } }); }
+  else if (a === 'cannot-save-ok') { cannotSaveSeen = true; drawCannotSave(); }
   else if (a === 'close-sheet') dismissSheet();
   else if (a === 'cell' && picked) { dropPicked(el); }
   else if (a === 'cell' && isPast(+el.dataset.day)) { pastCell(w, +el.dataset.day, el.dataset.slot); }
@@ -2683,15 +3009,16 @@ function onAction(e) {
     const day = +el.dataset.day, slot = el.dataset.slot;
     const cur = w.grid[day][slot];
     const planned = Object.keys(w.portions).map(recById).filter(Boolean);
-    const others = REC().filter((r) => !w.portions[r.id] && canSuggest(r));
+    const eats = REC().filter(canSuggest), pool = premium() ? eats : poolFor(eats, (r) => r.core || inLibrary(r.id)), others = pool.filter((r) => !w.portions[r.id]); // the free version swaps within its own recipes, as the planner does
+    const locked = eats.filter((r) => !w.portions[r.id]).length - others.length;
     const opt = (r) => `<option value="${r.id}" ${cur === r.id ? 'selected' : ''}>${esc(r.name)}</option>`;
     const tubs = Object.entries(S.tubs).filter(([, n]) => n > 0);
     const tubOpts = tubs.map(([id, n]) => `<option value="tub:${id}" ${cur === 'tub:' + id ? 'selected' : ''}>${esc(recById(id)?.name || id)} · freezer tub (${n} left)</option>`).join('');
     const r = P.isRecipeCell(cur) ? recById(cur) : null;
-    const freshRow = r && r.cookMinutes > 0 ? `<label class="check"><input type="checkbox" id="cell-fresh" ${w.fresh[`${day}-${slot}`] ? 'checked' : ''}><span>Make this one fresh on the day<span class="sub">Left out of the batch cook; still on the shop list.</span></span></label>` : '';
+    const freshRow = r && r.cookMinutes > 0 && P.beforeCook(day, slot, w.cookDay) ? `<p class="small muted">Eaten before the ${DAY_FULL[w.cookDay]} cook, so it is made fresh on the day.</p>` : r && r.cookMinutes > 0 ? `<label class="check"><input type="checkbox" id="cell-fresh" ${w.fresh[`${day}-${slot}`] ? 'checked' : ''}><span>Make this one fresh on the day<span class="sub">Left out of the batch cook; still on the shop list.</span></span></label>` : '';
     const has = P.isRecipeCell(cur) || P.isTub(cur);
     const quick = `<div class="cellquick">${has ? `<button class="btn ghost" data-action="cell-move" data-day="${day}" data-slot="${slot}"><b>↔ Move it</b><span>then tap its new slot</span></button>` : ''}${P.isOut(cur) ? `<button class="btn ghost" data-action="cell-unskip" data-day="${day}" data-slot="${slot}"><b>↩ Un-skip</b><span>make this slot free again</span></button>` : `<button class="btn ghost" data-action="cell-skip" data-day="${day}" data-slot="${slot}"><b>✕ Skip this meal</b><span>nothing is bought for it</span></button>`}</div>`;
-    openSheet(`<h3>${P.DAYS[day]} ${slot}</h3>${quick}<label class="field">${has ? 'Or swap it for' : 'Or put a meal here'}<select id="cell-pick"><option value="" ${!cur ? 'selected' : ''}>— empty —</option><option value="out" ${P.isOut(cur) ? 'selected' : ''}>Skip this meal (or eating out)</option>${tubOpts ? `<optgroup label="From the freezer">${tubOpts}</optgroup>` : ''}<optgroup label="Picked this week">${planned.map(opt).join('')}</optgroup><optgroup label="Everything else">${others.map(opt).join('')}</optgroup></select></label>${freshRow}<button class="btn block" data-action="cell-set" data-day="${day}" data-slot="${slot}">Set</button>`);
+    openSheet(`<h3>${P.DAYS[day]} ${slot}</h3>${quick}<label class="field">${has ? 'Or swap it for' : 'Or put a meal here'}<select id="cell-pick"><option value="" ${!cur ? 'selected' : ''}>— empty —</option><option value="out" ${P.isOut(cur) ? 'selected' : ''}>Skip this meal (or eating out)</option>${tubOpts ? `<optgroup label="From the freezer">${tubOpts}</optgroup>` : ''}<optgroup label="Picked this week">${planned.map(opt).join('')}</optgroup><optgroup label="Everything else">${others.map(opt).join('')}</optgroup></select></label>${locked ? `<button class="btn ghost block" data-action="paywall" data-why="library" style="margin:0 0 10px">More ideas · ${locked}${lockMark()}</button>` : ''}${freshRow}<button class="btn block" data-action="cell-set" data-day="${day}" data-slot="${slot}">Set</button>`);
   } else if (a === 'cell-move') { // same as press-and-hold: lift it, then the next tap on the grid is where it goes
     const c = cellAt(+el.dataset.day, el.dataset.slot); closeSheet(); if (c) { pickUp(c); c.scrollIntoView({ block: 'nearest' }); }
   } else if (a === 'cell-skip') { document.getElementById('cell-pick').value = 'out'; document.querySelector('#sheet [data-action="cell-set"]').click();
@@ -2708,21 +3035,22 @@ function onAction(e) {
       portionsFromGrid(); closeSheet(); refreshPlan();
     };
     const cooked = cookDate(w, S.activeWeek) <= iso(new Date()); // the batch cook for this week has been and gone
-    if (P.isOut(val) && P.isRecipeCell(cur) && recById(cur)?.cookMinutes > 0 && cooked) {
+    const spare = P.isOut(val) && P.isRecipeCell(cur) && recById(cur)?.cookMinutes > 0 && cooked ? tubNow(w, S.activeWeek, day, slot) : null;
+    if (spare && (spare.frozen || spare.freeze)) {
       closeSheet();
-      ask(`Have you already cooked that ${shortName(recById(cur)).toLowerCase()}? Yes puts the spare portion in your freezer for another week.`, 'Yes, it\'s cooked').then((cooked) => { if (cooked) { S.tubs[cur] = (S.tubs[cur] || 0) + 1; w.grid[day][slot] = 'out'; delete w.fresh[key]; portionsFromGrid(); refreshPlan(); } else apply(); });
+      askChoice(`Have you already cooked that ${shortName(recById(cur)).toLowerCase()}?`, [{ value: 'yes', label: 'Yes, it\'s cooked', sub: 'The spare portion goes in your freezer for another week' }, { value: 'no', label: 'No, just skip it', sub: 'Nothing is bought for it', ghost: true }]).then((pick) => { if (!pick) return; if (pick === 'yes') { S.tubs[cur] = (S.tubs[cur] || 0) + 1; w.grid[day][slot] = 'out'; delete w.fresh[key]; portionsFromGrid(); refreshPlan(); } else apply(); });
       return;
     }
     apply();
   } else if (a === 'open-recipe') { const r = recById(id); if (r) openSheet(recipeDetail(r)); }
   else if (a === 'tweak-open') { openSheet(tweakSheet(id)); }
   else if (a === 'tweak-done') { const r = recById(id); for (const wk of Object.values(S.weeks)) relayout(wk); if (r) openSheet(recipeDetail(r)); else closeSheet(); render(); }
-  else if (a === 'tweak-reset') { delete (S.tweaks || {})[id]; bustCaches(); save(); openSheet(tweakSheet(id)); }
+  else if (a === 'tweak-reset') { delete (S.tweaks || {})[id]; bustCaches(); save(); if (isLocked()) { render(); openSheet(recipeDetail(recById(id))); } else openSheet(tweakSheet(id)); }
   else if (a === 'tweak-rm-add') { setTweak(id, (t) => t.add.splice(+el.dataset.i, 1)); openSheet(tweakSheet(id)); }
   else if (a === 'tweak-swap') { const from = el.dataset.from, to = el.dataset.to; setTweak(id, (t) => { if (!t.drop.includes(from)) t.drop.push(from); t.add = t.add.filter((x) => x.for !== from); if (to) t.add.push({ id: to, qty: +el.dataset.qty, for: from }); }); openSheet(tweakSheet(id)); }
   else if (a === 'tweak-add') { const iid = document.getElementById('tweak-add-id').value, q = +document.getElementById('tweak-add-qty').value; if (!(q > 0)) { toast('Type how much per portion'); return; } setTweak(id, (t) => t.add.push({ id: iid, qty: q })); openSheet(tweakSheet(id)); }
   else if (a === 'add-portion') { w.portions[id] = (w.portions[id] || 0) + 1; relayout(); closeSheet(); S.tab = 'plan'; planAdd = null; render({ top: true }); }
-  else if (a === 'delete-recipe') { ask('Delete this recipe?', 'Delete', true).then((ok) => { if (ok) { S.customRecipes = S.customRecipes.filter((r) => r.id !== id); bustCaches(); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; relayout(wk); } closeSheet(); render(); } }); }
+  else if (a === 'delete-recipe') { ask('Delete this recipe?', 'Delete', true).then((ok) => { if (ok) { S.customRecipes = S.customRecipes.filter((r) => r.id !== id); delete S.tweaks?.[id]; delete S.freshDefault[id]; bustCaches(); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; relayout(wk); } closeSheet(); render(); } }); }
   else if (a === 'add-recipe') { openSheet(recipeForm()); addIngRow(); }
   else if (a === 'add-link') openSheet(linkForm());
   else if (a === 'inbox-rm') { S.inbox.splice(+el.dataset.i, 1); save(); render(); }
@@ -2732,15 +3060,18 @@ function onAction(e) {
   }
   else if (a === 'add-ing-row') addIngRow();
   else if (a === 'rm-row') el.closest('.ing-row').remove();
-  else if (a === 'new-ingredient') openSheet(newIngredientForm());
+  else if (a === 'new-ingredient') { const inner = document.getElementById('sheet-inner'), recipe = [...inner.childNodes]; openSheet(newIngredientForm(), () => { openSheet(''); inner.append(...recipe); }); } // the half-typed recipe is put aside as it is, and comes back however this one closes
   else if (a === 'export') {
-    const txt = JSON.stringify({ weeks: S.weeks, activeWeek: S.activeWeek, customRecipes: S.customRecipes, customIngredients: S.customIngredients, settings: S.settings, inbox: S.inbox });
+    const txt = JSON.stringify(Object.fromEntries(BACKUP.map((k) => [k, S[k]])));
     (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Backup copied. Paste it somewhere safe.'), () => showText('Copy this backup', txt));
   } else if (a === 'import') {
-    askText('Paste your backup', 'Paste the backup text here').then((txt) => { if (!txt) return; try { const raw = JSON.parse(txt); if (!raw || typeof raw !== 'object' || !raw.weeks || !raw.settings) throw new Error('not a backup'); const pick = {}; for (const k of ['weeks', 'activeWeek', 'customRecipes', 'customIngredients', 'settings', 'inbox']) if (k in raw) pick[k] = raw[k]; Object.assign(S, cleanState(pick)); if (typeof S.activeWeek !== 'string') S.activeWeek = null; bustCaches(); setupWeeks(); planAdd = null; save(); render(); toast('Backup restored'); } catch { toast('That did not look like a backup.'); } });
+    askText('Paste your backup', 'Paste the backup text here').then((txt) => { if (!txt) return; const was = JSON.stringify(S), tab = S.tab; try { const raw = JSON.parse(txt); if (!raw || typeof raw !== 'object' || !raw.weeks || !raw.settings) throw new Error('not a backup'); const pick = {}; for (const k of BACKUP) if (k in raw) pick[k] = raw[k]; Object.assign(S, cleanState(pick)); if (typeof S.activeWeek !== 'string') S.activeWeek = null; bustCaches(); setupWeeks(() => {}); planAdd = null; applyTheme();
+      for (const t of ['home', 'plan', 'shop', 'cook', 'pantry', tab]) { S.tab = t; render(); } save(); toast('Backup restored'); // every page is drawn once before it is kept: a damaged backup would leave an empty screen at every launch
+    } catch { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(was)); bustCaches(); applyTheme(); render(); toast('That did not look like a backup. Nothing was changed.'); } });
   } else if (a === 'reset') { ask('Wipe plans, pantry and your own recipes on this phone?', 'Wipe', true).then((ok) => { if (ok) { localStorage.removeItem(KEY); location.reload(); } }); }
 }
-function addIngRow() { const t = document.getElementById('ing-row-t'); document.getElementById('ing-rows').appendChild(t.content.cloneNode(true)); }
+function addIngRow() { if (halfRecipe) { document.getElementById('sheet-inner').replaceChildren(...halfRecipe); halfRecipe = null; return; } // the form was just opened again: what was typed in it comes back, rows and all
+  const t = document.getElementById('ing-row-t'); document.getElementById('ing-rows').appendChild(t.content.cloneNode(true)); }
 // Ticking/unticking an ingredient in the "change the ingredients" sheet.
 function onTweakChange(e) {
   const td = e.target.closest('[data-tweak-drop]'); if (!td) return false;
@@ -2750,17 +3081,18 @@ function onTweakChange(e) {
 }
 function onChange(e) {
   const t = e.target; const w = W();
+  if (t.dataset.tick && w.bought?.[t.dataset.tick]) w.bought[t.dataset.tick].again = t.checked; // a line that had opened again: see noteBought
   if (t.dataset.pick) {
     const r = recById(t.dataset.pick);
-    const room = P.roomFor(r, P.freeSlots(w.grid, w.days));
+    const room = P.roomFor(r, P.freeSlots(w.grid, liveDays(w)));
     if (t.checked) { if (room <= 0) { t.checked = false; return; } if (!inLibrary(r.id)) { S.library.push(r.id); justAdded.add(r.id); toast('Added to your meals'); } w.portions[r.id] = Math.min(defaultPortions(r), room); } else delete w.portions[r.id]; // a tick under "More meals" adds the recipe to your list as well as your week
     relayout(); refreshPlan(rowSel(r.id));
   }
-  else if (t.dataset.snackPick) { const r = recById(t.dataset.snackPick); if (t.checked) w.snacks[r.id] = 7; else delete w.snacks[r.id]; save(); refreshPlan(rowSel(r.id)); }
-  else if (t.dataset.tick) { const k = t.dataset.tick, on = t.checked, what = t.dataset.what || 'Item', was = !!w.done; w.ticks[k] = on; shopDone(w); save(); haptic(!was && w.done ? 'save' : 'tap'); render(); if (on) showUndo(`In the trolley: ${what}`, () => { w.ticks[k] = false; shopDone(w); save(); render(); }); else hideUndo(); } // redraw only when the shop becomes done or stops being done (green box, tick on the Shop tab); the old test compared after the change, so it never fired
+  else if (t.dataset.snackPick) { const r = recById(t.dataset.snackPick); if (t.checked) w.snacks[r.id] = toCome(w); else delete w.snacks[r.id]; save(); refreshPlan(rowSel(r.id)); }
+  else if (t.dataset.tick) { const k = t.dataset.tick, on = t.checked, what = t.dataset.what || 'Item', was = !!w.done; w.ticks[k] = on; shopDone(w); save(true); haptic(!was && w.done ? 'save' : 'tap'); render(); if (on) showUndo(`In the trolley: ${what}`, () => { w.ticks[k] = false; shopDone(w); save(true); render(); }); else hideUndo(); } // redraw only when the shop becomes done or stops being done (green box, tick on the Shop tab); the old test compared after the change, so it never fired
   else if (t.dataset.cookgot) { if (t.checked) cookGot.add(t.dataset.cookgot); else cookGot.delete(t.dataset.cookgot); t.closest('label')?.classList.toggle('done', t.checked); haptic('tick'); }
   else if (t.dataset.alwaysShop) { if (t.checked) S.settings.preferredShop = t.dataset.alwaysShop; else delete S.settings.preferredShop; save(); haptic('tick'); }
-  else if (t.dataset.settingBool) { S.settings[t.dataset.settingBool] = t.checked; bustCaches(); save(); haptic('tick'); if (t.dataset.settingBool === 'remind') applyReminders(true); }
+  else if (t.dataset.settingBool) { S.settings[t.dataset.settingBool] = t.checked; bustCaches(); save(); haptic('tick'); if (t.dataset.settingBool === 'remind') applyReminders(true); if (t.dataset.settingBool === 'preferThigh' && isLocked()) render(); } // left on when Premium ended: it can be switched off, then the padlock is back
   else if (t.dataset.settingStr) {
     // Goal moves the calorie and protein targets (and so the portions) in place; milk and the rest just redraw.
     const k = t.dataset.settingStr, oldGoal = S.settings.goal; S.settings[k] = t.value; bustCaches(); save();
@@ -2778,7 +3110,7 @@ function onChange(e) {
     const id = t.dataset.useby; S.useBy ||= {}; if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) S.useBy[id] = t.value; else delete S.useBy[id]; save();
     const slot = t.closest('.check')?.querySelector('.datechip-slot'); if (slot) slot.innerHTML = useByChip(id); const b = document.getElementById('useby-banner'); if (b) b.innerHTML = useByInner('pantry');
   }
-  else if (t.dataset.pantryQty !== undefined) { const v = parseFloat(t.value); w.pantry[t.dataset.pantryQty] = Number.isFinite(v) && v > 0 ? v : true; save(); refreshPantryPrice(); }
+  else if (t.dataset.pantryQty !== undefined) { const v = parseFloat(t.value), box = v <= 0 && t.closest('.prow')?.querySelector('input[data-pantry]'); if (box) { box.checked = false; onChange({ target: box }); return; } w.pantry[t.dataset.pantryQty] = Number.isFinite(v) && v > 0 ? v : true; save(); refreshPantryPrice(); } // 0 = none left, the same as taking the tick off
   else if (t.dataset.setting) {
     const k = t.dataset.setting, v = +t.value || 0, oldWeight = S.settings.weight;
     if (k === 'weight' && !(v >= 30 && v <= 200)) { t.value = oldWeight || ''; toast('Enter a weight between 30 and 200 kg'); return; }
@@ -2799,7 +3131,13 @@ function onInput(e) {
   else if (t.dataset.planSearch !== undefined) { S.planSearch = t.value; const pick = document.getElementById('plan-pick'); if (pick) pick.innerHTML = planPickHtml(); else render(); }
   else if (t.dataset.extraSearch !== undefined) { const tmp = document.createElement('div'); tmp.innerHTML = extrasSheet(t.value); document.getElementById('extra-list').innerHTML = tmp.querySelector('#extra-list').innerHTML; }
 }
-function refreshCard(fn) { const v = document.getElementById('view'); const card = v.querySelector('.card'); if (card) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); card.innerHTML = tmp.querySelector('.card').innerHTML; } }
+// Redraw the cards and leave the rest alone, so the search box keeps its keyboard. All of them: your recipes come after the meal ideas when those are open.
+function refreshCard(fn) { const tmp = document.createElement('div'); tmp.innerHTML = fn(); const made = tmp.querySelectorAll('.card'); document.getElementById('view').querySelectorAll('.card').forEach((c, i) => { if (made[i]) c.innerHTML = made[i].innerHTML; }); }
+// The id of a recipe or food typed in by hand: the same name is the same one, typed over. Two different names never share an id, even with no a to z in them.
+function ownId(name, list) {
+  const same = list.find((x) => (x.name || '').toLowerCase() === name.toLowerCase()); if (same) return same.id;
+  const base = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 76); let id = base; for (let n = 2; list.some((x) => x.id === id); n++) id = `${base}_${n}`; return id;
+}
 function onSubmit(e) {
   e.preventDefault();
   const f = e.target; const fd = new FormData(f);
@@ -2817,7 +3155,7 @@ function onSubmit(e) {
     const email = String(fd.get('email') || '').trim().toLowerCase().slice(0, 254); const password = String(fd.get('password') || '');
     const mode = f.dataset.mode || 'signin';
     const msg = f.querySelector('#signin-msg'); const b = f.querySelector('button[type=submit]'); const label = b.textContent;
-    const show = (cls, text) => { if (msg) { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; } else toast(text); };
+    const show = (cls, text) => { if (msg?.isConnected) { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; } else toast(text); };
     if (b.disabled) return; // a second tap while the first is still going
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { show('bad', 'That email address does not look right.'); return; }
     if (mode === 'signup' && badPassword(password)) { show('bad', badPassword(password)); return; }
@@ -2836,12 +3174,16 @@ function onSubmit(e) {
       });
     return;
   }
+  if (f.id === 'resetagain-form') { f.querySelector('button').click(); return; }
   if (f.id === 'newpass-form') {
     const password = String(fd.get('password') || ''); const msg = f.querySelector('#newpass-msg'); const b = f.querySelector('button[type=submit]');
     const show = (cls, text) => { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; };
     if (b.disabled) return; if (badPassword(password) || password.length > 72) { show('bad', badPassword(password) || 'That password is too long.'); return; }
-    b.disabled = true;
-    updatePassword(password).then(() => { show('ok', 'Password saved.'); haptic('save'); setTimeout(closeSheet, 900); }).catch((err) => { b.disabled = false; show('bad', /same|different/i.test(err.message || '') ? 'Pick a password you have not used here before.' : 'Could not save that. Open the link in the email again and retry.'); });
+    b.disabled = true; b.textContent = 'Saving…';
+    updatePassword(password).then(() => {
+      haptic('save'); if (!f.isConnected || document.getElementById('sheet').hidden) { toast('Password saved.'); return; }
+      document.getElementById('sheet-inner').innerHTML = `<h3>Password saved</h3><p style="margin:0 0 14px"><b>Using the FU£L app?</b> Go back to it now and sign in with your new password. You are signed in on this page too.</p><button class="btn block" data-action="close-sheet">Done</button>`; // the link opens the website, so an app user is still signed out over there
+    }).catch((err) => { b.disabled = false; b.textContent = 'Save password'; show('bad', /same|different/i.test(err.message || '') ? 'Pick a password you have not used here before.' : /Retryable/.test(err.name || '') ? 'Could not reach the server. Check your signal and tap Save password again.' : 'Could not save that. Try again, or ask for a new reset link.'); });
     return;
   }
   if (f.id === 'code-form') {
@@ -2859,17 +3201,20 @@ function onSubmit(e) {
     save(); closeSheet(); render(); return;
   }
   if (f.id === 'ing-form') {
-    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 80);
+    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ownId(name, S.customIngredients);
     S.customIngredients = S.customIngredients.filter((i) => i.id !== id).concat([{ id, name, unit: fd.get('unit'), protein: +fd.get('protein') || 0, category: fd.get('category'), store: fd.get('store'), packs: [] }]);
-    bustCaches(); save(); openSheet(recipeForm()); addIngRow(); return;
+    bustCaches(); save(); closeSheet(); // back to the recipe, whose lists were made before this ingredient was
+    for (const list of [...document.getElementById('ing-rows').querySelectorAll('select'), document.getElementById('ing-row-t').content.querySelector('select')]) if (![...list.options].some((o) => o.value === id)) list.add(new Option(`${name} (${fd.get('unit')})`, id));
+    return;
   }
   if (f.id === 'recipe-form') {
-    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ('c_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_')).slice(0, 80);
+    const name = String(fd.get('name') || '').trim().slice(0, 80); if (!name) { toast('Give it a name.'); return; } const id = ownId(name, S.customRecipes);
     const slots = fd.getAll('slot'); if (!slots.length) { toast('Pick at least one slot.'); return; }
     const ings = [...f.querySelectorAll('.ing-row')].map((r) => ({ id: r.querySelector('[name=ing]').value, qty: +r.querySelector('[name=qty]').value })).filter((x) => x.qty > 0);
     if (!ings.length) { toast('Add at least one ingredient.'); return; }
     const method = String(fd.get('method') || '').slice(0, 8000).split('\n').map((s) => s.trim().slice(0, 1500)).filter(Boolean).slice(0, 60);
     const r = { id, name, slots, cold: !!fd.get('cold'), reheat: fd.get('reheat'), fridgeDays: +fd.get('fridgeDays') || 0, freezer: !!fd.get('freezer'), cookMinutes: +fd.get('cookMinutes') || 0, equipment: [], source: String(fd.get('source') || '').trim().slice(0, 80) || 'yours', ingredients: ings, method, notes: '' };
+    delete S.tweaks?.[id]; // it starts as typed, not with the edits of an older recipe of the same name
     S.customRecipes = S.customRecipes.filter((x) => x.id !== id).concat([r]); if (S.library && !S.library.includes(id)) S.library.push(id); bustCaches(); save(); closeSheet(); render(); toast('Saved to your recipes');
   }
 }

@@ -71,6 +71,11 @@ test('reminders: switching on asks permission and schedules both; switching off 
   assert.deepEqual(calls.map((c) => c[0]), ['cancel', 'check', 'schedule']); assert.equal(calls[2][1].notifications.length, 2);
   fakeApp(); assert.equal(await N.setReminders(false, 6), true); assert.deepEqual(calls.map((c) => c[0]), ['cancel']);
 });
+test('the timer and both reminders make a sound: iOS shows a note silently unless it names one', async () => {
+  fakeApp(); await N.setTimerNote(Date.now() + 60000, 'Chilli'); await N.setReminders(true, 6);
+  const notes = calls.filter((c) => c[0] === 'schedule').flatMap((c) => c[1].notifications); assert.equal(notes.length, 3); // an empty name is silent too (LocalNotificationsPlugin.swift)
+  for (const n of notes) assert.ok(typeof n.sound === 'string' && n.sound, `${n.title}: no sound`);
+});
 test('reminders: if the phone says no to notifications, nothing is scheduled and the caller is told', async () => {
   fakeApp({ perm: 'denied' }); assert.equal(await N.setReminders(true, 6), false);
   assert.deepEqual(calls.map((c) => c[0]), ['cancel', 'check', 'request']);

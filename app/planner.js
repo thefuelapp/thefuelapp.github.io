@@ -276,7 +276,7 @@ export function autoLayout(portions, recipes, cookDay = 0, days = [true, true, t
   const load = { breakfast: 0, lunch: 0, dinner: 0 };
   const overflow = [];
   const add = (slot, rid) => { counts[slot][rid] = (counts[slot][rid] || 0) + 1; load[slot] += 1; };
-  for (const [rid, n] of entries) if (rec[rid].slots.length === 1) for (let i = 0; i < n; i++) add(rec[rid].slots[0], rid);
+  for (const [rid, n] of entries) if (rec[rid].slots.length === 1) { if (!counts[rec[rid].slots[0]]) overflow.push({ id: rid, unplaced: n }); else for (let i = 0; i < n; i++) add(rec[rid].slots[0], rid); } // a snack has no slot of its own
   for (const [rid, n] of entries) {
     if (rec[rid].slots.length === 1) continue;
     let unplaced = 0;
@@ -302,6 +302,42 @@ export function autoLayout(portions, recipes, cookDay = 0, days = [true, true, t
     }
   }
   return { grid, overflow };
+}
+
+// Lay the week out again. from = today: the days before it have gone, so their meals stay as they are and every other portion goes on the days from then on.
+// Once a day that has gone had a meal in it the plan is being changed, not made, so the meals still to come stay put too: one more portion takes a free slot,
+// one fewer comes out of the last day that has it. shuffle = the person asked for a new order. A snack somebody put in a slot always stays in that slot. Mutates w.
+export function layWeek(w, recipes, from = 0, shuffle = false) {
+  const rec = byId(recipes), days = w.days.map((on, i) => on && i >= from), gone = (w.grid || []).slice(0, from), running = !shuffle && gone.some((d) => SLOTS.some((s) => d[s]));
+  const left = { ...w.portions }, locked = {};
+  for (const d of gone) for (const s of SLOTS) if (isRecipeCell(d[s])) left[d[s]] -= 1;
+  (w.grid || []).forEach((d, i) => { if (days[i]) for (const s of SLOTS) { const v = d[s]; if (isOut(v) || isTub(v)) locked[`${i}-${s}`] = v; else if ((running || rec[v]?.slots.every((x) => !SLOTS.includes(x))) && left[v] > 0) { locked[`${i}-${s}`] = v; left[v] -= 1; } } });
+  let { grid, overflow } = autoLayout(left, recipes, w.cookDay, days, locked); const over = overflow.length > 0;
+  // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
+  if (over) { const fit = gridCounts(grid); for (const v of Object.values(locked)) if (isRecipeCell(v)) fit[v] -= 1; ({ grid, overflow } = autoLayout(fit, recipes, w.cookDay, days, locked)); }
+  gone.forEach((d, i) => { for (const s of SLOTS) grid[i][s] = isRecipeCell(d[s]) && !rec[d[s]] ? null : d[s]; }); // a deleted recipe has nothing left to show
+  const at = (g, k) => g?.[+k[0]]?.[k.slice(2)], old = Object.keys(w.fresh || {}).map((k) => [k, at(w.grid, k)]).filter(([, id]) => isRecipeCell(id));
+  w.grid = grid; w.overflow = overflow; if (over || from) w.portions = gridCounts(grid);
+  // "Made fresh" belongs to the meal: if the meals were laid out again its tick goes with it, to the one kept longest after the cook.
+  w.fresh = {}; for (const [k, id] of old) if (at(grid, k) === id) w.fresh[k] = true;
+  const age = (i) => (w.cookDay !== 6 && i < w.cookDay ? -1 : cookAge(i, w.cookDay)); // eaten before the cook: last choice
+  if (!running) for (const [k, id] of old) if (at(grid, k) !== id) {
+    const to = grid.flatMap((d, i) => SLOTS.map((s) => [i, s])).filter(([i, s]) => i >= from && grid[i][s] === id && !w.fresh[`${i}-${s}`]).sort(([a], [b]) => age(b) - age(a))[0];
+    if (to) w.fresh[to.join('-')] = true;
+  }
+}
+// Skip a day, or put it back. Its own meals wait in w.skipped, so nothing else in the week moves and they come back with the day. A freezer tub goes back to the
+// freezer meanwhile. ok(id) = may this meal come back? Mutates w and tubs.
+export function toggleDay(w, i, tubs = {}, ok = () => true) {
+  const day = { breakfast: null, lunch: null, dinner: null }, was = w.skipped?.[i];
+  if (w.days[i]) {
+    (w.skipped ||= {})[i] = { meals: w.grid[i], fresh: SLOTS.filter((s) => w.fresh?.[`${i}-${s}`]) };
+    for (const s of SLOTS) { const v = w.grid[i][s]; if (isTub(v)) tubs[tubRecipe(v)] = (tubs[tubRecipe(v)] || 0) + 1; delete w.fresh?.[`${i}-${s}`]; }
+  } else if (was) {
+    for (const s of SLOTS) { const v = was.meals?.[s]; if (isOut(v)) day[s] = v; else if (isTub(v)) { if (tubs[tubRecipe(v)] > 0) { tubs[tubRecipe(v)] -= 1; day[s] = v; } } else if (v && ok(v)) { day[s] = v; if (was.fresh?.includes(s)) (w.fresh ||= {})[`${i}-${s}`] = true; } }
+    delete w.skipped[i];
+  }
+  w.days[i] = !w.days[i]; w.grid[i] = day; w.portions = gridCounts(w.grid); w.overflow = [];
 }
 
 // Day-by-day pick for one slot. The k-th pick is eaten k + startAge days after the cook (startAge 1 for the Sunday-before cook: Monday is day 1).
@@ -349,6 +385,8 @@ export function gridStats(grid, recipes, ingredients, extra = { protein: 0, kcal
 // ---------- storage ----------
 // Days between the cook and eating on day d. Sunday cooks happen the day before the week starts, so Mon = 1 … Sun = 7.
 export const cookAge = (d, cookDay) => (cookDay === 6 ? d + 1 : (d - cookDay + 7) % 7);
+// Eaten before the cook, so there is no tub for it: an earlier day of the week, or breakfast and lunch on the day itself (you cook "tonight"). The app makes those fresh (freshMap).
+export const beforeCook = (d, slot, cookDay) => cookDay !== 6 && (d < cookDay || (d === cookDay && slot !== 'dinner'));
 // cookDay: index into DAYS (0 = Monday, 6 = Sunday). Portions eaten within fridgeDays of cooking go in the fridge.
 export function tubPlan(recipe, grid, cookDay = 0, fresh = {}) {
   const days = [];
@@ -363,6 +401,14 @@ export function tubPlan(recipe, grid, cookDay = 0, fresh = {}) {
   }
   const eatBy = DAYS[(cookDay + recipe.fridgeDays - 1) % 7];
   return { total: days.length, fridge, freezer, late, eatBy };
+}
+
+// A planned portion that was not eaten: is it still good to keep? Days count from the week's own Monday (0), so today can be 7 or more.
+// frozen = it was boxed for the freezer, and only the person knows if it is still in there. freeze = it has been in the fridge, is not past its eat-by day, and freezes.
+export function uneatenTub(recipe, cell, day, cookDay, fresh, today) {
+  const age = fresh || !recipe.cookMinutes ? 0 : cookAge(day, cookDay);
+  if (isTub(cell) || (age && age >= recipe.fridgeDays && recipe.freezer)) return { frozen: true };
+  const eatBy = day - age + Math.max(1, recipe.fridgeDays) - 1; return { eatBy, past: today > eatBy, freeze: recipe.freezer && today <= eatBy };
 }
 
 export function runSheet(portions, recipes) {

@@ -18,8 +18,18 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B7
 const isBreakfast = (r) => r.slots.length === 1 && r.slots[0] === 'breakfast';
 const isMain = (r) => !r.slots.includes('snack') && !r.slots.includes('breakfast') && (r.slots.includes('lunch') || r.slots.includes('dinner'));
 
+/** The recipes a week is planned from: the ones in the person's own list. A kind of meal their list cannot fill once what they do not eat is out (all
+ *  five free breakfasts have dairy in them) is opened up to every recipe they do eat, on the free version too. days = how many days to fill */
+export function poolFor(eats, mine, days = 7) {
+  const own = eats.filter(mine), breakfasts = own.some(isBreakfast), mains = own.filter(isMain).length > Math.ceil(days / 2); // 5 for a full week: 4 is the fewest that can fill 14 lunches and dinners, and leaves no choice
+  return eats.filter((r) => mine(r) || (isBreakfast(r) ? !breakfasts : isMain(r) && !mains));
+}
+/** how many lunches and dinners someone has to choose from, for saying why there is no week */
+export const mainsIn = (eats) => eats.filter(isMain).length;
+
 // All ways to split n portions into k mains of 2–4 portions each (largest first).
 function splitsFor(n) {
+  if (n === 2) return [[1, 1]]; // one day: a different lunch and dinner
   const out = [];
   const go = (left, k, max, acc) => { if (!left) { if (acc.length >= 2) out.push(acc); return; } for (let p = Math.min(4, max, left); p >= 2; p--) if (left - p === 0 || left - p >= 2) go(left - p, k, p, [...acc, p]); };
   go(n, 0, 4, []);
@@ -29,7 +39,7 @@ function splitsFor(n) {
 /**
  * @param o.P          planner.js
  * @param o.ING        every ingredient (with the user's own)
- * @param o.pool       recipes the person can be given (already filtered for what they don't eat), unscaled
+ * @param o.pool       recipes the person can be given (already filtered for what they don't eat), unscaled. No breakfast in it = a week of lunches and dinners
  * @param o.core       Set of recipe ids that are the app's core recipes (nudged towards)
  * @param o.liked      Set of recipe ids the person has eaten every time at a Sunday check-in (nudged towards, v86)
  * @param o.days       which days to fill (7 booleans)
@@ -49,7 +59,7 @@ export function planWeek(o) {
   const recById = Object.fromEntries(pool.map((r) => [r.id, r]));
   const D = days.filter(Boolean).length;
   const B = pool.filter(isBreakfast).map((r) => r.id), M = pool.filter(isMain).map((r) => r.id);
-  if (!D || !B.length || M.length < 2) return null;
+  if (!D || M.length < 2) return null;
   const mainProtein = Object.fromEntries(pool.map((r) => { let best = null; for (const { id, qty } of r.ingredients) { const it = ingById[id]; if (!it) continue; const p = it.unit === 'each' ? it.protein * qty : (it.protein * qty) / 100; if (!best || p > best.p) best = { id, p }; } return [r.id, FAMILY[best?.id] || best?.id]; }));
   const lunchOnly = (id) => { const s = recById[id].slots; return s.length === 1 && s[0] === 'lunch'; };
   const sizedList = P.sizeAll(pool, { kcal, protein }, ING); const S2 = { list: sizedList, byId: Object.fromEntries(sizedList.map((r) => [r.id, r])) }; // v94: one size per recipe, the same whatever the week holds
@@ -82,7 +92,7 @@ export function planWeek(o) {
   const cap = Math.round(protein * 1.25);
   function evaluate(c) {
     const r = price(portionsOf(c)); const problems = [];
-    if (r.st.filled !== r.st.slots) problems.push('not full');
+    if (r.st.filled !== r.st.slots - (B.length ? 0 : D)) problems.push('not full');
     if (r.late) problems.push('too old by then');
     if (!r.priced) problems.push('something has no price');
     if (c.m.filter(([id]) => lunchOnly(id)).reduce((t, [, n]) => t + n, 0) > D) problems.push('too many lunch-only portions');
@@ -109,7 +119,7 @@ export function planWeek(o) {
   const randomStart = () => {
     const split = pick(SPLITS); const ms = []; let g = 0; while (ms.length < split.length && g++ < 200) { const id = pick(M); if (!ms.includes(id)) ms.push(id); }
     const b1 = pick(B); let b2 = null; if (B.length > 1 && D > 1 && rand() < 0.4) { b2 = pick(B); while (b2 === b1) b2 = pick(B); }
-    return { b: bSplit(b1, b2), m: ms.map((id, i) => [id, split[i]]) };
+    return { b: b1 ? bSplit(b1, b2) : [], m: ms.map((id, i) => [id, split[i]]) };
   };
   const neighbour = (c0) => {
     const c = clone(c0); const k = Math.floor(rand() * 5); const inM = new Set(c.m.map(([id]) => id)), inB = new Set(c.b.map(([id]) => id));
@@ -146,5 +156,5 @@ export function planWeek(o) {
     }
     best = e;
   }
-  return best && { portions: best.portions, ok: best.ok, total: best.total, weekly: best.weekly, stock: best.stock, shop: best.shop, protein: best.st.avg, kcal: best.st.avgKcal, overBudget: best.over, shortProtein: best.short, problems: best.problems, tried: seen.size, ms: Date.now() - t0 };
+  return best && { portions: best.portions, ok: best.ok, total: best.total, weekly: best.weekly, stock: best.stock, shop: best.shop, protein: best.st.avg, kcal: best.st.avgKcal, noBreakfast: !B.length, overBudget: best.over, shortProtein: best.short, problems: best.problems, tried: seen.size, ms: Date.now() - t0 };
 }

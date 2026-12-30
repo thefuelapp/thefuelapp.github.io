@@ -42,7 +42,7 @@ may ever be committed: see "Secrets" below.
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 27 Nov 2026 with the public key: `growth.sql` is on the live project; `growth-2.sql` and `hardening.sql` are **not** (their functions answer 404). |
 | `supabase/growth-3.sql` | Creators on a percentage of what is actually paid (20% by default), for Stripe and Apple sales. Run after `hardening.sql`, and **again after `growth.sql` if that is ever re-run**. **Not run yet** (30 Dec 2026). See "Creator commission" below. |
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
-| `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. |
+| `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. **Run `community.sql` straight after it:** the word filter is in there, and without it nothing checks the names, titles and recipes strangers see. |
 | `supabase/community.sql` | Lock-In: the feed, the January Challenge, reports, blocks, the word filter and the owner's queue. Run after `shared-plans.sql` (it needs it, and `hardening.sql`). **Not run yet** (27 Dec 2026): until it is, the app shows no sign of Lock-In. To block another word: `insert into blocked_terms (term) values ('word');` |
 | `supabase/functions/price-refresh/` | The weekly price refresh. **Not deployed.** How to switch it on is below. |
 | `supabase/functions/payment-webhook/` | The Stripe webhook: a paid checkout becomes a row in `entitlements`. The copy here handles subscriptions (`lib.mjs` decides what each event means for access, `sales.mjs` for a creator's commission); **the one that is live does not**, see below. |
@@ -89,6 +89,7 @@ their free week either. In this order, because the webhook that is live today gi
 3. Stripe → Product catalogue: "FU£L Premium" with two recurring prices, £19.99 a year and **£3.99** a month. If a £4.99 monthly price was made already, see "Changing a price" below. No trial: the free week, which needs no card, comes first.
 4. A Payment Link for each, returning to `https://thefuelapp.github.io/app/`. Test both in Stripe's test mode first.
 5. Turn on Stripe's customer portal, so people can cancel by themselves. Put its login link in `BILLING_PORTAL_URL` and the two links in `CHECKOUT`.
+   Also turn on Stripe → Settings → Checkout and Payment Links → limit customers to one subscription. It goes by email, so it does not catch everybody.
 6. Switch off the old £4.99 one-off Payment Link. People who used it keep their access.
 
 To refund a subscriber, refund the payment **and** cancel the subscription: the cancellation is what closes their access. A refund takes the creator's

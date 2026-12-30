@@ -170,14 +170,14 @@ a { color: var(--accent); font-weight: 700; }
 
 .grid .dayx { border: 0; background: var(--panel-2); color: var(--muted); width: 22px; height: 22px; border-radius: 999px; font-size: 13px; line-height: 1; padding: 0; font-weight: 700; }
 .cell.off { background: repeating-linear-gradient(135deg, var(--panel-2) 0 6px, var(--panel) 6px 12px); border: 0; }
-.check .qty { width: 84px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 6px 7px; font-size: 15px; }
+.check .qty { width: 84px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 6px 7px; font-size: 16px; }
 
 .recipe-row.pick.full { opacity: .45; }
 .recipe-row.pick.full .tick { cursor: not-allowed; }
 .stepper button:disabled { opacity: .35; }
 
 .cell.lifted { outline: 3px solid var(--accent); outline-offset: -3px; transform: scale(1.06); box-shadow: 0 8px 20px transparent; z-index: 2; }
-#hint { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -20px); background: var(--ink); color: var(--bg); padding: 8.5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 30; white-space: nowrap; }
+#hint { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translate(-50%, -20px); background: var(--ink); color: var(--bg); padding: 8.5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 55; /* above every screen and sheet: a message is never drawn behind one */ white-space: nowrap; }
 #hint.on { opacity: 1; transform: translate(-50%, 0); }
 @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet-inner { animation: sheetUp .18s ease-out; }
@@ -903,7 +903,7 @@ img.sharecard { display: block; width: 100%; border-radius: 14px; margin: 8px 0 
 :root[data-theme=dark] .fold, :root[data-theme=dark] .shop-card { background: var(--panel); border-color: var(--edge); box-shadow: none; }
 :root[data-theme=dark] details.pantry-group summary { background: var(--panel); border-color: var(--edge); }
 :root[data-theme=dark] .pantryprice { background: var(--panel); }
-:root[data-theme=dark] .stepper { background: var(--panel-2); } :root[data-theme=dark] .stepper.zero b { color: var(--muted); }
+:root[data-theme=dark] .stepper.zero { background: var(--panel-2); } :root[data-theme=dark] .stepper.zero b { color: var(--muted); }
 :root[data-theme=dark] .macro { background: var(--panel-2); } :root[data-theme=dark] .signin-msg, :root[data-theme=dark] #gate .signin-msg { background: var(--panel-2); color: var(--text); } :root[data-theme=dark] .signin-msg.ok { background: var(--mint-soft); color: var(--good); } :root[data-theme=dark] .signin-msg.bad { background: var(--badbg); color: var(--badtx); }
 :root[data-theme=dark] #intro, :root[data-theme=dark] #gate { background: var(--bg); color: var(--text); } :root[data-theme=dark] #intro .opt, :root[data-theme=dark] #gate .gcard, :root[data-theme=dark] #intro .gcard { background: var(--panel); border-color: var(--edge); color: var(--text); box-shadow: none; }
 :root[data-theme=dark] #intro .stat-row div { background: var(--panel); border-color: var(--edge); } :root[data-theme=dark] #gate .price { background: var(--text); color: var(--bg); border-color: var(--text); } :root[data-theme=dark] #gate .price small { color: rgba(var(--pgc), .7); } :root[data-theme=dark] #gate .price .go { background: var(--accent); color: var(--onac); }
@@ -947,7 +947,7 @@ img.sharecard { display: block; width: 100%; border-radius: 14px; margin: 8px 0 
 :root:not([data-theme=light]) .fold, :root:not([data-theme=light]) .shop-card { background: var(--panel); border-color: var(--edge); box-shadow: none; }
 :root:not([data-theme=light]) details.pantry-group summary { background: var(--panel); border-color: var(--edge); }
 :root:not([data-theme=light]) .pantryprice { background: var(--panel); }
-:root:not([data-theme=light]) .stepper { background: var(--panel-2); } :root:not([data-theme=light]) .stepper.zero b { color: var(--muted); }
+:root:not([data-theme=light]) .stepper.zero { background: var(--panel-2); } :root:not([data-theme=light]) .stepper.zero b { color: var(--muted); }
 :root:not([data-theme=light]) .macro { background: var(--panel-2); } :root:not([data-theme=light]) .signin-msg, :root:not([data-theme=light]) #gate .signin-msg { background: var(--panel-2); color: var(--text); } :root:not([data-theme=light]) .signin-msg.ok { background: var(--mint-soft); color: var(--good); } :root:not([data-theme=light]) .signin-msg.bad { background: var(--badbg); color: var(--badtx); }
 :root:not([data-theme=light]) #intro, :root:not([data-theme=light]) #gate { background: var(--bg); color: var(--text); } :root:not([data-theme=light]) #intro .opt, :root:not([data-theme=light]) #gate .gcard, :root:not([data-theme=light]) #intro .gcard { background: var(--panel); border-color: var(--edge); color: var(--text); box-shadow: none; }
 :root:not([data-theme=light]) #intro .stat-row div { background: var(--panel); border-color: var(--edge); } :root:not([data-theme=light]) #gate .price { background: var(--text); color: var(--bg); border-color: var(--text); } :root:not([data-theme=light]) #gate .price small { color: rgba(var(--pgc), .7); } :root:not([data-theme=light]) #gate .price .go { background: var(--accent); color: var(--onac); }
@@ -1019,6 +1019,7 @@ svg.ico { display: inline-block; vertical-align: -3px; flex: none; }
 .grid2 .cell .cname { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .grid2 .cell .ctag { font-size: 12px; font-weight: 600; opacity: .85; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .grid2 .cell:has(.ctag) .cname { -webkit-line-clamp: 2; line-clamp: 2; }
+.grid2 .cell.out .ctag { white-space: normal; } /* "nothing bought" is wider than a cell on every phone; "Skipped" above it is one word, so there is room for two lines */
 .grid2 .cell.empty { background: var(--panel); border: 1.5px dashed var(--edge2); color: var(--accent); box-shadow: none; align-items: center; justify-content: center; font-size: 13px; }
 .grid2 .cell.off { background: repeating-linear-gradient(135deg, var(--panel-2) 0 6px, var(--panel) 6px 12px); box-shadow: none; }
 .grid2 .cell.past { background: var(--panel-2); color: var(--muted); box-shadow: none; } .grid2 .cell.past .cname { text-decoration: line-through; } .grid2 .cell.past .ctag { color: var(--text); }
@@ -1268,7 +1269,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 .mt-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .04) 28%, rgba(0, 0, 0, .84) 100%); pointer-events: none; }
 .mt-cnt { position: absolute; top: 8px; right: 8px; min-width: 34px; height: 28px; padding: 0 8px; display: grid; place-items: center; border-radius: 8px; background: var(--accent); color: var(--onac); font-size: 13.5px; font-weight: 800; }
 .mt-txt { position: absolute; left: 11px; right: 11px; bottom: 10px; display: flex; flex-direction: column; gap: 2px; color: #fff; pointer-events: none; text-align: left; }
-.mt-txt .mt-name { font-size: 15px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: #fff; } .mt-txt span { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .84); line-height: 1.25; }
+.mt-txt .mt-name { font-size: 15px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: #fff; } .mt-txt span { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .84); line-height: 1.25; } .mt-txt .badge.warn { align-self: flex-start; margin-top: 2px; background: rgba(0, 0, 0, .66); color: #ffd27a; }
 /* Home */
 .hhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 8px 0 20px; }
 h1.stack { font-size: 68px; line-height: .86; letter-spacing: -.06em; margin: 0; } h1.stack sup { position: relative; top: 9px; margin-left: 8px; font-size: 12.5px; font-weight: 700; letter-spacing: 0; line-height: 1; color: var(--mark); vertical-align: top; white-space: nowrap; }

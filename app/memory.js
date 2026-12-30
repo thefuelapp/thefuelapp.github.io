@@ -19,6 +19,22 @@ export const ALLERGENS = { celery: 'Celery', gluten: 'Gluten', crustaceans: 'Cru
 /** the allergens we know a recipe contains. resolve = what is really bought for an ingredient (oat milk for milk) */
 export function allergensIn(recipe, map, resolve = (id) => id) { const out = new Set(); for (const { id } of recipe.ingredients || []) for (const a of map[resolve(id)] || []) out.add(a); return Object.keys(ALLERGENS).filter((a) => out.has(a)); }
 
+// ---------- foods people do not eat ----------
+// What each tick under "Anything you don't eat?" hides, by ingredient. Ingredients no recipe uses yet are listed too, so a new recipe is covered
+// from its first day; tests/memory.test.mjs fails when one is missing. Where it depends on the brand it is hidden (Thai curry paste can have shrimp
+// in it, protein bars milk and peanuts, gravy beef, chicken burgers buttermilk).
+export const AVOID = {
+  fish: { label: 'Fish & tuna', ids: ['tuna', 'salmon', 'prawns', 'cod', 'white_fish_frozen', 'smoked_salmon', 'mackerel_tin', 'sardines_tin', 'fish_fingers', 'worcestershire', 'fish_sauce', 'oyster_sauce', 'curry_paste'] },
+  pork: { label: 'Pork', ids: ['pork_mince_5', 'nduja', 'bacon', 'sausages', 'ham', 'chorizo', 'pepperoni', 'pork_loin', 'gammon'] },
+  beef: { label: 'Beef', ids: ['beef_mince_5', 'beef_bowl', 'steak', 'thin_cut_steak', 'diced_beef', 'beef_burgers', 'meatballs_ready', 'beef_jerky', 'gravy_granules'] },
+  thigh: { label: 'Chicken thighs', ids: ['chicken_thigh'] },
+  eggs: { label: 'Eggs', ids: ['egg', 'egg_whites', 'eggs_free_range', 'light_mayo', 'mayo', 'sriracha_mayo', 'tagliatelle', 'egg_noodles', 'quorn_mince', 'quorn_pieces', 'peri_peri', 'gochujang'] },
+  dairy: { label: 'Dairy', ids: ['cheddar', 'skyr', 'cottage_cheese', 'milk', 'butter', 'parmesan', 'greek_yoghurt', 'natural_yoghurt', 'protein_yogurt', 'cream_cheese', 'double_cream', 'sour_cream', 'quark', 'halloumi', 'feta', 'mozzarella', 'cheddar_mozzarella', 'red_leicester', 'paneer', 'cheese_slices', 'cheese_portions', 'protein_powder', 'rtd_protein_shake', 'protein_bar', 'pesto', 'naan', 'nutella', 'chicken_burgers'] },
+  spicy: { label: 'Spicy food', ids: ['sriracha', 'chilli_powder', 'curry_paste', 'sweet_chilli', 'jalapenos', 'chilli_oil', 'chilli_flakes', 'chilli', 'chipotle_paste', 'cayenne', 'hot_sauce', 'harissa', 'gochujang', 'peri_peri', 'sriracha_mayo', 'nduja', 'chorizo', 'pepperoni', 'curry_powder', 'curry_sauce_jar', 'fajita_seasoning', 'taco_seasoning', 'cajun', 'enchilada_sauce', 'salsa'] },
+  nuts: { label: 'Peanuts', ids: ['peanut_butter', 'peanuts', 'mixed_nuts', 'protein_bar'] },
+  coconut: { label: 'Coconut', ids: ['coconut_milk', 'light_coconut_milk', 'coconut_cream', 'coconut_oil'] },
+};
+
 // ---------- left from last week ----------
 /** what a week started with: [{ id, amount }], amount true = plenty. rolled = answers from the check-in; staples = carried over by carryStaples */
 export function carriedOver(week, last, isStaple = () => false) {
@@ -71,4 +87,56 @@ export function savedTotal(spendLog, checkins, benchmark) {
     out.weeks++; out.meals += meals; out.spent = round2(out.spent + spend); out.saved = round2(out.saved + Math.max(0, meals * benchmark - spend));
   }
   return out;
+}
+
+// ---------- words typed under "Anything else?" ----------
+// A typed word hides every meal with it in the meal's name or an ingredient's. These words also mean something wider: an allergen (allergens.json),
+// one of the ticks (AVOID), or foods without the word in their name. A word that could mean two things hides both.
+const MEANS = [
+  [/\b(gluten\w*|wheat|c[oe]+liacs?|barley|rye|spelt|semolina)\b/, { allergens: ['gluten'] }],
+  [/\b(d(ai|ia)ry|lactose|milk|whey|casein)\b/, { allergens: ['milk'], groups: ['dairy'] }],
+  [/\beggs?\b/, { allergens: ['eggs'], groups: ['eggs'] }],
+  [/\bfish\b/, { allergens: ['fish'], groups: ['fish'] }],
+  [/\bsea ?food\b/, { allergens: ['fish', 'crustaceans', 'molluscs'], groups: ['fish'] }],
+  [/\b(shell ?fish|crustaceans?|mollus[ck]s?|prawns?|shrimps?|crabs?|lobsters?|mussels?|oysters?|clams?|scallops?|squid|calamari)\b/, { allergens: ['crustaceans', 'molluscs'], words: ['curry paste'] }], // Thai curry paste can have shrimp in it
+  [/\bnuts?\b/, { allergens: ['nuts', 'peanuts'], groups: ['nuts'] }],
+  [/\b(almonds?|cashews?|walnuts?|hazelnuts?|pecans?|pistachios?|macadamias?|pine ?nuts?)\b/, { allergens: ['nuts'] }],
+  [/\b(pea|ground)nuts?\b/, { allergens: ['peanuts'], groups: ['nuts'] }],
+  [/\b(soya?|soja|soya? ?beans?)\b/, { allergens: ['soya'] }],
+  [/\bsesame\b/, { allergens: ['sesame'] }], [/\bmustard\b/, { allergens: ['mustard'] }], [/\bceler(y|iac)\b/, { allergens: ['celery'] }], [/\blupin\b/, { allergens: ['lupin'] }], [/\bsul(ph|f)(ite|ur)/, { allergens: ['sulphites'] }],
+  [/\bpork\b/, { groups: ['pork'] }], [/\bbeef\b|^steaks?$/, { groups: ['beef'] }], [/\b(spicy|spices?|chill?i(es|s)?)\b/, { groups: ['spicy'] }],
+  [/^meat$/, { groups: ['pork', 'beef'], words: ['chicken', 'turkey', 'lamb', 'duck'] }], [/^red meat$/, { groups: ['pork', 'beef'], words: ['lamb'] }], [/^poultry$/, { words: ['chicken', 'turkey', 'duck'] }],
+  [/^cheeses?$/, { words: ['cheddar', 'parmesan', 'mozzarella', 'halloumi', 'feta', 'leicester', 'paneer', 'pesto'] }], [/^yogh?o?urts?$/, { words: ['yogurt', 'yoghurt', 'skyr'] }],
+  [/^pasta$/, { words: ['penne', 'spaghetti', 'fusilli', 'tagliatelle', 'lasagne', 'gnocchi'] }],
+];
+const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const stem = (t) => t.replace(/oes$/, 'o').replace(/([a-z]{3}[^aeiou])(ies|y)$/, '$1').replace(/s$/, ''); // potatoes, berries, prawns
+/** "nuts, eggs and milk" is three foods */
+export const typedFoods = (text) => String(text || '').split(/[,;&/\n]|\band\b|\bor\b/i).map((t) => t.trim().toLowerCase().slice(0, 40)).filter((t) => plain(t));
+/** what one typed line covers: { words, allergens, groups }. names = every food and meal name: two words that are already in one mean just that
+ *  food, so "coconut milk" is not read as "milk" */
+export function typedMeans(text, names = []) {
+  const t = plain(text), w = stem(t), out = { words: w ? [w] : [], allergens: [], groups: [] };
+  if (t.includes(' ') && names.some((n) => plain(n).includes(w))) return out;
+  for (const [re, m] of MEANS) if (re.test(t)) for (const k of Object.keys(m)) out[k].push(...m[k]);
+  return out;
+}
+/** does a meal have anything these typed lines cover. byId = ingredients, resolve = what is really bought, allergens = the file, groups = the ticks */
+export function typedHides(recipe, means, { byId, resolve = (id) => id, allergens, groups }) {
+  const ids = [...new Set((recipe.ingredients || []).flatMap(({ id }) => [id, resolve(id), ...(byId[id]?.choices || [])]))], names = [recipe.name, ...ids.map((id) => byId[id]?.name || id)].map(plain).join(' | ');
+  return means.some((m) => m.words.some((w) => names.includes(w)) || ids.some((id) => m.groups.some((g) => groups[g]?.ids.includes(id)) || (allergens?.[id] || []).some((a) => m.allergens.includes(a))));
+}
+
+// ---------- meals planned before a food was ticked ----------
+const mealIn = (cell) => (typeof cell === 'string' && cell !== 'out' ? cell.replace(/^tub:/, '') : null); // a freezer tub is still that meal
+/** the meals (from day `from` on) and snacks in a week that `test` picks out, each once */
+export function plannedThat(week, test, from = 0) {
+  const meals = (week?.grid || []).slice(from).flatMap((d) => Object.values(d || {}).map(mealIn)), snacks = Object.keys(week?.snacks || {}).filter((id) => week.snacks[id] > 0);
+  return [...new Set([...meals, ...snacks])].filter((id) => id && test(id));
+}
+/** leaves their places in the week empty. Days before `from` stay as they were. Returns the freezer tubs it took out, one entry each, to go back in the freezer */
+export function takeOut(week, ids, from = 0) {
+  const tubs = []; (week.grid || []).forEach((d, i) => { for (const s of Object.keys(d)) { const id = mealIn(d[s]); if (i < from || !ids.includes(id)) continue; if (d[s] !== id) tubs.push(id); d[s] = null; delete week.fresh?.[`${i}-${s}`]; } });
+  for (const id of ids) delete week.snacks?.[id];
+  return tubs;
 }

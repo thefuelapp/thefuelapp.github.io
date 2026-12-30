@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { planIdFrom, planLink, planPayload, readPlan, importPlan } from '../share-plan.js';
+import { planIdFrom, planLink, planPayload, readPlan, importPlan, planScreens } from '../share-plan.js';
 const d = (breakfast = null, lunch = null, dinner = null) => ({ breakfast, lunch, dinner });
 const week = () => ({ grid: [d('skyr_bowl', 'chilli', 'c_stew'), d('skyr_bowl', 'tub:chilli', 'out'), d(), d(null, 'chilli'), d(), d(), d(null, null, 'curry')], days: [true, true, true, true, true, true, true], cookDay: 6, snacks: { nuts: 7 },
   portions: { skyr_bowl: 2 }, pantry: { rice: true, SECRET_PANTRY: 500 }, extras: [{ id: 'SECRET_EXTRA', qty: 1 }], done: { total: 41.23 }, ticks: { 'aldi:SECRET_TICK': true }, shop: 'aldi' });
@@ -45,9 +45,28 @@ test('a hostile payload is cut down to safe parts', () => {
   assert.equal(p.grid[0].breakfast, null); assert.equal(p.grid[0].lunch, null); assert.equal(p.grid[1].dinner, null); assert.equal(p.recipes.length, 1); const [r] = p.recipes; assert.equal('photo' in r, false); assert.equal(r.reheat, 'microwave'); assert.equal(r.cookMinutes, 0); assert.deepEqual(r.slots, ['lunch']); assert.deepEqual(r.ingredients, [{ id: 'rice', qty: 20000 }]);
   const m = importPlan(p, { known }); assert.equal(m.grid[1].breakfast, null, '__proto__ is not a recipe'); assert.equal(Object.getPrototypeOf(m.portions), Object.prototype); assert.equal(m.recipes[0].source, 'a shared week');
 });
+test('the page a link opens warns about the snacks too, each recipe once', async (t) => {
+  const page = {}, seen = [], had = [globalThis.document, globalThis.fetch]; t.after(() => { [globalThis.document, globalThis.fetch] = had; });
+  const w = week(); w.grid[2].lunch = 'nuts'; globalThis.document = { getElementById: () => page }; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build(w))) }); // no request leaves the machine
+  const screens = planScreens({ S: {}, esc: String, ic: () => '', photo: () => '', short: (r) => r.name, recipe: (id) => ({ id, name: id }), warn: (list) => { seen.push(...list.map((r) => r.id)); return list.some((r) => r.id === 'nuts') ? 'On your allergen list: nuts' : ''; } });
+  await screens.openPlan('Ab3dEf7h'); assert.deepEqual([...seen].sort(), ['c_stew', 'chilli', 'curry', 'nuts', 'skyr_bowl']); assert.match(page.innerHTML, /<h1>[^<]*<\/h1>\s*<p class="labelnote">On your allergen list: nuts/, 'straight under the title: further down, the Import button covers it on a small phone');
+  seen.length = 0; globalThis.fetch = async () => ({ ok: true, text: async () => JSON.stringify(served(build())) }); await screens.openPlan('Ab3dEf7h'); assert.ok(seen.includes('nuts'), 'nuts is only a snack here'); assert.match(page.innerHTML, /labelnote">On your allergen list: nuts/);
+});
 test('answers that are not a plan', () => { for (const raw of [null, {}, { ok: false }, served(null), served({ grid: [] }), served({ grid: Array(7).fill(d()) }), served(build(), { id: '<b>' })]) assert.equal(readPlan(raw), null); });
 test('the front page sends a plan link into the app, with its codes, and leaves every other visit alone', () => {
   const js = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8').match(/<script>(\/\* a shared week.*?)<\/script>/s)[1];
   const go = (search) => { let to = ''; new Function('location', js)({ search, replace: (u) => { to = u; } }); return to; };
   assert.equal(go('?plan=abc'), '/app/?plan=abc'); assert.equal(go('?c=SAM&x=1&plan=abc&r=tt'), '/app/?plan=abc&r=tt&c=SAM'); assert.equal(go('?c=SAM'), ''); assert.equal(go(''), ''); assert.equal(go('?plan=//evil.com'), '/app/?plan=%2F%2Fevil.com');
+});
+test('the front page keeps a creator or friend code from its first moment, by the same rules as the app', async () => {
+  const js = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8').slice(0, 5000).match(/<script>(\/\* a friend.*?)<\/script>/s)?.[1]; assert.ok(js, 'the script is in the first few lines, so it runs before there is anything to tap');
+  const { captureAttribution } = await import('../growth.js'); const real = { location: globalThis.location, localStorage: globalThis.localStorage };
+  const visit = (search, kept, run) => { const box = kept ? { 'fuel:attr': JSON.stringify(kept) } : {}; run(search, { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }); const a = JSON.parse(box['fuel:attr'] || '{}'); return { src: a.src, code: a.code }; };
+  let tap; const page = (search, localStorage) => new Function('location', 'localStorage', 'document', js)({ search }, localStorage, { addEventListener: (k, f) => { tap = f; } });
+  const app = (search, localStorage) => { Object.defineProperty(globalThis, 'localStorage', { value: localStorage, configurable: true }); globalThis.location = { href: 'https://fuel.test/' + search }; captureAttribution(); };
+  try { for (const [q, kept] of [['?c=SAMFIT&r=tt'], ['?c=sam-fit!'], ['?r=TikTok%20Ad'], ['?c=%3Cb%3E'], ['?c=NEW&r=ig', { src: '', code: 'OLD', at: 'x' }], ['?x=1'], ['']]) assert.deepEqual(visit(q, kept, page), visit(q, kept, app), q); }
+  finally { for (const k in real) Object.defineProperty(globalThis, k, { value: real[k], configurable: true, writable: true }); }
+  const click = (search, href, store) => { tap = null; page(search, store || { getItem: () => null, setItem() {} }); const a = { href, getAttribute: () => a.href, closest: () => a }; tap?.({ target: a }); return a.href; };
+  assert.equal(click('?c=SAMFIT&r=tt', 'https://x/app/'), 'https://x/app/?r=tt&c=SAMFIT'); assert.equal(click('?c=SAMFIT', 'https://x/app/terms.html'), 'https://x/app/terms.html'); assert.equal(click('?c=SAMFIT', 'https://x/app/?c=SAMFIT'), 'https://x/app/?c=SAMFIT'); assert.equal(click('', 'https://x/app/'), 'https://x/app/');
+  assert.equal(click('?c=SAMFIT', 'https://x/app/', { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }), 'https://x/app/?c=SAMFIT', 'the link still carries it when the phone keeps nothing');
 });

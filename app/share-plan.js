@@ -77,6 +77,8 @@ async function rpc(fn, body) {
   const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: CONFIG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(12000) });
   if (!res.ok) throw Object.assign(new Error(`${fn} ${res.status}`), { status: res.status }); const t = await res.text(); return t ? JSON.parse(t) : null;
 }
+/** a signed-in call, for at most as long as rpc() above waits: on a signal that hangs, no answer is an error like any other, so the button that waits for it can say so */
+export function inTime(call, ms = 12000) { let t; return Promise.race([call, new Promise((done) => { t = setTimeout(() => done({ error: { message: 'no answer in time' } }), ms); })]).finally(() => clearTimeout(t)); }
 let asked = null;
 /** is supabase/shared-plans.sql in? Asked once a visit; a "no" from a bad signal is asked again next time */
 export function sharingOn() { if (!on()) return Promise.resolve(false); asked ||= rpc('get_shared_plan', { p_id: 'probe' }).then(() => true, (e) => { if (!e.status) asked = null; return false; }); return asked; }
@@ -123,16 +125,16 @@ export function planScreens(x) {
 
   function preview(p) {
     const ids = Object.entries(gridCounts(p.grid.map((d) => Object.fromEntries(SLOTS.map((s) => [s, idIn(d[s])]))))).sort((a, b) => b[1] - a[1]).map(([id]) => id);
-    const shots = ids.map(rec).filter(Boolean).slice(0, 5), gone = ids.filter((id) => !rec(id)).length, warn = x.warn(ids.map(rec).filter(Boolean)), who = p.name ? esc(p.name) : '';
+    const shots = ids.map(rec).filter(Boolean).slice(0, 5), gone = ids.filter((id) => !rec(id)).length, warn = x.warn([...new Set([...ids, ...Object.keys(p.snacks)])].map(rec).filter(Boolean)), who = p.name ? esc(p.name) : '';
     const tile = (v, off) => { const id = idIn(v), r = id && rec(id);
       if (off || !v) return '<span class="pvcell none"></span>'; if (isOut(v)) return '<span class="pvcell none"><small>Eating out</small></span>'; if (!r) return '<span class="pvcell none"><small>No longer in FU£L</small></span>';
       return `<span class="pvcell">${x.photo(r)}<span class="mt-scrim"></span><b>${esc(x.short(r))}</b></span>`; };
     const snacks = Object.entries(p.snacks).map(([id, n]) => [rec(id), n]).filter(([r]) => r);
     return `${bar}<div class="pvhero n${shots.length}">${shots.map((r) => x.photo(r)).join('')}</div>
       <span class="lbl pvby">${who ? `${who} shared a week` : 'A shared week'}</span><h1>${p.title ? esc(p.title) : 'A week in FU£L'}</h1>
+      ${warn ? `<p class="labelnote">${esc(warn)}</p>` : ''}
       <div class="pvstats"><div class="onp"><small>Food for the week${p.shop ? ` at ${esc(SHOP_NAMES[p.shop])}` : ''}</small><b>${p.cost ? gbp(p.cost) : '—'}</b></div><div><b>${p.protein}g</b><small>protein a day</small></div><div><b>${p.kcal.toLocaleString('en-GB')}</b><small>kcal a day</small></div><div><b>${p.meals}</b><small>meal${p.meals === 1 ? '' : 's'}</small></div></div>
       <p class="pvnote">${p.date ? `Prices as planned on ${fmt(p.date)}. ` : ''}When you import it, portions are sized to your own targets and priced for you.</p>
-      ${warn ? `<p class="labelnote">${esc(warn)}</p>` : ''}
       <div class="pvgrid"><span></span>${['Breakfast', 'Lunch', 'Dinner'].map((s) => `<span class="pvh">${s}</span>`).join('')}${p.grid.map((d, i) => `<span class="pvday">${DAYS[i]}</span>${SLOTS.map((s) => tile(d[s], !p.days[i])).join('')}`).join('')}</div>
       ${snacks.length ? `<p class="pvnote"><b>Snacks</b> ${snacks.map(([r, n]) => `${esc(x.short(r))} ×${n}`).join(', ')}</p>` : ''}${gone ? `<p class="pvnote">${gone} meal${gone === 1 ? ' is' : 's are'} no longer in FU£L, so ${gone === 1 ? 'its slots' : 'their slots'} will be empty.</p>` : ''}
       <button class="btn ghost block" data-action="pv-close">Plan my own week</button><div class="pvdock"><button class="btn block" data-action="pv-import">Import into my Fuel</button></div>`;
@@ -145,7 +147,7 @@ export function planScreens(x) {
     if (open?.id !== id) return; if (!plan) { show(failed ? note('That did not load', 'Check your signal, then try again. The link is fine.', true) : note('This plan link doesn’t work any more', 'It may have been taken down, or part of the address is missing.')); return; }
     open.plan = plan; show(preview(plan));
   }
-  function close() { open = null; const e = el(); e.hidden = true; e.innerHTML = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch {} }
+  function close() { open = null; const e = el(); e.hidden = true; e.innerHTML = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch {} }
   async function bringIn() {
     const { plan } = open; if (x.blocked(plan)) return; const weeks = x.weeks(); if (!weeks.length) return;
     const key = weeks.length === 1 ? weeks[0].key : await x.askChoice('Which week is it for?', weeks.map((w, i) => ({ value: w.key, label: w.label, sub: w.meals ? `${w.dates} · replaces ${w.meals} meal${w.meals === 1 ? '' : 's'}` : `${w.dates} · nothing planned yet`, ghost: i > 0 }))); if (!key) return;
@@ -172,12 +174,13 @@ export function planScreens(x) {
   async function makeLink(w, name = S.settings.shareName || '') {
     if (linkFor(w) && name === (S.settings.shareName || '')) return linkFor(w);
     const n = x.numbers(w), payload = planPayload(w, { recipes: S.customRecipes, ingredients: S.customIngredients, shop: n.shop }); if (!payload || !n.meals) throw new Error('This week is too big to share as a link. The picture still works.');
-    const { data, error } = await x.cloud.client.rpc('share_plan', { p_payload: payload, p_title: null, p_display_name: name || null, p_week_cost: n.cost, p_protein_day: n.protein, p_kcal_day: n.kcal, p_meals: n.meals });
+    const { data, error } = await inTime(x.cloud.client.rpc('share_plan', { p_payload: payload, p_title: null, p_display_name: name || null, p_week_cost: n.cost, p_protein_day: n.protein, p_kcal_day: n.kcal, p_meals: n.meals }));
     if (error) throw new Error('Could not make the link just now. Check your signal and try again.'); if (!data?.ok) throw new Error(data?.error || 'Could not make the link.');
     link = { week: S.activeWeek, id: data.id, sig: sig(w) }; return data.id;
   }
+  function saveName() { const inp = document.getElementById('share-name'), name = inp?.value.trim().slice(0, 24); if (inp && name !== (S.settings.shareName || '')) { S.settings.shareName = name; x.save(); } } // only a changed name: a save makes this phone's plan the newest one
   async function shareLink(btn) {
-    const inp = document.getElementById('share-name'); if (inp) { S.settings.shareName = inp.value.trim().slice(0, 24); x.save(); }
+    saveName();
     if (!x.cloud.user) { waiting = sheet; x.accountSheet('signup', 'The link is saved to your account, so you need one to make it. The picture works without.'); return; }
     if (busy) return; busy = true; const label = btn.textContent; btn.disabled = true; btn.textContent = 'Making your link…'; const w = x.W();
     try { await makeLink(w); const url = await address(w), card = await x.card(w, url); const src = card && URL.createObjectURL(card.blob);
@@ -193,5 +196,5 @@ export function planScreens(x) {
   return { openPlan, sheet, makeLink, address, isOpen: () => !!open, ready: () => ready,
     fromAddress() { const id = planIdFrom(location.search); if (id === '') return; if (id) openPlan(id); else { open = { id: '' }; show(note('This plan link doesn’t work any more', 'Part of the address is missing. Ask for it again.')); } },
     signedIn() { const f = waiting; waiting = null; f?.(); },
-    action(a, btn) { if (a === 'pv-close') close(); else if (a === 'pv-retry') openPlan(open.id); else if (a === 'pv-import') bringIn(); else if (a === 'sp-link') shareLink(btn); else if (a === 'sp-picture') { const inp = document.getElementById('share-name'); if (inp) { S.settings.shareName = inp.value.trim().slice(0, 24); x.save(); } x.sharePicture(); } else if (a === 'sp-send') send(); } };
+    action(a, btn) { if (a === 'pv-close') close(); else if (a === 'pv-retry') openPlan(open.id); else if (a === 'pv-import') bringIn(); else if (a === 'sp-link') shareLink(btn); else if (a === 'sp-picture') { saveName(); x.sharePicture(); } else if (a === 'sp-send') send(); } };
 }

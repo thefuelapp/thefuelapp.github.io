@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <script>/* a shared week (/?plan=…) and the January Challenge (/?challenge=january) open in the app */(function(){var q=new URLSearchParams(location.search),o=new URLSearchParams();if(!q.get('plan')&&(q.get('challenge')||'').toLowerCase()!=='january')return;['plan','challenge','r','c'].forEach(function(k){if(q.get(k))o.set(k,q.get(k))});location.replace('/app/?'+o)})();</script>
+<script>/* a friend's or a creator's code (?c=, ?r=) is kept at once and put on the links as they are tapped, for people who tap before the module at the end of this page has arrived. Same rules as app/growth.js: the first one a phone sees is the one it keeps */(function(){var q=new URLSearchParams(location.search),o=new URLSearchParams(),a={};try{a=JSON.parse(localStorage.getItem('fuel:attr')||'{}')||{}}catch(e){}var r=a.src||(q.get('r')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24),c=a.code||(q.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20);if(r)o.set('r',r);if(c)o.set('c',c);if(!r&&!c)return;if(r!==(a.src||'')||c!==(a.code||''))try{localStorage.setItem('fuel:attr',JSON.stringify({src:r,code:c,at:a.at||new Date().toISOString()}))}catch(e){}document.addEventListener('click',function(e){var l=e.target.closest&&e.target.closest('a[href$="/app/"]');if(l&&/\/app\/$/.test(l.getAttribute('href')))l.href=l.getAttribute('href')+'?'+o},true)})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FU£L · High-protein meal prep for students</title>
 <meta name="description" content="FU£L, the meal-prep app for students. Plan high-protein meals, shop at the cheapest supermarket, cook it all on Sunday. First week free, no card.">
@@ -87,7 +88,7 @@ section.alt { background:var(--pg2) }
 .in .sb-track i { width:var(--w) }
 .sb:first-child .sb-track i { background:linear-gradient(90deg, var(--green), #7BE34A) }
 .sb-val { text-align:right; font-family:"JetBrains Mono", monospace; font-variant-numeric:tabular-nums }
-.receipt { background:#fff; color:#15132B; font-family:"JetBrains Mono", monospace; font-size:13.5px; padding:22px 20px; width:320px; margin:0 auto; box-shadow:0 20px 50px rgba(21,19,43,.16); position:relative; transform:rotate(1.5deg); border-top:6px dashed var(--sun) }
+.receipt { background:#fff; color:#15132B; font-family:"JetBrains Mono", monospace; font-size:13.5px; padding:22px 20px; max-width:320px; margin:0 auto; box-shadow:0 20px 50px rgba(21,19,43,.16); position:relative; transform:rotate(1.5deg); border-top:6px dashed var(--sun) }
 .receipt::after { content:""; position:absolute; left:0; right:0; bottom:-8px; height:8px; background:radial-gradient(circle at 8px -4px, transparent 8px, #fff 8px) 0 0/16px 8px }
 .receipt h4 { margin:0 0 8px; font-size:15px; letter-spacing:.14em; text-align:center }
 .receipt .l { display:flex; justify-content:space-between; gap:12px; padding:3px 0; border-bottom:1px dotted #ddd }
@@ -137,6 +138,7 @@ footer .mark { color:var(--ink) }
 .ticket.rv { transition-delay:var(--d) }
 @media (prefers-reduced-motion: reduce) { .rv { transform:none; opacity:1; transition:none } .hero .phone { animation:none } .sb-track i { transition:none } }
 @media (max-width: 900px) { .hero .wrap, .compare, .pricebox { grid-template-columns:1fr } .steps { grid-template-columns:1fr } .feats { grid-template-columns:1fr } .hero h1 { font-size:52px } nav.top .links { display:none } .hero { padding:28px 0 32px } .phone-wrap { order:0 } .phone { width:300px; height:650px } .phone .scr { transform:scale(.7826) } }
+@media (max-width: 350px) { .steps, .compare, .tickets { grid-template-columns:minmax(0, 1fr) } .sb { grid-template-columns:minmax(0, 110px) 1fr minmax(0, 90px) } .phone, .step .phone { width:220px; max-width:100%; height:455px } .phone .scr, .step .phone .scr { transform:scale(.5387) } } /* small phones, and larger text: nothing may be wider than the screen, or the page slides sideways */
 .founder { padding:56px 0 8px } .founder .wrap { display:grid; grid-template-columns: 1fr 1.1fr; gap:44px; align-items:center }
 .founder-photo { margin:0; background:#fff; padding:12px 12px 10px; border-radius:22px; box-shadow:0 24px 60px rgba(21,19,43,.16); transform:rotate(-1.2deg) }
 .founder-photo img { width:100%; height:auto; aspect-ratio:1000/987; display:block; border-radius:14px } .founder-photo figcaption { font:500 14px "JetBrains Mono", monospace; color:var(--mut); padding:10px 4px 2px }

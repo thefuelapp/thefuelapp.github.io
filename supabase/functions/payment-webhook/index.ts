@@ -12,7 +12,7 @@
 // The app sends the buyer to the Payment Link with ?client_reference_id=<supabase user id>&prefilled_email=<email>,
 // so the session carries the user id. If it's missing, we fall back to matching the email.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { decide, later, mayWrite, subSource } from './lib.mjs';
+import { decide, later, mayWrite, subsOf, subSource } from './lib.mjs';
 import { checkoutSale, invoiceLink, invoiceSale, refundOf } from './sales.mjs';
 
 async function verifyStripe(req: Request, body: string): Promise<boolean> {
@@ -39,6 +39,9 @@ async function commission(admin: any, fn: string, args: object | null): Promise<
   console.log(JSON.stringify({ commission: fn, ...args, result: data, error: error?.message || null }));
   return error && error.code !== 'PGRST202' ? new Response('commission not recorded, try again', { status: 503 }) : new Response('ok');
 }
+// The row a subscription belongs to. The database narrows it down; subsOf makes sure it is that id and not a longer one.
+// deno-lint-ignore no-explicit-any
+async function rowOf(admin: any, sub: string) { const { data, error } = await admin.from('entitlements').select('user_id, expires_at, source').like('source', `stripe:%${sub}%`); return { row: (data || []).find((r: { source: string }) => subsOf(r.source).includes(sub)) || null, error }; }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
@@ -51,13 +54,14 @@ Deno.serve(async (req) => {
     if (!intent || !/^pi_[A-Za-z0-9]+$/.test(String(intent))) return new Response('ignored');
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     // v102: a FULL refund also takes the access back (a part refund leaves it). The unlock row remembers which payment bought it.
-    let removed = 0;
+    let removed = 0, again = false; // again: ask Stripe to send it once more
     if (ch.refunded === true) {
       const { data: gone, error: e3 } = await admin.from('entitlements').delete().like('source', `stripe:%|${intent}`).select('user_id');
-      removed = gone?.length || 0; if (e3) console.log(JSON.stringify({ refund: true, removeError: e3.message }));
+      removed = gone?.length || 0; if (e3) { again = true; console.log(JSON.stringify({ refund: true, removeError: e3.message })); }
     }
     console.log(JSON.stringify({ refund: true, accessRemoved: removed }));
-    return commission(admin, 'refund_payment', refundOf(ch));
+    const kept = await commission(admin, 'refund_payment', refundOf(ch));
+    return again ? new Response('try again', { status: 503 }) : kept;
   }
   const link = invoiceLink(evt);
   if (link) return commission(createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!), 'link_payment', link);
@@ -65,39 +69,45 @@ Deno.serve(async (req) => {
   if (act.do === 'ignore') return new Response(`ignored: ${act.why}`);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   if (act.do === 'end') {
-    const { data: gone, error } = await admin.from('entitlements').delete().eq('source', subSource(act.sub)).select('user_id');
+    const { row, error } = await rowOf(admin, act.sub);
     if (error) return new Response(error.message, { status: 500 });
-    console.log(JSON.stringify({ sub: act.sub, ended: true, accessRemoved: gone?.length || 0 })); return new Response('ok');
+    const left = subsOf(row?.source).filter((x: string) => x !== act.sub), t = admin.from('entitlements'); // paid twice: the other one still counts
+    const { data: gone, error: e2 } = !row ? { data: [], error: null } : await (left.length ? t.update({ source: subSource(left.join('+')) }) : t.delete()).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
+    if (e2 || (row && !gone?.length)) return new Response(e2?.message || 'changed meanwhile, try again', { status: 503 });
+    console.log(JSON.stringify({ sub: act.sub, ended: true, accessRemoved: left.length ? 0 : gone?.length || 0 })); return new Response('ok');
   }
   if (act.do === 'extend') {
-    const { data: row, error } = await admin.from('entitlements').select('user_id, expires_at, source').eq('source', subSource(act.sub)).maybeSingle();
+    const { row, error } = await rowOf(admin, act.sub);
     if (error) return new Response(error.message, { status: 500 });
     // The first invoice can arrive before the checkout that says whose it is. Ask Stripe to send it again; the checkout gives a short pass meanwhile.
     if (!row) { console.log(JSON.stringify({ sub: act.sub, problem: 'invoice paid, no account yet' })); return new Response('no account for this subscription yet', { status: act.first ? 503 : 202 }); }
-    const { error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', subSource(act.sub));
-    if (e2) return new Response(e2.message, { status: 500 });
+    const { data: done, error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
+    if (e2 || !done?.length) return new Response(e2?.message || 'changed meanwhile, try again', { status: 503 });
     const paid = invoiceSale(evt.data.object); return commission(admin, 'record_payment', paid && { p_user: row.user_id, ...paid });
   }
   const s = act.session;
   // Who paid: the account id the app put on the link, but only if it is a real account. Anything else falls back to the email on the receipt.
   let userId: string | null = typeof s.client_reference_id === 'string' && UUID.test(s.client_reference_id) ? s.client_reference_id : null;
-  if (userId) { const { data, error } = await admin.auth.admin.getUserById(userId); if (error || !data?.user) userId = null; }
+  let failed = false; // a lookup that failed is not the same as nobody being there: Stripe is asked to try again
+  if (userId) { const { data, error } = await admin.auth.admin.getUserById(userId); if (error && error.status !== 404) failed = true; if (error || !data?.user) userId = null; }
   const email: string | null = s.customer_details?.email || s.customer_email || null;
   if (!userId && email) {
     for (let page = 1; page <= 50 && !userId; page++) { // every account, a thousand at a time
-      const { data } = await admin.auth.admin.listUsers({ page, perPage: 1000 }); const users = data?.users || [];
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 }); if (error) { failed = true; break; } const users = data?.users || [];
       userId = users.find((u) => (u.email || '').toLowerCase() === email.toLowerCase())?.id || null;
       if (users.length < 1000) break;
     }
   }
+  if (!userId && failed) { console.log(JSON.stringify({ sale: s.id, problem: 'could not look the account up' })); return new Response('try again', { status: 503 }); }
   if (!userId) { console.log(JSON.stringify({ sale: s.id, problem: 'paid, but no account matches' })); return new Response('no matching user', { status: 202 }); }
   if (act.do === 'start') {
     const { data: row, error: e0 } = await admin.from('entitlements').select('plan, expires_at, source').eq('user_id', userId).maybeSingle();
     if (e0) return new Response(e0.message, { status: 500 });
     if (!mayWrite(row, act.sub)) { console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'this account already has access another way: check whether to refund' })); return new Response('already has access'); }
-    const mine = row?.source === subSource(act.sub);
-    const { error: e1 } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: mine ? later(row!.expires_at, act.until) : act.until, source: subSource(act.sub), updated_at: new Date().toISOString() });
+    const had = subsOf(row?.source), all = [...new Set([...had, act.sub])], second = had.length > 0 && !had.includes(act.sub) && Date.parse(row!.expires_at) > Date.now();
+    const { error: e1 } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: had.length ? later(row!.expires_at, act.until) : act.until, source: subSource(all.join('+')), updated_at: new Date().toISOString() });
     if (e1) return new Response(e1.message, { status: 500 });
+    if (second) { console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'this account now pays for two subscriptions: check whether to refund one' })); return new Response('ok'); } // no second commission
   } else {
   const intentId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id || '';
   const { error } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'lifetime', expires_at: null, source: `stripe:${s.id}|${intentId}`, updated_at: new Date().toISOString() });

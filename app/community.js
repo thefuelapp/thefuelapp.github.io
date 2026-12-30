@@ -1,5 +1,6 @@
 // Lock-In (v109): a feed of weeks, streaks and budgets, and the January Challenge (supabase/community.sql). Until that file has been run nothing here is ever shown.
 // Everything other people typed reaches the page through esc(). What is on screen lives in memory only: none of it is saved to the phone or to the account's plan.
+import { inTime } from './share-plan.js';
 export const GUIDELINES = 1; // bump when community-guidelines.html changes in a way people must agree to again
 export const REASONS = [['offensive', 'Offensive or sexual'], ['harassment', 'Bullying or harassment'], ['spam', 'Spam or advertising'], ['other', 'Something else']];
 export const CHALLENGE = { id: 'jan-2027', starts: '2027-01-01', ends: '2027-01-31', weeks: ['2026-12-28', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'] }; // the Mondays whose week touches January
@@ -48,7 +49,7 @@ export function lockIn(x) {
   let on = null, me = null, today = '', who; // on: null = not known yet, false = not installed
   let feed = [], more = false, board = null, state = 'idle', all = false, busy = false, sent = '', waiting = null, next = null, comp = null, turn = 0, asking = null;
   const helpers = (o = {}) => ({ esc, ic, now: Date.now(), recipe: x.recipe, photo: x.photo, ...o });
-  async function call(fn, args) { const { data, error, status } = await x.cloud.client.rpc(fn, args); if (error) throw Object.assign(new Error('Check your signal and try again.'), { code: error.code, status, detail: error.message }); return data; }
+  async function call(fn, args) { const { data, error, status } = await inTime(x.cloud.client.rpc(fn, args)); if (error) throw Object.assign(new Error(status === 401 ? 'You have been signed out. Sign in and try again.' : 'Check your signal and try again.'), { code: error.code, status, detail: error.message }); return data; }
   const draw = () => { if (here()) x.render(); };
   const now = () => today || x.today(), left = () => days(now(), CHALLENGE.starts); // the server's date once it has answered
   // Signing up can go through an account form, and an email link can reload the page: a note on this phone brings the person back to where they were.
@@ -79,9 +80,11 @@ export function lockIn(x) {
     if (here() || S.tab === 'home' || S.tab === 'more') x.render();
   }
   async function older(btn) { if (busy || !feed.length) return; busy = true; btn.disabled = true; try { const f = await call('community_feed', { p_before: feed[feed.length - 1].created_at, p_limit: PAGE }), have = new Set(feed.map((p) => p.id)); feed.push(...(f?.posts || []).filter((p) => !have.has(p.id))); more = !!f?.more; } catch (e) { x.toast(e.message); } busy = false; draw(); }
+  /** an app left open over midnight still has yesterday's date from the server: ask again */
+  async function newDay() { if (today !== x.today()) today = (await call('community_me'))?.today || today; }
   /** tell the leaderboard this person's numbers, when they have changed */
   async function sync() {
-    if (!joined() || phase(today) !== 'on') return false; const s = challengeStats(S, x.streak()), key = JSON.stringify(s); if (key === sent) return false;
+    if (!joined()) return false; try { await newDay(); } catch { return false; } if (phase(today) !== 'on') return false; const s = challengeStats(S, x.streak()), key = JSON.stringify(s); if (key === sent) return false;
     try { const r = await call('challenge_update', { p_challenge: CHALLENGE.id, p_checkin_weeks: s.checkins, p_streak_weeks: s.streak, p_budget_weeks: s.budget }); if (r?.ok) sent = key; return !!r?.ok; } catch { return false; }
   }
 
@@ -173,6 +176,7 @@ export function lockIn(x) {
     const t = document.getElementById('lk-text'); if (t) t.oninput = () => { comp.text = t.value; document.getElementById('lk-left').textContent = `${t.value.length}/${MAX}`; };
   }
   async function send(form) {
+    if (!x.cloud.user) { waiting = () => enter(() => compose(comp?.kind || 'plan')); x.accountSheet('signin', 'You have been signed out. Sign in to post: your words are kept.'); return; } // signing out on another phone does it here too
     const btn = form.querySelector('[type=submit]'); if (btn.disabled) return; const label = btn.textContent, { kind } = comp, p = kinds()[kind].post, body = comp.text.trim(); btn.disabled = true; btn.textContent = 'Posting…';
     try { const plan = kind === 'plan' ? await x.plans.makeLink(x.W(), me.name) : null;
       const r = await call('community_post', { p_kind: kind, p_body: body || null, p_plan_id: plan, p_streak_weeks: kind === 'streak' ? p.streak_weeks : null, p_week_spend: kind === 'budget' ? p.week_spend : null, p_budget: kind === 'budget' ? p.budget : null });
@@ -202,16 +206,18 @@ export function lockIn(x) {
     x.openSheet('<h3>Blocked users</h3><p class="small muted" role="status">Loading…</p>'); let list; try { const r = await call('community_blocked_list'); if (!r?.ok) throw new Error(r?.error); list = r.users; } catch { x.openSheet('<h3>Blocked users</h3><p class="small muted">That did not load. Check your signal and try again.</p>'); return; }
     x.openSheet(`<h3>Blocked users</h3>${list.length ? `<div class="gl">${list.map((u) => `<div class="gr"><span class="gr-l">${esc(u.name)}</span><button class="btn ghost small" data-action="lk-unblock" data-user="${esc(u.user)}">Unblock</button></div>`).join('')}</div>` : '<p class="small muted">You have not blocked anyone.</p>'}<button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Done</button>`);
   }
-  async function remove(id) { if (!(await x.ask('Delete this post? It goes for everyone.', 'Delete', true))) return; try { await call('community_delete_post', { p_post_id: id }); feed = feed.filter((p) => p.id !== id); draw(); x.toast('Post deleted'); } catch (e) { x.toast(e.message, 3500); } }
+  async function remove(id) { if (!(await x.ask(feed.find((p) => p.id === id)?.plan ? 'Delete this post? It goes from Lock-In, but the link to this week still works for anyone who has it.' : 'Delete this post? It goes for everyone.', 'Delete', true))) return; try { await call('community_delete_post', { p_post_id: id }); feed = feed.filter((p) => p.id !== id); draw(); x.toast('Post deleted'); } catch (e) { x.toast(e.message, 3500); } }
   async function like(p) { const was = [p.liked, p.likes]; p.liked = !p.liked; p.likes = Math.max(0, (+p.likes || 0) + (p.liked ? 1 : -1)); draw(); try { const r = await call('community_like', { p_post_id: p.id, p_on: p.liked }); if (!r?.ok) throw new Error(r?.error); p.likes = r.likes; } catch (e) { [p.liked, p.likes] = was; x.toast(e.message, 3000); } draw(); }
   async function join() { try { const r = await call('challenge_join', { p_challenge: CHALLENGE.id }); if (!r?.ok) throw new Error(r?.error || 'That did not work.'); me = { ...(me || {}), joined: true }; sent = ''; intend(false); x.haptic('save'); done(); await load(); if (pitching && x.sheetOpen()) done(); } catch (e) { if (pitching) signup(e.message); else x.toast(e.message, 3500); } }
   async function leave() { if (!(await x.ask('Leave the January Challenge? Your name comes off the table. You can join again.', 'Leave'))) return; try { await call('challenge_leave', { p_challenge: CHALLENGE.id }); me.joined = false; board = board && { ...board, me: null }; sent = ''; await load(); } catch (e) { x.toast(e.message, 3500); } }
 
   return { refresh, page, homeCard,
-    fromAddress() { if (!wantsChallenge(location.search)) return; try { const u = new URL(location.href); u.searchParams.delete('challenge'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch {} signup(); },
+    fromAddress() { if (!wantsChallenge(location.search)) return; try { const u = new URL(location.href); u.searchParams.delete('challenge'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch {} signup(); },
     closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, signedIn: () => !!x.cloud.user,
     opened() { if (on === true && x.cloud.user) load(); else refresh(); },
+    back() { if (on !== true || today === x.today()) return; if (x.cloud.user) load(); else newDay().then(() => { if (['home', 'more'].includes(S.tab)) x.render(); }, () => {}); }, // on screen again
     async checkedIn() { if (on === true && (await sync())) { try { await loadBoard(); } catch {} if (S.tab === 'home' || here()) x.render(); } },
+    late: (week) => on === true && joined() && phase(now()) === 'final' && CHALLENGE.weeks.includes(week), // a check-in that can no longer earn January points
     submit(form, fd) {
       if (form.id === 'lk-post') send(form); else if (form.id === 'lk-report') sendReport(form, fd);
       else if (form.id === 'lk-rules') { const btn = form.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true;

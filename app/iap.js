@@ -109,6 +109,10 @@ function apply(info) {
   return sub;
 }
 
+// What RevenueCat reports without being asked (it looks again each time the app comes back to the front). fn(take): take() stores the news.
+let onNews = (take) => take();
+export const onStoreNews = (fn) => { onNews = fn; };
+
 // Call at start-up and whenever the signed-in account changes. Safe to call again and again.
 export async function iapSync() {
   if (!iapReady()) return false;
@@ -116,7 +120,7 @@ export async function iapSync() {
   if (iapMock()) { st.plans = pickPlans(mockOfferings()); st.src = 'mock'; const used = !!mockState().appleTrialUsed; st.eligible = { [PRODUCTS().yearly]: !used, [PRODUCTS().monthly]: false }; apply(mockInfo()); return true; }
   const Pu = plugin('Purchases'); const uid = cloud.user?.id || null;
   try {
-    if (!st.configured) { await Pu.configure({ apiKey: IAP().REVENUECAT_IOS_KEY, appUserID: uid }); st.configured = true; st.uid = uid; }
+    if (!st.configured) { await Pu.configure({ apiKey: IAP().REVENUECAT_IOS_KEY, appUserID: uid }); st.configured = true; st.uid = uid; Pu.addCustomerInfoUpdateListener?.((info) => { if (info) onNews(() => apply(info)); }); }
     else if (uid && uid !== st.uid) { await Pu.logIn({ appUserID: uid }); st.uid = uid; }
     else if (!uid && st.uid) { await Pu.logOut(); st.uid = null; }
     if (st.src !== 'store' || (!st.plans?.yearly && !st.plans?.monthly)) { st.plans = pickPlans(await Pu.getOfferings()); st.src = 'store'; }

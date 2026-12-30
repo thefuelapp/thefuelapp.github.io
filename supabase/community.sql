@@ -29,6 +29,7 @@ create table if not exists public.community_posts (
   hidden boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table public.community_posts add column if not exists deleted boolean not null default false; -- its author deleted it while a report was open: gone for everyone, kept for the owner until they have looked
 create index if not exists community_posts_feed_idx on public.community_posts (created_at desc) where not hidden;
 create table if not exists public.community_likes (
   post_id bigint references public.community_posts(id) on delete cascade,
@@ -82,7 +83,8 @@ insert into public.blocked_terms (term, anywhere) values
   ('fuk', false), ('fck', false), ('shit', false), ('shite', false), ('shitty', false), ('cunt', false), ('wank', false), ('twat', false), ('prick', false), ('bastard', false), ('bitch', false), ('bollock', false), ('arse', false), ('ass', false), ('piss', false), ('tosser', false), ('knobhead', false),
   ('cock', false), ('dick', false), ('cum', false), ('pussy', false), ('tit', false), ('titties', false), ('boob', false), ('penis', false), ('vagina', false), ('porn', false), ('porno', false), ('nude', false), ('dildo', false), ('milf', false), ('onlyfans', false), ('whore', false), ('slut', false), ('slag', false), ('hooker', false),
   ('rape', false), ('rapist', false), ('pedo', false), ('nonce', false), ('molest', false), ('incest', false), ('nazi', false), ('hitler', false), ('kkk', false), ('kys', false),
-  ('nigger', false), ('faggot', false), ('fag', false), ('dyke', false), ('tranny', false), ('poof', false), ('paki', false), ('chink', false), ('gook', false), ('spic', false), ('kike', false), ('wog', false), ('coon', false), ('raghead', false), ('gypo', false), ('pikey', false), ('golliwog', false), ('retard', false), ('retarded', false), ('spastic', false), ('spaz', false), ('mong', false)
+  ('nigger', false), ('faggot', false), ('fag', false), ('dyke', false), ('tranny', false), ('poof', false), ('paki', false), ('chink', false), ('gook', false), ('spic', false), ('kike', false), ('wog', false), ('coon', false), ('raghead', false), ('gypo', false), ('pikey', false), ('golliwog', false), ('retard', false), ('retarded', false), ('spastic', false), ('spaz', false), ('mong', false),
+  ('kill yourself', false), ('yid', false), ('towelhead', false), ('darkie', false), ('shemale', false), ('batty boy', false)
 on conflict (term) do update set anywhere = excluded.anywhere;
 
 -- True when the text can be shown to other people. Nothing at all is fine (a post does not need words).
@@ -99,12 +101,17 @@ begin
   if raw ~ '[a-z0-9._%+-]+\s?(@|\(at\)|\[at\])\s?[a-z0-9-]+\s?(\.|\(dot\)|\[dot\])\s?[a-z]{2,}' then return false; end if;
   if raw ~ '\d{7,}' or raw ~ '(\+|\m0)(\d[ ().-]*){9,}' then return false; end if;
   if raw ~ '([^\s])\1{6,}' then return false; end if;                                                                                   -- "aaaaaaaa", "!!!!!!!!"
+  -- food first: three dishes, and "prick the potatoes" as a cooking step. A whole number (455 kcal, £4.55) is only a number; one joined to a letter, or in a dotted row, still counts as letters, like a55
+  raw := regexp_replace(raw, '\m(spotted dick|cock[ -]a[ -]leekie|faggots (and|in|with) (mash|peas|gravy))\M', ' ', 'g');
+  raw := regexp_replace(raw, '(^|[.,:;!?"(]\s*|\m(then|and|to)\s+)prick(?= (the|each|your|them|it|all)\M[^.!?"]*\m(potato(es)?|sausages?|aubergines?|squash|pastry|skins?|with a (fork|skewer|knife))\M)', '\1', 'g');
+  raw := regexp_replace(raw, '(?<![a-z@$!][*._-]*|\d[*._]+)\m(\d\d+|\d+(,\d{3})+|\d+(,\d{3})*\.\d+)\M(?![*._-]*[a-z@$]|[*._]+\d)', ' ', 'g');
   -- words, read several ways: as typed, with f.u.c.k and f u c k closed up, with numbers as letters, with stretched letters shortened
   plain := regexp_replace(raw, '[^a-z0-9@$!]+', ' ', 'g');
   leet := translate(raw, '013457@$!', 'oieastasi');
-  foreach v in array array[plain, leet, regexp_replace(leet, '(\m[a-z])[^a-z0-9]+(?=[a-z]\M)', '\1', 'g'), regexp_replace(leet, '([a-z])\1{2,}', '\1', 'g'), regexp_replace(leet, '([a-z])\1+', '\1', 'g'), regexp_replace(leet, '([a-z])[*._-]+(?=[a-z])', '\1', 'g')] loop
+  foreach v in array array[plain, leet, regexp_replace(leet, '(\m[a-z])[^a-z0-9]+(?=[a-z]\M)', '\1', 'g'), regexp_replace(leet, '([a-z])\1{2,}', '\1', 'g'), regexp_replace(leet, '([a-z])\1+', '\1', 'g'), regexp_replace(leet, '([a-z])[*._-]+(?=[a-z])', '\1', 'g')]
+    || array(select regexp_replace(raw, '([a-z])\*(?=[a-z])', '\1' || vowel, 'g') from unnest(array['a', 'e', 'i', 'o', 'u']) vowel where raw ~ '[a-z]\*[a-z]') loop -- and a star read as each vowel, like sh*t
     v := regexp_replace(v, '[^a-z]+', ' ', 'g');
-    if exists (select 1 from blocked_terms b where case when b.anywhere then position(b.term in v) > 0 else v ~ ('\m' || b.term || '(s|es|ed|er|ers|ing|y)?\M') end) then return false; end if;
+    if exists (select 1 from blocked_terms b where case when b.anywhere then position(b.term in v) > 0 else v ~ ('\m' || b.term || case b.term when 'spic' then 's?' /* not spicy, spiced, spices */ else '(s|es|ed|er|ers|ing|y)?' end || '\M') end) then return false; end if;
   end loop;
   return true;
 end $$;
@@ -182,6 +189,10 @@ begin
   elsif p_week_spend is null or p_budget is null or p_week_spend not between 0 and 2000 or p_budget not between 1 and 2000 then
     return json_build_object('ok', false, 'code', 'budget', 'error', 'There is no shop logged for that week yet.');
   end if;
+  perform 1 from community_profiles where user_id = uid for update;   -- one at a time, so a post sent twice at once is seen here too
+  select id into new_id from community_posts where user_id = uid and not hidden and created_at > now() - interval '10 minutes' and kind = p_kind and body is not distinct from txt
+     and case p_kind when 'plan' then plan_id = p_plan_id when 'streak' then streak_weeks = p_streak_weeks else week_spend = round(p_week_spend, 2) and budget = round(p_budget, 2) end limit 1;
+  if new_id is not null then return json_build_object('ok', true, 'id', new_id); end if;   -- the answer to the first try got lost on a weak signal: it is up already
   update community_profiles set posts_count = case when posts_day = fuel_today() then posts_count + 1 else 1 end, posts_day = fuel_today()
    where user_id = uid and (posts_day is distinct from fuel_today() or posts_count < 5) returning posts_count into n;   -- the row lock makes two taps at once count as two
   if n is null then return json_build_object('ok', false, 'code', 'limit', 'error', 'Five posts a day is the limit. Try again tomorrow.'); end if;
@@ -227,7 +238,8 @@ grant execute on function public.community_like(bigint, boolean) to authenticate
 create or replace function public.community_delete_post(p_post_id bigint) returns json language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then return community_no('signin'); end if;
-  delete from community_posts where id = p_post_id and user_id = auth.uid();
+  update community_posts set hidden = true, deleted = true where id = p_post_id and user_id = auth.uid() and exists (select 1 from community_reports where post_id = p_post_id and status = 'open');
+  if not found then delete from community_posts where id = p_post_id and user_id = auth.uid(); end if;
   return json_build_object('ok', found);
 end $$;
 revoke all on function public.community_delete_post(bigint) from public, anon;
@@ -331,9 +343,9 @@ begin
   return json_build_object('ok', true,
     'open', (select coalesce(json_agg(g order by g.oldest), '[]'::json) from (
       select r.post_id, r.reported_user as "user", min(r.created_at) as oldest, count(distinct r.reporter) as people, json_agg(json_build_object('reason', r.reason, 'note', r.note) order by r.created_at) as reasons,
-        max(p.display_name) as name, bool_or(p.banned) as banned, bool_or(case when r.post_id is null then p.hidden else c.hidden end) as hidden, max(c.kind) as kind, max(c.body) as body, max(c.plan_id) as plan_id, max(c.created_at) as posted
+        max(p.display_name) as name, bool_or(p.banned) as banned, bool_or(case when r.post_id is null then p.hidden else c.hidden end) as hidden, bool_or(c.deleted) as deleted, max(c.kind) as kind, max(c.body) as body, max(c.plan_id) as plan_id, max(c.created_at) as posted
       from community_reports r left join community_profiles p on p.user_id = r.reported_user left join community_posts c on c.id = r.post_id where r.status = 'open' group by r.post_id, r.reported_user limit 300) g),
-    'hidden', (select coalesce(json_agg(h), '[]'::json) from (select c.id as post_id, c.user_id as "user", p.display_name as name, c.kind, c.body, c.plan_id, c.created_at as posted from community_posts c left join community_profiles p on p.user_id = c.user_id where c.hidden order by c.created_at desc limit 100) h),
+    'hidden', (select coalesce(json_agg(h), '[]'::json) from (select c.id as post_id, c.user_id as "user", p.display_name as name, c.kind, c.body, c.plan_id, c.created_at as posted from community_posts c left join community_profiles p on p.user_id = c.user_id where c.hidden and not c.deleted order by c.created_at desc limit 100) h),
     'people', (select coalesce(json_agg(b), '[]'::json) from (select user_id as "user", display_name as name, banned, hidden from community_profiles where banned or hidden order by display_name limit 300) b));
 end $$;
 revoke all on function public.owner_reports() from public, anon;
@@ -351,6 +363,7 @@ begin
     update community_profiles set banned = p_action = 'ban_user', hidden = false where user_id = p_user; if not found then return json_build_object('ok', false, 'error', 'That account has gone.'); end if;
     update community_reports set status = case when p_action = 'ban_user' then 'actioned' else 'dismissed' end where reported_user = p_user and status = 'open' and (p_action = 'ban_user' or post_id is null);
   else return json_build_object('ok', false, 'error', 'Unknown action'); end if;
+  delete from community_posts c where c.deleted and not exists (select 1 from community_reports r where r.post_id = c.id and r.status = 'open');   -- looked at, so the author's delete is finished
   return json_build_object('ok', true);
 end $$;
 revoke all on function public.owner_moderate(text, bigint, uuid) from public, anon;

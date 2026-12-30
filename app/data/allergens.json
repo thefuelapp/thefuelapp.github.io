@@ -58,7 +58,7 @@
   "bagels": ["gluten"],
   "naan": ["gluten", "milk"],
   "crumpets": ["gluten"],
-  "granola": ["gluten"],
+  "granola": ["gluten", "nuts"],
   "oatcakes": ["gluten"],
   "crackers": ["gluten"],
   "celery": ["celery"],
@@ -92,10 +92,10 @@
   "filo": ["gluten"],
   "tortilla_wraps_mini": ["gluten"],
   "miso": ["soya"],
-  "gochujang": ["soya"],
+  "gochujang": ["eggs", "soya"],
   "sriracha_mayo": ["eggs"],
   "paneer": ["milk"],
-  "chicken_burgers": ["gluten"],
+  "chicken_burgers": ["gluten", "milk"],
   "quorn_mince": ["eggs"],
   "quorn_pieces": ["eggs"],
   "tempeh": ["soya"],
@@ -103,6 +103,8 @@
   "protein_yogurt": ["milk"],
   "rtd_protein_shake": ["milk"],
   "cheese_portions": ["milk"],
-  "cheddar_mozzarella": ["milk"]
+  "cheddar_mozzarella": ["milk"],
+  "protein_bar": ["gluten", "milk", "nuts", "peanuts"],
+  "peri_peri": ["eggs"]
  }
 }

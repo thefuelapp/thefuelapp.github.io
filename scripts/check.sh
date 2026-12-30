@@ -23,7 +23,7 @@ done
 # The iPhone app's pretend shop must be off in the committed config, however it is written (true, !0, 1 …). Only `false` passes.
 node --input-type=module -e "const { CONFIG } = await import(process.argv[1]); process.exit(CONFIG?.IAP?.MOCK_PURCHASES === false ? 0 : 1)" "file://$SRC/config.js" || { echo "CHECK FAILED: app/config.js IAP.MOCK_PURCHASES must be false. Simulator debug builds get the pretend shop without it."; exit 1; }
 (cd "$ROOT" && node --test scripts/landing.test.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the front page tests fail (run: node --test scripts/landing.test.mjs)"; exit 1; }
-(cd "$SRC" && node --test tests/*.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the logic tests fail (run: cd app && node --test tests/*.mjs)"; exit 1; }
+(cd "$SRC" && node --import ./tests/helpers/offline.mjs --test tests/*.mjs >/dev/null 2>&1) || { echo "CHECK FAILED: the logic tests fail (run: npm test)"; exit 1; }
 # The website cannot sell until the two Stripe subscription links exist. A warning: until then nobody is locked out.
 node --input-type=module -e "const { CONFIG: c } = await import(process.argv[1]); if (!c.CHECKOUT.yearly || !c.CHECKOUT.monthly) console.log('NOTE: config.js CHECKOUT links are empty, so the website cannot take payments yet.'); if (!c.IAP.REVENUECAT_IOS_KEY) console.log('NOTE: config.js REVENUECAT_IOS_KEY is empty, so a release iPhone build cannot take payments yet.');" "file://$SRC/config.js"
 echo "check passed: scripts parse, site files present, tests pass"
