@@ -51,5 +51,5 @@ test('the photo never shrinks to a strip: 130px at the least, whatever the text 
 test('the photo at the top is one real picture: never named as a meal, nothing to swipe, and its source is on record', () => {
   assert.match(screen, /class="pwphoto"><img src="img\/premium-photo\.jpg" alt=""/); assert.doesNotMatch(screen.slice(screen.indexOf('function pwHero')), /pwbowls|figcaption|photoOf/);
   assert.ok(fs.statSync(new URL('../img/premium-photo.jpg', import.meta.url)).size > 50000);
-  assert.match(fs.readFileSync(new URL('../../docs/photo-credits.md', import.meta.url), 'utf8'), /premium-photo\.jpg[^]*Leanna Myers[^]*unsplash\.com\/license/);
+  assert.match(fs.readFileSync(new URL('../../docs/photo-credits.md', import.meta.url), 'utf8'), /premium-photo\.jpg[^]*Nathan Dumlao[^]*unsplash\.com\/license/);
 });
