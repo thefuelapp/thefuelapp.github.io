@@ -8,9 +8,10 @@ import { iapWanted, iapReady, iapPrice, iapSync, iapBuy, iapRestore, codesHidden
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v103';
+const APP_VERSION = 'v104';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v104', '28 Dec 2026', 'Buying FU£L: if paying takes you a few minutes, the app now keeps checking for your payment and opens by itself. It used to stop after a minute and a half.'],
   ['v103', '27 Nov 2026', 'Help and contact has its own page, under More and in Settings. Getting ready for the iPhone app: a proper share sheet, a tap you can feel, a cooking timer that still goes off when the phone is locked, and reminders to shop and cook.'],
   ['v102', '26 Nov 2026', 'A safety pass. A paid plan now opens with no signal. Forgot password lets you set a new one. Signing in as someone else on the same phone never shows or mixes the last person\'s plan, and Sign out can clear the phone. Two phones on one account pick up each other\'s changes. You can delete your account in Settings. Fields have sensible limits and the keyboard no longer covers a sheet.'],
   ['v101', '26 Nov 2026', 'Cook is rebuilt: how long is left, the next recipe as one big photo with Start cooking on it, and a page for each recipe where you tick ingredients off as you get them out. Finish a recipe and it is marked cooked. Settings now looks like your phone settings: tap a row and it opens from the bottom. Shop is tidier underneath the list. And it feels more like an app: swipe right to go back, flick a sheet down to close it, a small tap you can feel on buttons, the right keyboard for numbers and email, and tap the tab you are on to jump to the top.'],
@@ -429,10 +430,16 @@ async function boot() {
   if (cloud.enabled) { cloud.status = 'loading'; gateScreen(); }
   initCloud();
   growthReady().then((ok) => { GROWTH_OK = ok; if (!ok) return; if (S.tab === 'settings') render(); const g = document.getElementById('gate'); if (!g.hidden) { g.dataset.key = ''; gateScreen(); } if (S.mate?.code && !hasAccess()) refreshMates(); }); // a mate may have planned their week since last time
-  // Coming back from Stripe: re-check access without a manual refresh, and keep checking for a minute after a Buy tap.
+  // Coming back from Stripe: re-check access without a manual refresh, and keep checking after a Buy tap (payCheckDue says for how long).
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { recheckAccess(false); rollWeeks(); syncOnFocus(); } });
   window.addEventListener('focus', () => recheckAccess(false));
-  setInterval(() => { if (S.buyStarted && Date.now() - S.buyStarted < 90000 && !hasAccess()) recheckAccess(false); }, 4000);
+  let shownAt = Date.now(), lastAt = 0;
+  document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
+  setInterval(() => {
+    if (!S.buyStarted || hasAccess()) return;
+    const now = Date.now(), waiting = !!document.querySelector('#gate:not([hidden]) [data-action="buy"], #sheet:not([hidden]) [data-action="buy"]');
+    if (payCheckDue({ now, buyAt: S.buyStarted, shownAt, lastAt, waiting, hidden: document.hidden })) { lastAt = now; recheckAccess(false); }
+  }, 4000);
   if (isNative()) applyReminders(false);
   if ('serviceWorker' in navigator && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -458,6 +465,10 @@ async function applyReminders(say) {
   if (on && !ok) { S.settings.remind = false; save(); if (S.tab === 'settings') render(); if (say) toast('Notifications are off for FU£L. Turn them on in your iPhone Settings.', 5000); }
   else if (say) toast(on ? 'Reminders on: the evening before cook day, and that morning.' : 'Reminders off', 3500);
 }
+// Time to check for a payment? Asked every 4 seconds after a Buy tap. Paying can take minutes, so for as long as the Pay button is what they are looking
+// at, the answer stays yes for half an hour: each time for the first two minutes after they come back, then about every 15 seconds. With no Pay button on
+// screen it stops after 90 seconds. Out of sight there is nobody to open it for, and coming back checks at once.
+const payCheckDue = ({ now, buyAt, shownAt, lastAt, waiting, hidden }) => !hidden && now - buyAt < (waiting ? 1800000 : 90000) && (now - Math.max(buyAt, shownAt) < 120000 || now - lastAt >= 15000);
 let recheckBusy = false;
 async function recheckAccess(manual) {
   if (!cloud.enabled || !cloud.user || hasAccess() || recheckBusy) return;
