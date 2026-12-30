@@ -1504,12 +1504,12 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .pwscroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .pwhero, .pwbody, .pwfoot { width: 100%; max-width: 480px; margin: 0 auto; }
 .pwhero { position: relative; }
-#paywall h1 { font-size: 2.05em; line-height: 1.02; letter-spacing: -.045em; margin: 0 22px .22em; outline: 0; text-wrap: balance; }
+#paywall h1 { font-size: min(2.05em, 46px); line-height: 1.02; letter-spacing: -.045em; margin: 0 22px .22em; outline: 0; text-wrap: balance; }
 .pwsub { color: var(--muted); margin: 0 22px; font-size: .92em; line-height: 1.4; } .pwsub b { color: var(--text); font-weight: 700; }
-.pwclose { position: absolute; z-index: 4; right: 14px; top: calc(env(safe-area-inset-top) + 14px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); }
+.pwclose { position: absolute; z-index: 4; right: 14px; top: max(14px, env(safe-area-inset-top)); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); }
 .pwclose::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: rgba(var(--pgc), .55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line); } .pwclose svg { position: relative; }
 /* their week, in the bowls it will be eaten from: the photos are all one dish from above, so a round crop leaves the food and drops the photo's edges */
-.pwbowls { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; --bowl: 188px; padding: calc(env(safe-area-inset-top) + 12px) calc(50% - var(--bowl) / 2) 12px; } .pwbowls::-webkit-scrollbar { display: none; }
+.pwbowls { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; --bowl: 188px; padding: max(12px, env(safe-area-inset-top) + 1px) calc(50% - var(--bowl) / 2) 12px; } .pwbowls::-webkit-scrollbar { display: none; }
 .pwbowls figure { flex: none; width: var(--bowl); margin: 0; scroll-snap-align: center; text-align: center; }
 .pwbowls img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 44%; border-radius: 50%; }
 .pwbowls figcaption { margin-top: .4em; font-size: .78em; line-height: 1.3; color: var(--muted); } .pwbowls figcaption b { display: block; color: var(--text); font-weight: 700; }
@@ -1539,7 +1539,7 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .flow .pwfoot::before { display: none; }
 .pwdates { display: flex; align-items: center; gap: 12px; margin-bottom: .7em; font-size: .92em; line-height: 1.25; } .pwdates span:last-child { text-align: right; } .pwdates small { display: block; font-size: .85em; color: var(--muted); } .pwdates b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .pwdates i { flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--edge2)); }
-.pwcta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.2em; border: 0; border-radius: 1.6em; padding: .7em 1em; background: var(--accent); color: var(--onac); font: inherit; font-size: 1.04em; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; text-align: center; text-decoration: none; cursor: pointer; transition: transform .12s; }
+.pwcta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: min(3.2em, 68px); border: 0; border-radius: 34px; padding: .7em 1em; background: var(--accent); color: var(--onac); font: inherit; font-size: 1.04em; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; text-align: center; text-decoration: none; cursor: pointer; transition: transform .12s; }
 .pwcta:active { transform: scale(.98); } .pwcta:disabled { opacity: .55; }
 .pwfine { font-size: .74em; line-height: 1.4; color: var(--muted); margin: .8em 0 0; text-align: center; text-wrap: pretty; }
 .pwnote { margin: 0 0 .7em; font-size: .88em; font-weight: 600; text-align: center; } .pwnote:empty { display: none; } .pwnote.bad { color: var(--text); }

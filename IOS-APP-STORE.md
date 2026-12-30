@@ -31,9 +31,12 @@ that this repo was only a deploy target: a private working copy held the source 
 This replaces the earlier £4.99 and £2.99 a month, the "no free trial" decision and the ids `fuel_yearly` / `fuel_monthly`. £19.99 against twelve payments of
 £3.99 (£47.88) is 58.2% less, shown as 58%. The app works both figures out from the prices the App Store returns, so they follow a price change.
 
-- **App Review 3.1.2:** the yearly card shows "£1.67/month" with "billed £19.99/year" under it, larger. Guideline 3.1.2 wants the amount billed to be the
-  clearest price, so do not shrink it. The trial line under the button gives the length, the price after it and how to cancel. Restore, Terms and Privacy are there.
-- **Where it appears:** once, the first time someone leaves Plan with a week planned, with a clear "Not now"; when a locked feature is tapped; from the
+- **App Review 3.1.2:** "£19.99 a year" is the biggest price on the yearly plan, with "£1.67 a month" smaller under it. Guideline 3.1.2 wants the amount billed to be
+  the clearest price, so do not swap them. Above the button: today's cost, the day the trial ends and what is charged then. Restore, Terms and Privacy are always on screen.
+- **The two bars** on the plans are a year of each, to scale (`100 - save`%), so the gap beside the yearly bar is the saving. They follow the App Store's prices.
+- **Seeing Apple's real sheet without App Store Connect:** `tools/storekit/Fuel.storekit` has both plans. Pick it in Xcode under Product → Scheme → Edit Scheme → Run → Options →
+  StoreKit Configuration. The app also needs a RevenueCat key to reach that sheet; with none, a simulator build uses the pretend shop. Do not commit the scheme change.
+- **Where it appears:** once, the first time someone leaves Plan with a week planned, with a clear close button; when a locked feature is tapped; from the
   "Premium" pill and from Settings.
 - **No account is needed to buy** (App Review 5.1.1). RevenueCat keeps the purchase under an anonymous id and moves it to the FU£L account at sign-in.
 - **Stripe never shows in the iPhone app** (3.1.1). Codes (`IAP.HIDE_CODES`) and "bring 3 mates" (`IAP.HIDE_MATES`) are hidden there too.

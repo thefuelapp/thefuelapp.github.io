@@ -107,12 +107,21 @@ test('paywall numbers: £19.99 a year is £1.67 a month and saves 58% on twelve 
   const monthly = { identifier: 'com.thefuelapp.fuel.monthly', price: 3.99, priceString: '£3.99', currencyCode: 'GBP', introPrice: null };
   const f = I.planFacts({ yearly: { product: yearly }, monthly: { product: monthly } });
   assert.deepEqual(f.yearly, { id: 'com.thefuelapp.fuel.yearly', price: '£19.99', per: 'year', perMonth: '£1.67', trialDays: 7, save: 58 });
-  assert.deepEqual(f.monthly, { id: 'com.thefuelapp.fuel.monthly', price: '£3.99', per: 'month', trialDays: 0 });
+  assert.deepEqual(f.monthly, { id: 'com.thefuelapp.fuel.monthly', price: '£3.99', per: 'month', trialDays: 0, yearTotal: '£47.88' });
   assert.equal(I.planFacts({ monthly: { product: { ...monthly, introPrice: yearly.introPrice } } }).monthly.trialDays, 0, 'monthly never offers a trial');
   assert.equal(I.introDays({ introPrice: { price: 0, periodUnit: 'DAY', periodNumberOfUnits: 7 } }), 7);
   assert.equal(I.introDays({ introPrice: { price: 0.99, periodUnit: 'MONTH', periodNumberOfUnits: 1 } }), 0, 'a cheap first month is not a free trial');
   assert.equal(I.money(1.5, { priceString: '1,99 €' }), '1.50 €');
   assert.deepEqual(I.planFacts({ yearly: null, monthly: null }), {});
+});
+test('the next charge: the day the trial ends, or one period on, and never a day that does not exist', () => {
+  const on = (d, t, per) => { const n = I.nextCharge(new Date(d + 'T10:00:00'), t, per); return `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`; };
+  assert.equal(on('2026-12-30', 7, 'year'), '2027-1-6'); assert.equal(on('2026-12-30', 0, 'year'), '2027-12-30'); assert.equal(on('2026-12-30', 0, 'month'), '2027-1-30');
+  assert.equal(on('2027-01-31', 0, 'month'), '2027-2-28'); assert.equal(on('2028-02-29', 0, 'year'), '2029-2-28');
+});
+test('a purchase that fails says why in plain words, never the store\'s own error text', () => {
+  assert.match(I.buyProblem({ code: '10', message: 'NSURLErrorDomain -1009' }), /No signal/); assert.match(I.buyProblem({ code: 20 }), /Waiting for approval/);
+  assert.match(I.buyProblem({ code: '6' }), /Restore purchases/); assert.equal(I.buyProblem({ message: 'SKErrorDomain 0' }), 'The purchase did not go through. Try again.'); assert.equal(I.buyProblem(), I.buyProblem({}));
 });
 test('the free trial is offered only if the plan has one, Apple has not said no, and this phone has never had one', () => {
   const f = { trialDays: 7 };
