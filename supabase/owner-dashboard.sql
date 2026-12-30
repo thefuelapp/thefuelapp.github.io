@@ -2,19 +2,22 @@
 -- to the email you sign in to the app with. It adds:
 --   app_owners      who is allowed to see the numbers (nobody can read this table from the app)
 --   owner_stats()   one function that returns every figure the dashboard page (app/owner.html) shows.
--- The function runs with elevated rights but checks the caller's signed-in email first, so for anyone else it returns an error
+-- The function runs with elevated rights but checks who is signed in first (fuel_is_owner), so for anyone else it returns an error
 -- and no data. No secret keys go anywhere near the web page.
 
 create table if not exists public.app_owners (email text primary key);
 alter table public.app_owners enable row level security;   -- no policies: not readable or writable from the app
 
+-- the phone writes lastOpen itself, so it can hold anything: this gives a proper date or nothing
+create or replace function public.fuel_when(t text) returns timestamptz language plpgsql stable set search_path = public as $$
+begin if t ~ '^20\d\d-' then return t::timestamptz; end if; return null; exception when others then return null; end $$;
+revoke all on function public.fuel_when(text) from public, anon, authenticated;
+
 create or replace function public.owner_stats()
 returns json language plpgsql security definer set search_path = public, auth as $$
-declare me text := lower(coalesce(auth.jwt() ->> 'email', '')); tz text := 'Europe/London'; result json;
+declare tz text := 'Europe/London'; result json;
 begin
-  if me = '' or not exists (select 1 from app_owners where lower(email) = me) then
-    raise exception 'not allowed';
-  end if;
+  if not fuel_is_owner() then raise exception 'not allowed'; end if;   -- growth.sql, then hardening.sql: the account's id as well as its email
 
   with u as (
     select au.id, au.email, au.created_at, au.last_sign_in_at,
@@ -34,7 +37,7 @@ begin
       case when jsonb_typeof(data -> 'spendLog') = 'object' then (select count(*) from jsonb_object_keys(data -> 'spendLog')) else 0 end as shops_done,
       coalesce(data -> 'meta' ->> 'standalone', 'false') = 'true' as on_home_screen,
       data -> 'meta' ->> 'device' as device,
-      nullif(data -> 'meta' ->> 'lastOpen', '')::timestamptz as last_open,
+      fuel_when(data -> 'meta' ->> 'lastOpen') as last_open,
       data -> 'settings' ->> 'goal' as goal
     from u
   ), days as (
@@ -82,5 +85,6 @@ end $$;
 revoke all on function public.owner_stats() from public, anon;
 grant execute on function public.owner_stats() to authenticated;
 
--- CHANGE THIS to the email you sign in to FU£L with, then run the whole file.
-insert into public.app_owners (email) values ('you@example.com') on conflict do nothing;
+-- CHANGE THIS to the email you sign in to FU£L with, then run the whole file. Left as it is, it adds nobody. hardening.sql, run after it,
+-- ties the email to the account.
+insert into public.app_owners (email) select e from (values ('you@example.com')) x (e) where e not like '%@example.com' on conflict do nothing;

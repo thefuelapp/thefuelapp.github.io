@@ -2000,7 +2000,7 @@ function matesHtml(dark) {
   if (!GROWTH_OK || matesHidden()) return '';
   const m = S.mate; const n = Math.min(3, m?.planned || 0);
   const dots = [0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
-  return `<div class="${dark ? 'gcard' : 'card'} matescard"><b>Or get it free: bring 3 mates</b><small>When 3 friends plan a week with your link, FU£L is yours for life.</small>
+  return `<div class="${dark ? 'gcard' : 'card'} matescard"><b>Or get it free: bring 3 mates</b><small>When 3 friends plan a week with your link and make an account, FU£L is yours for life.</small>
     <div class="matedots">${dots}<span>${n} of 3</span></div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="${dark ? 'go' : 'btn small'}" data-action="mates-share" style="${dark ? 'width:auto;margin:0;padding:11px 16px' : ''}">Send my link</button>${m?.code ? `<span class="small" style="opacity:.85">Your code <b>${esc(m.code)}</b></span>` : ''}</div></div>`;
 }
@@ -2047,7 +2047,7 @@ function trialSheet() {
     <ol class="fw-steps">
       <li><b>${!e ? `Plan a week and your free ${days} days start.` : `Days 1 to ${trialTotalDays()}: everything's free.`}</b> Every recipe, the shop prices, the cook plan. No account, no card.${!e ? ' The clock only starts once you have a week planned, and it always runs to a Sunday night.' : ''}</li>
       <li><b>${!e ? 'After that' : left ? `After ${dayName(e)}` : 'Now'}: ${canSell() ? `keep it with Premium.</b> ${fromTxt()}, or ${esc(plansNow().monthly?.price || '')} a month. Cancel any time.` : `it stays free for now.</b> Premium is not on sale yet, so nothing locks.`}</li>
-      ${GROWTH_OK ? `<li><b>Or free for life.</b> When 3 mates plan a week with your link.</li>` : ''}
+      ${GROWTH_OK ? `<li><b>Or free for life.</b> When 3 mates plan a week with your link and make an account.</li>` : ''}
     </ol>
     <p class="fw-promise">We never ask for a card during the free week, so you can't be charged by surprise. If you don't subscribe, nothing happens.</p>
     ${canSell() ? '<button class="btn block" data-action="buy-open">See the plans</button>' : ''}${matesHtml(false)}
@@ -2289,7 +2289,7 @@ async function shareMates() {
   let m; try { m = await mateCode(); } catch { toast('Can’t make your link right now. Try again in a minute.'); return; }
   S.mate = { ...(S.mate || {}), ...m }; save();
   const url = `${shareBase()}?c=${m.code}`;
-  const text = `I plan my week of food with FU£L: high-protein meals, the cheapest shop, all cooked on Sunday. Your first week's free. If you plan a week with my link it helps me get it free:`;
+  const text = `I plan my week of food with FU£L: high-protein meals, the cheapest shop, all cooked on Sunday. Your first week's free. If you plan a week with my link and make an account, it helps me get it free:`;
   const ns = await nativeShare({ title: 'FU£L', text, url }); if (ns) { if (ns === 'shared') track('shared'); return; }
   try { if (navigator.share) { await navigator.share({ title: 'FU£L', text, url }); track('shared'); return; } } catch (e) { if (e?.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copied. Paste it to your mates.'); track('shared'); } catch { showText('Send this to your mates', `${text} ${url}`); }

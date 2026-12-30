@@ -23,6 +23,9 @@ create table if not exists public.events (
 );
 create index if not exists events_code_idx on public.events (code);
 create index if not exists events_at_idx on public.events (at);
+-- true for every step already here the first time this line runs, false for all later ones: see fuel_mates_planned
+alter table public.events add column if not exists early boolean not null default true;
+alter table public.events alter column early set default false;
 
 create table if not exists public.ref_codes (
   code text primary key check (code ~ '^[A-Z0-9]{3,20}$'),
@@ -48,6 +51,7 @@ create table if not exists public.referrals (
   anon text,
   at timestamptz not null default now()
 );
+create index if not exists referrals_code_idx on public.referrals (code);
 
 create table if not exists public.commissions (
   id bigserial primary key,
@@ -70,19 +74,26 @@ alter table public.commissions enable row level security;
 -- (no policies on purpose: only the functions below, which run with elevated rights, touch these tables)
 
 -- ===================================================================== helpers
+-- hardening.sql has newer versions of four functions in this file (fuel_is_owner, track, make_mate_code, owner_add_creator). Where it has been
+-- run, "if to_regprocedure(...) is null" below leaves those alone, so this file can be run again by itself.
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.fuel_is_owner() returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from app_owners where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 $$;
+$fn$; end if; end $older$;
 revoke all on function public.fuel_is_owner() from public, anon, authenticated;
 
--- planned weeks made with a code, by devices other than the code's own
+-- planned weeks made with a code, by devices other than the code's own. A device id is only what the phone says it is, so a mate counts once
+-- there is an account that came with this code from that device. It does not matter which came first, the week or the account.
 create or replace function public.fuel_mates_planned(p_code text) returns int language sql stable security definer set search_path = public as $$
   select count(distinct e.anon)::int from events e join ref_codes r on r.code = e.code
-  where e.code = p_code and e.step = 'planned' and e.anon is distinct from r.owner_anon;
+  where e.code = p_code and e.step = 'planned' and e.anon is distinct from r.owner_anon
+    and (e.early or exists (select 1 from referrals f where f.code = e.code and f.anon = e.anon and f.user_id is distinct from r.owner_user));
 $$;
 revoke all on function public.fuel_mates_planned(text) from public, anon, authenticated;
 
 -- ===================================================================== step counting (anyone)
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.track(p_anon text, p_step text, p_src text default null, p_code text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare c text := upper(nullif(left(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'), 20), ''));
@@ -94,11 +105,13 @@ begin
     values (p_anon, p_step, nullif(left(lower(regexp_replace(coalesce(p_src, ''), '[^A-Za-z0-9_-]', '', 'g')), 24), ''), c)
     on conflict (anon, step) do nothing;
 end $$;
+$fn$; end if; end $older$;
 revoke all on function public.track(text, text, text, text) from public;
 grant execute on function public.track(text, text, text, text) to anon, authenticated;
 
 -- ===================================================================== bring 3 mates
 -- A device asks for its own code (one per device; asking again returns the same one). The secret stays on that phone.
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.make_mate_code(p_anon text) returns json language plpgsql security definer set search_path = public as $$
 declare r ref_codes%rowtype; c text; letters text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; i int; tries int := 0;
 begin
@@ -113,6 +126,7 @@ begin
   insert into ref_codes (code, kind, owner_anon, owner_user) values (c, 'mate', p_anon, auth.uid()) returning * into r;
   return json_build_object('ok', true, 'code', r.code, 'secret', r.secret);
 end $$;
+$fn$; end if; end $older$;
 revoke all on function public.make_mate_code(text) from public;
 grant execute on function public.make_mate_code(text) to anon, authenticated;
 
@@ -132,8 +146,9 @@ create or replace function public.claim_mates(p_code text, p_secret text) return
 declare r ref_codes%rowtype; uid uuid := auth.uid(); n int; cur entitlements%rowtype;
 begin
   if uid is null then return json_build_object('ok', false, 'error', 'Sign in first.'); end if;
-  select * into r from ref_codes where code = upper(p_code) and kind = 'mate' and secret = p_secret;
+  select * into r from ref_codes where code = upper(p_code) and kind = 'mate' and secret = p_secret for update;
   if not found then return json_build_object('ok', false, 'error', 'That code isn''t yours.'); end if;
+  if exists (select 1 from entitlements where source = 'mates:' || r.code and user_id <> uid) then return json_build_object('ok', false, 'error', 'That code has already opened another account.'); end if;
   n := fuel_mates_planned(r.code);
   if n < 3 then return json_build_object('ok', false, 'error', 'Not yet: ' || n || ' of 3 mates have planned a week.', 'planned', n); end if;
   update ref_codes set owner_user = uid where code = r.code;
@@ -270,6 +285,7 @@ revoke all on function public.owner_growth(int) from public, anon;
 grant execute on function public.owner_growth(int) to authenticated;
 
 -- Add a creator: their code (in their link), their free lifetime-access code, and the secret for their dashboard link.
+do $older$ begin if to_regprocedure('public.fuel_hardening()') is null then execute $fn$
 create or replace function public.owner_add_creator(p_name text, p_handle text, p_email text, p_code text, p_commission_pence int default 100, p_note text default null)
 returns json language plpgsql security definer set search_path = public as $$
 declare c text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')); promo text; r ref_codes%rowtype;
@@ -284,6 +300,7 @@ begin
     returning * into r;
   return json_build_object('ok', true, 'code', r.code, 'secret', r.secret, 'promo', promo);
 end $$;
+$fn$; end if; end $older$;
 revoke all on function public.owner_add_creator(text, text, text, text, int, text) from public, anon;
 grant execute on function public.owner_add_creator(text, text, text, text, int, text) to authenticated;
 
