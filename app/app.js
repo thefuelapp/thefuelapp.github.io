@@ -379,6 +379,8 @@ function setupWeeks() {
   S.thisMon = thisMon; S.nextMon = nextMon;
   // pantry used to be one global list; it now belongs to each week (a fresh week starts with nothing ticked)
   if (S.pantry) { const p = S.pantry; if (p.peppers_frozen !== undefined) { p.pepper = p.peppers_frozen; delete p.peppers_frozen; } S.weeks[thisMon].pantry = { ...(S.weeks[thisMon].pantry || {}), ...p }; delete S.pantry; }
+  // Dates about to be tidied away wait in S.useByOld: if the phone's date was only wrong, they are back once it is right.
+  { const cut = addDays(todayISO(), -3), now = S.useBy ||= {}, old = S.useByOld ||= {}; for (const [id, d] of Object.entries(now)) if (d < cut) old[id] = d; for (const [id, d] of Object.entries(old)) if (d >= cut) { now[id] ||= d; delete old[id]; } }
   S.useBy ||= {}; { const cut = addDays(todayISO(), -3); for (const [id, d] of Object.entries(S.useBy)) if (!(/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= cut)) delete S.useBy[id]; } // optional use-by dates; long-gone ones tidy themselves away
   S.tubs ||= {}; S.freshDefault ||= {}; S.settings.avoid ||= []; S.settings.weight ||= 85; S.settings.goal ||= 'build'; S.settings.kcalTarget ||= P.kcalTargetFor(S.settings.weight, S.settings.goal);
   // Personal recipe library: existing users keep everything they had; new users start with the core set and add from Ideas.
