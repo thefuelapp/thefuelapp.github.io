@@ -2,7 +2,7 @@
 // The check-in and the Plan sheet live in app.js, so the real app is run with a stand-in page (helpers/app-in-node.mjs) and its own buttons are pressed.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { openApp } from './helpers/app-in-node.mjs'; import { gridCounts } from '../planner.js';
-const H = 'soy_honey_chicken', S = 'bang_bang_salad', E = 'eggs_toast', MON = '2026-12-28', NEXT = '2027-01-04', SUN = '2027-01-03T12:00'; // H keeps 3 days and freezes: cooked on Sunday 27, "Eat by Tue". S keeps 3 days and does not freeze
+const RICE = 'soy_honey_chicken', H = 'bolognese', S = 'bang_bang_salad', E = 'eggs_toast', MON = '2026-12-28', NEXT = '2027-01-04', SUN = '2027-01-03T12:00'; // RICE keeps one day after the cook, so Tuesday's was boxed for the freezer. H keeps 3 days and freezes: cooked on Sunday 27, "Eat by Tue". S keeps 3 days and does not freeze
 function saved(meals, more = {}) { const grid = Array.from({ length: 7 }, () => ({ breakfast: null, lunch: null, dinner: null })); for (const [k, v] of Object.entries(meals)) { const [d, s] = k.split('-'); grid[d][s] = v; }
   return { activeWeek: MON, monFirst: true, tab: 'plan', tubs: {}, weeks: { [MON]: { grid, portions: gridCounts(grid), cookDay: 6, days: Array(7).fill(true), ticks: {}, choices: {}, pantry: {}, fresh: {}, snacks: {}, overflow: [], ...more } }, settings: { onboarded: true, weight: 80, goal: 'build', avoid: [] } }; }
 const TUE_THU_FRI = { '1-dinner': H, '3-lunch': H, '4-dinner': H }, sheet = (app) => app.page['sheet-inner'].innerHTML, words = (app) => sheet(app).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -42,4 +42,9 @@ test('Plan: food that does not freeze is never offered to the freezer', async ()
   const app = await openApp({ at: '2026-12-29T12:00', state: saved({ '0-lunch': S, '0-breakfast': E, '4-lunch': S }) });
   for (const slot of ['lunch', 'breakfast']) { app.press('cell', { day: '0', slot }); assert.doesNotMatch(sheet(app), /data-dlg="freeze"/); await app.answer(''); }
   app.fill('cell-pick', 'out'); app.press('cell-set', { day: '4', slot: 'lunch' }); assert.doesNotMatch(sheet(app), /in your freezer/); assert.equal(app.week().grid[4].lunch, 'out'); assert.equal(app.S.tubs[S] || 0, 0);
+});
+test('rice keeps one day: Monday’s uneaten box is for the bin, Tuesday’s was in the freezer', async () => {
+  const app = await openApp({ at: SUN, state: saved({ '0-dinner': RICE, '1-dinner': RICE }) });
+  app.press('cell', { day: '0', slot: 'dinner' }); assert.match(words(app), /eat by Mon/i); assert.doesNotMatch(sheet(app), /data-dlg="freeze"/); await app.answer('');
+  app.press('cell', { day: '1', slot: 'dinner' }); assert.match(words(app), /still in the freezer/i);
 });

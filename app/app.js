@@ -244,7 +244,7 @@ function applyTweak(r) {
   return { ...r, ingredients, method, tweaked: true, tweakedMethod: touched };
 }
 let RAW_C = { a: null, b: null, n: -1, t: '', ing: null, list: [] };
-const RAW = () => { const a = DATA.recipes, b = S.customRecipes || [], t = JSON.stringify(S.tweaks || {}), ing = ING(); if (RAW_C.a !== a || RAW_C.b !== b || RAW_C.n !== b.length || RAW_C.t !== t || RAW_C.ing !== ing) RAW_C = { a, b, n: b.length, t, ing, list: a.concat(b).map(applyTweak) }; return RAW_C.list; };
+const RAW = () => { const a = DATA.recipes, b = S.customRecipes || [], t = JSON.stringify(S.tweaks || {}), ing = ING(); if (RAW_C.a !== a || RAW_C.b !== b || RAW_C.n !== b.length || RAW_C.t !== t || RAW_C.ing !== ing) RAW_C = { a, b, n: b.length, t, ing, list: a.concat(b).map((r) => P.riceKeeps(applyTweak(r), ing)) }; return RAW_C.list; };
 const RAW_ORIGINAL = (id) => DATA.recipes.concat(S.customRecipes).find((r) => r.id === id);
 let SCALED = { key: '', raw: null, list: null };
 // Forget everything worked out from recipes, ingredients, tweaks or settings. Cheap to call; the next draw rebuilds what it needs.
@@ -896,7 +896,7 @@ function mealMeta(r) {
   const cost = c.cost ? `~£${c.cost.toFixed(2)}` : '';
   const flex = '';
   const cold = r.cold ? '<span class="badge ok">cold ok</span>' : '';
-  const fz = r.freezer ? '<span class="badge">freezes</span>' : (r.fridgeDays ? `<span class="badge warn">fridge ${r.fridgeDays}d</span>` : '<span class="badge">made fresh</span>');
+  const fz = r.freezer ? '<span class="badge">freezes</span>' : (r.fridgeDays ? `<span class="badge warn">fridge ${P.keepsDays(r)}d</span>` : '<span class="badge">made fresh</span>');
   return `${pp}g protein · ${kcal.toLocaleString()} kcal${cost ? ` · ${cost} a portion` : ''} ${flex}${cold}${fz}`;
 }
 const toCome = (w) => liveDays(w).filter(Boolean).length || 1; // days still to come this week
@@ -908,10 +908,10 @@ function snackExtra(w) {
 }
 // Everything to buy/cook this week: grid portions plus snack counts.
 function weekCounts(w, opts) { const c = P.gridCounts(opts?.live ? liveGrid(w) : w.grid, opts); for (const [id, n] of Object.entries(w.snacks || {})) if (n > 0 && recById(id)) c[id] = (c[id] || 0) + n; return c; }
-// Cells to make fresh: per-cell flags, any recipe the user has set to "always fresh", and anything eaten before the cook.
-function freshMap(w) {
+// Cells to make fresh: per-cell flags, any recipe the user has set to "always fresh", anything eaten before the cook, and rice the batch would be too old for (own = without that rice).
+function freshMap(w, own = false) {
   const m = { ...(w.fresh || {}) };
-  (w.grid || []).forEach((d, i) => { for (const sl of P.SLOTS) { const v = d[sl]; if (P.isRecipeCell(v) && (S.freshDefault?.[v] || (P.beforeCook(i, sl, w.cookDay) && recById(v)?.cookMinutes > 0))) m[`${i}-${sl}`] = true; } });
+  (w.grid || []).forEach((d, i) => { for (const sl of P.SLOTS) { const v = d[sl]; if (P.isRecipeCell(v) && (S.freshDefault?.[v] || (P.beforeCook(i, sl, w.cookDay) && recById(v)?.cookMinutes > 0) || (!own && P.notFromBatch(recById(v), i, w.cookDay)))) m[`${i}-${sl}`] = true; } });
   return m;
 }
 function snackBar(w) {
@@ -995,7 +995,7 @@ function mealTile(r, w, free, colours) {
   const n = (snack ? w.snacks[r.id] : w.portions[r.id]) || 0;
   const full = !snack && P.roomFor(r, free) <= 0;
   const { pp, kcal, c } = metaFor(r);
-  const keeps = r.cookMinutes === 0 ? 'no cooking' : r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days` : 'cook fresh';
+  const keeps = r.cookMinutes === 0 ? 'no cooking' : r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${P.keepsFor(r)}` : 'cook fresh';
   const l2 = [c.cost ? P.gbp(c.cost) : '', r.cookMinutes ? `${r.cookMinutes} min` : '', keeps].filter(Boolean).join(' · ');
   const [inc, dec, add] = snack ? ['sinc', 'sdec', 'snack-add'] : ['inc', 'dec', 'pick-add'];
   const need = n ? '' : needs(r);
@@ -1097,8 +1097,8 @@ function lateWarnings(w) {
   const out = [];
   for (const [rid, n] of Object.entries(w.portions)) {
     const r = recById(rid); if (!r || !n || r.cookMinutes === 0) continue;
-    const tp = P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w));
-    if (tp.late.length) out.push(`<div class="warn-box"><b>${esc(r.name)}</b> keeps ${r.fridgeDays} day${r.fridgeDays === 1 ? '' : 's'} and can't be frozen, so the ${tp.late.map((d) => P.DAYS[d]).join(', ')} portion${tp.late.length > 1 ? 's need' : ' needs'} a second cook midweek. Move ${tp.late.length > 1 ? 'them' : 'it'} earlier or swap for a freezer recipe.</div>`);
+    const tp = P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w, true));
+    if (tp.late.length) out.push(`<div class="warn-box"><b>${esc(r.name)}</b> keeps ${P.keepsFor(r)} and can't be frozen, so the ${tp.late.map((d) => P.DAYS[d]).join(', ')} portion${tp.late.length > 1 ? 's need' : ' needs'} a second cook midweek. Move ${tp.late.length > 1 ? 'them' : 'it'} earlier or swap for a freezer recipe.</div>`);
   }
   return out.join('');
 }
@@ -1135,7 +1135,7 @@ function renderCook() {
   const rest = rs.list.filter((x) => x !== next);
   const tiles = rest.length ? `<div class="ckgrid">${rest.map((x) => `<button class="cktile ${ck[x.recipe.id] ? 'cooked' : ''}" data-action="cook-view" data-id="${x.recipe.id}" data-cook="${x.recipe.id}">${photoImg(x.recipe)}<span class="mt-scrim"></span><span class="ck-n">${ck[x.recipe.id] ? `${ic('check', 14)}Cooked` : pos(x)}</span><span class="mt-txt"><b class="mt-name">${esc(x.recipe.name)}</b><span>${facts(x)}</span>${hasTag(x.recipe)}</span></button>`).join('')}</div>` : '';
   const freshRows = fresh.length ? `<h2>Made fresh, not batched</h2><div class="gl">${fresh.map((g) => `<button class="gr" data-action="cook-view" data-id="${g.recipe.id}" data-cookfresh="${g.recipe.id}">${photoImg(g.recipe, 'thumb')}<span class="gr-l">${esc(g.recipe.name)}<small>${g.portions} portion${g.portions > 1 ? 's' : ''} · ${g.days.length ? `on ${g.days.join(', ')}` : `${g.recipe.slots[0]}, a few minutes each`}</small>${hasTag(g.recipe)}</span>${ic('right', 16)}</button>`).join('')}</div>` : '';
-  const usesRice = rs.list.some(({ recipe: r }) => (r.ingredients || []).some((x) => /rice/i.test(`${x.id} ${ingById(x.id)?.name}`))); // the name too: the usual rice has the id 'basmati'
+  const usesRice = rs.list.some(({ recipe: r }) => r.rice || (r.ingredients || []).some((x) => /rice/i.test(`${x.id} ${ingById(x.id)?.name}`))); // the name too: the usual rice has the id 'basmati'
   const nextRow = S.activeWeek === S.thisMon
     ? `<button class="nextrow" data-action="go-tab" data-to="plan" data-week="${S.nextMon}"${weekLocked(S.nextMon) ? ' data-lock="ahead"' : ''}><span class="grow"><small>All boxed up?</small><b>Plan next week</b><span>${weekLocked(S.nextMon) ? 'Opens on Friday, or now with Premium' : `${fmtDate(S.nextMon)} – ${fmtDate(addDays(S.nextMon, 6))}`}</span></span><i>${ic('go', 20)}</i></button>`
     : `<button class="nextrow" data-action="go-tab" data-to="home"><span class="grow"><small>All boxed up?</small><b>Back to Home</b><span>See how the week adds up</span></span><i>${ic('go', 20)}</i></button>`;
@@ -1148,6 +1148,7 @@ function cookPage(w, id, rs, fm, fresh) {
   const r = recById(id); const ing = ING(); const batch = rs.list.find((x) => x.recipe.id === id); const fr = fresh.find((x) => x.recipe.id === id);
   const n = batch ? batch.portions : 1; const mt = metaFor(r);
   const scaled = P.scaleIngredients(asBought(r), n, ing); const tp = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
+  const late = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w, true)).late : []; // rice cooked again on the day is said here too
   const eye = batch ? `${rs.list.indexOf(batch) + 1} of ${rs.list.length} · ${cooked ? 'cooked' : `batch on ${P.DAYS[w.cookDay]}`}` : `Made fresh${fr && fr.days.length ? ` on ${fr.days.join(', ')}` : ''}`;
   const fact = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
   const facts = batch ? `<div class="rp-facts">${fact(n, n === 1 ? 'portion' : 'portions')}${fact(r.cookMinutes, 'minutes')}${fact(tp.total, tp.total === 1 ? 'tub' : 'tubs')}</div>`
@@ -1161,7 +1162,7 @@ function cookPage(w, id, rs, fm, fresh) {
   <h2>Method</h2><ol class="rp-steps">${r.method.map((m, i) => `<li><b>${i + 1}</b><p>${esc(m)}</p></li>`).join('')}</ol>
   ${r.notes ? `<p class="rp-note">${esc(r.notes)}</p>` : ''}
   ${store.length ? `<h2>Then box it up</h2><div class="gl">${store.map(([a, b]) => `<div class="gr"><span class="gr-l">${a}<small>${b}</small></span></div>`).join('')}</div>` : ''}
-  ${tp && tp.late.length ? `<div class="warn-box">${dayList(tp.late)}: past its fridge life by then and it does not freeze. Cook ${tp.late.length > 1 ? 'those' : 'that one'} fresh, or move ${tp.late.length > 1 ? 'them' : 'it'} earlier on the Plan tab.</div>` : ''}
+  ${late.length ? `<div class="warn-box">${dayList(late)}: past its fridge life by then and it does not freeze. Cook ${late.length > 1 ? 'those' : 'that one'} fresh, or move ${late.length > 1 ? 'them' : 'it'} earlier on the Plan tab.</div>` : ''}
   ${batch && fr ? `<p class="small muted">Not in this batch: ${fr.portions} made fresh on ${fr.days.join(', ')}.</p>` : ''}
   ${tp && tp.total < n ? `<p class="small muted">${n - tp.total} portion${n - tp.total > 1 ? 's' : ''} not in the week grid.</p>` : ''}
   ${batch ? `<button class="btn ghost block" style="margin-top:18px" data-action="cook-done" data-id="${id}" data-on="${cooked ? 0 : 1}">${cooked ? 'Cooked. Tap to undo' : 'Mark as cooked'}</button>` : ''}
@@ -1489,7 +1490,7 @@ function saveIdeas(w) {
     const ideas = [];
     for (const c of cands) {
       const idea = { kind: 'swap', key: `swap:${m.r.id}:${c.r.id}`, from: m.r.id, to: c.r.id, title: `Swap ${m.r.short || m.r.name} for ${c.r.short || c.r.name}`, sub: `${m.n} portion${m.n > 1 ? 's' : ''} · ${c.protein}g protein each instead of ${m.protein}g` };
-      const x = whatIf(w); applyIdeas(x, [idea]); if (!P.keepsInPlace(c.r, x.grid, x.cookDay, freshMap(x))) continue; // it would go off where the old meal sits
+      const x = whatIf(w); applyIdeas(x, [idea]); if (!P.keepsInPlace(c.r, x.grid, x.cookDay, freshMap(x, true))) continue; // it would go off where the old meal sits
       const t = tillNow(x)?.total ?? null; idea.save = t === null ? 0 : P.round2(now.total - t); if (idea.save >= 1) ideas.push(idea);
     }
     if (ideas.length) opts.push(ideas.sort((a, b) => b.save - a.save));
@@ -1880,7 +1881,7 @@ function recipeDetail(r) {
   const c = P.costPerPortion(r, ing);
   const ings = P.scaleIngredients(asBought(r), 1, ing).map((s) => `<span>${esc(s.name)}</span><b>${P.fmtQty(s.qty, s.unit)}</b>`).join('');
   const lib = inLibrary(r.id);
-  return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${r.fridgeDays} days, no freezer` : 'make fresh'}</p>${hasNote(r)}
+  return `<h3>${esc(r.name)}</h3><p class="small muted">${P.proteinPerPortion(r, ing)}g protein · ${P.kcalPerPortion(r, ing)} kcal · ~£${c.cost.toFixed(2)} a portion${c.unpriced.length ? ` (excl. ${c.unpriced.join(', ')})` : ''} · ${r.slots.join(' or ')} · ${r.cookMinutes ? r.cookMinutes + ' min' : 'no batch cook'} · ${r.cold ? 'cold ok' : 'eat hot'} · ${r.freezer ? 'freezes' : r.fridgeDays ? `fridge ${P.keepsFor(r)}, no freezer` : 'make fresh'}</p>${hasNote(r)}
   <h2>Per portion${r.tweaked ? ' <span class="badge">edited by you</span>' : ''}</h2><div class="ing-list">${ings}</div>
   <button class="btn ghost small" style="margin-top:8px" data-action="tweak-open" data-id="${r.id}"${lockAttr('swaps')}>Change the ingredients${lockMark()}</button>${r.tweaked && isLocked() ? ` <button class="btn ghost small" style="margin-top:8px" data-action="tweak-reset" data-id="${r.id}">Back to original</button>` : ''}
   <h2>Method${r.tweakedMethod ? ' <span class="badge">adjusted for your changes</span>' : ''}</h2><ol class="steps">${r.method.map((m) => `<li>${esc(m)}</li>`).join('')}</ol>
