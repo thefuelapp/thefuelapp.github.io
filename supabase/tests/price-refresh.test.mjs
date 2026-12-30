@@ -56,6 +56,8 @@ eq('a different price is', first([prod('ASDA Penne 500g', 2.1)], [old({ status: 
 const bare = { ...item, packs: [] };
 eq('a new shop only ever suggests', first([prod('M&S Penne 500g', 1.1)], [], bare, 'mands'), ['pending', 1.1, null, 'seed']);
 eq('once approved it updates like the rest', first([prod('M&S Penne 500g', 1.2)], [old({ shop: 'mands', pack_name: 'M&S Penne 500g', price: 1.1 })], bare, 'mands'), ['live', 1.2, 1.1, 'auto']);
+for (const silly of [200, 250, 199.996, -1, 0.004, 'POA']) eq(`a price the database would refuse (${silly}) is left out, and not counted as found`, act([prod('ASDA Penne 500g', +silly)]), { expected: 1, seen: 0, rows: [] });
+eq('nor suggested for a new shop', act([prod('M&S Penne 500g', 250)], [], bare, 'mands').rows, []); eq('199.99 still waits for the owner', first([prod('ASDA Penne 500g', 199.99)]), ['pending', 199.99, 1, 'auto']);
 eq('the four shops never gain packs', act([prod('ASDA Penne 500g', 1)], [], bare).rows, []);
 
 // ---- whole runs, with a pretend clock and database
@@ -75,6 +77,7 @@ eq('a refusal stops at once and writes nothing', [w.asked.length, w.written.leng
 w = world((n) => n <= 5 ? good() : asda()); await w.call();
 eq('5 of 10 packs: nothing written', [w.written.length, w.runs[0].ok, w.runs[0].seen], [0, false, 5]);
 w = world((n) => n <= 6 ? good() : asda()); await w.call(); eq('6 of 10 is enough', [w.written.length, w.runs[0].ok], [6, true]);
+w = world((n) => n === 9 ? asda(hit('Penne 500g', 250)) : good()); await w.call(); eq('one silly price: the other nine are still written', [w.written.length, w.runs[0].ok, w.runs[0].seen], [9, true, 9]);
 w = world(() => { throw new Error('network'); }); await w.call(); eq('an error writes nothing and is logged', [w.written.length, w.runs[0].ok, w.runs[0].note], [0, false, 'Error: network']);
 w = world(good, { budgetMs: 7000 }); const part = await w.call();
 eq('a long shop is split across calls', [part.next, w.written.length, !!w.runs[0].finished_at], [5, 0, false]);
