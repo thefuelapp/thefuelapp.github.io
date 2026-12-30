@@ -8,9 +8,10 @@ import { iapWanted, iapReady, iapPrice, iapSync, iapBuy, iapRestore, codesHidden
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v103';
+const APP_VERSION = 'v104';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v104', '28 Dec 2026', 'If you have paid and used FU£L in the last ten days, it no longer stops at "One moment" while it checks your account. It opens on what the phone already knows and checks in the background, so a slow signal, or none at all, does not keep you out.'],
   ['v103', '27 Nov 2026', 'Help and contact has its own page, under More and in Settings. Getting ready for the iPhone app: a proper share sheet, a tap you can feel, a cooking timer that still goes off when the phone is locked, and reminders to shop and cook.'],
   ['v102', '26 Nov 2026', 'A safety pass. A paid plan now opens with no signal. Forgot password lets you set a new one. Signing in as someone else on the same phone never shows or mixes the last person\'s plan, and Sign out can clear the phone. Two phones on one account pick up each other\'s changes. You can delete your account in Settings. Fields have sensible limits and the keyboard no longer covers a sheet.'],
   ['v101', '26 Nov 2026', 'Cook is rebuilt: how long is left, the next recipe as one big photo with Start cooking on it, and a page for each recipe where you tick ingredients off as you get them out. Finish a recipe and it is marked cooked. Settings now looks like your phone settings: tap a row and it opens from the bottom. Shop is tidier underneath the list. And it feels more like an app: swipe right to go back, flick a sheet down to close it, a small tap you can feel on buttons, the right keyboard for numbers and email, and tap the tab you are on to jump to the top.'],
@@ -31,7 +32,7 @@ const WHATS_NEW = [
   ['v81', '3 Oct 2026', 'Free first week, Plan my week for me, share your week, bring 3 mates and it\u2019s free for life.'],
 ];
 const DATA = { ingredients: [], recipes: [] };
-const S = load();
+const S = load(), openedWith = S.updatedAt; // the copy this phone really kept: every open is dated again before the account is looked at
 if (S.tab === 'settings') S.tab = S.prevTab && S.prevTab !== 'settings' ? S.prevTab : 'home';
 // v100 looks: fourteen colour sets, one design. Each is a page colour, a text colour, a panel (the light card on a dark page, or the
 // dark card on a light one), a second surface, and ONE accent. applyTheme writes them to <html> as CSS variables; styles.css reads only those.
@@ -92,7 +93,7 @@ function cleanState(o) {
 function syncable() { const { tab, search, planSearch, planFilter, pantrySearch, pantryRestOpen, ideasOpen, ideaTag, ...rest } = S; return rest; }
 function save() {
   S.updatedAt = new Date().toISOString();
-  if (cloud.enabled && !cloud.user && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
+  if (cloud.enabled && (!cloud.user || cloud.early) && S.settings?.onboarded) S.signedOutEdits = true; // used on sign-in: this phone has its own plan, so ask before replacing it
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   pushStateSoon(syncable); notePlanned();
 }
@@ -411,11 +412,13 @@ async function boot() {
   v.addEventListener('pointerdown', onDragStart);
   v.addEventListener('touchmove', (e) => { if (drag.active) e.preventDefault(); }, { passive: false });
   v.addEventListener('contextmenu', (e) => { if (e.target.closest('.cell')) e.preventDefault(); });
+  let early = cloud.enabled && S.settings.onboarded && cloud.openFromPhone?.(S.owner, openedWith); // paid and signed in on this phone: no waiting for the server (it is still asked, below)
   render();
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
   if (canUse()) ensureIntro();
   onCloudChange(async () => {
     const gated = gateScreen();
+    if (gated && early) { early = false; closeSheet(); if (CM.id) cmClose(); } // let in on the phone's word and the server says no: nothing opened since stays in front of the door
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
     if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
     if (iapWanted()) iapSyncSoon();
@@ -479,6 +482,12 @@ function applyRemote(data, msg) {
 }
 async function syncOnSignIn() {
   const remote = await pullState(); const uid = cloud.user?.id; if (!uid) return;
+  // Someone let in before their account was read (openFromPhone). Not read yet: keep what they change on this phone, and ask again. Read, and it
+  // is still what this phone last sent: their copy here is that plus what they changed since, so it goes up and there is nothing to choose between.
+  if (S.owner !== uid) cloud.early = false; // a link in an email signed someone else in
+  if (cloud.early && remote === false) { setTimeout(() => { if (cloud.early && cloud.user) syncOnSignIn(); }, 15000); return; }
+  const ahead = cloud.early && cloud.isLastSent(remote); cloud.early = false;
+  if (ahead) { S.signedOutEdits = false; pushStateSoon(syncable); return; }
   // v102: a different person's plan is on this phone (they signed out, someone else signed in). It is never shown to the new
   // account and never saved into it: the phone starts from that account's own copy, or from blank.
   if (S.owner && S.owner !== uid) {
@@ -505,7 +514,7 @@ async function syncOnSignIn() {
 // and never while a sheet, the set-up or the cooking steps are open).
 let lastPull = 0;
 async function syncOnFocus() {
-  if (!cloud.user || Date.now() - lastPull < 30000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
+  if (!cloud.user || cloud.early || Date.now() - lastPull < 30000 || !document.getElementById('sheet').hidden || introOpen() || CM.id) return;
   lastPull = Date.now(); const uid = cloud.user.id;
   const remote = await pullState(); if (!remote?.data || !cloud.user || cloud.user.id !== uid || S.owner !== uid) return;
   const theirs = Date.parse(remote.data.updatedAt || ''), mine = Date.parse(S.updatedAt || '');
@@ -1774,7 +1783,7 @@ function renderSettings() {
   const prof = (av, name, sub) => `<div class="gr prof"><span class="avatar">${av}</span><span class="gr-l">${name}${sub ? `<small>${sub}</small>` : ''}${onTrial() && trialEnd() ? trialSegs() : ''}</span></div>`;
   const account = !cloud.enabled ? prof(ic('user', 22), 'This phone only', 'Everything is saved here.')
     : (cloud.status === 'error' ? `<div class="bad-box" style="margin:10px 14px">Cloud problem: ${esc(cloud.error || 'unknown')}. The app keeps working on this phone.</div>` : '')
-      + (!cloud.user ? prof(ic('user', 22), 'Your plan lives on this phone', access) + gr('Save to an account', '', 'data-action="account" data-mode="signup"') + gr('Sign in', '', 'data-action="account" data-mode="signin"')
+      + (!cloud.user && cloud.early ? prof(ic('user', 22), 'Signed in on this phone', `${access} · not connected yet`) : !cloud.user ? prof(ic('user', 22), 'Your plan lives on this phone', access) + gr('Save to an account', '', 'data-action="account" data-mode="signup"') + gr('Sign in', '', 'data-action="account" data-mode="signin"')
         : prof(esc((cloud.user.email || '?')[0].toUpperCase()), esc(cloud.user.email), `${access}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`) + (paidUp() || codesHidden() ? '' : gr('Have a code?', '', 'data-action="code-sheet"')) + gr('Sign out', '', 'data-action="signout"', { plain: true }) + (HARD_OK || isNative() ? gr('Delete my account', '', 'data-action="delete-account"', { plain: true, cls: 'warnrow' }) : ''))
       + (canBuy && canSell() ? gr('Upgrade', `${priceTxt()} once, for life`, 'data-action="buy-open"', { cls: 'accent' }) : '')
       + (canBuy && iapWanted() && cloud.user ? gr('Restore purchases', '', 'data-action="iap-restore"', { plain: true }) : '')
