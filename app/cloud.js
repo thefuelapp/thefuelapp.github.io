@@ -110,7 +110,7 @@ export function pushStateSoon(getState) {
   pushTimer = setTimeout(() => pushState(getState()), 1500);
 }
 export async function pushState(state) {
-  if (!cloud.user || !cloud.client) return;
+  if (!cloud.user || !cloud.client || !state.settings?.onboarded) return; // not set up yet: a blank phone never writes over the account
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { unsent = true; return; } // no signal: it is saved on the phone and goes up when the signal is back
   const uid = cloud.user.id;
   const { error } = await cloud.client.from('user_state').upsert({ user_id: uid, data: state, updated_at: new Date().toISOString() });
