@@ -1828,11 +1828,12 @@ const PW_WHY = {
 const amt = (x) => `<span class="amt">${esc(x)}</span>`;
 const paywallOpen = () => !document.getElementById('paywall').hidden;
 // Their own week, for the line under the headline: the number of meals, and the shop. null = nothing planned yet.
+// A week counts once one of its meals is a recipe FU£L has a picture for, so a week of nothing but the person's own entries is passed over.
 function pwWeek() {
   for (const key of [...new Set([S.activeWeek, S.thisMon, S.nextMon])]) {
     const w = S.weeks?.[key]; if (!w?.grid) continue;
-    let count = 0; for (const d of w.grid) for (const slot of ['dinner', 'lunch', 'breakfast']) if (P.isTub(d?.[slot]) || P.isRecipeCell(d?.[slot])) count++;
-    if (!count) continue;
+    const ids = w.grid.flatMap((d) => ['dinner', 'lunch', 'breakfast'].map((slot) => d?.[slot])).map((v) => (P.isTub(v) ? P.tubRecipe(v) : P.isRecipeCell(v) ? v : null)).filter(Boolean), count = ids.length;
+    if (!ids.some((id) => photoOf(recById(id)))) continue;
     const T = shopTotals(w), full = T.ranked.filter((b) => !b.unpriced.length).map((b) => b.weekly);
     // How far apart the supermarkets are on this very list. Says neither which is cheapest nor any shop's price: that is what Premium opens.
     return { key, count, shop: T.chosen && !T.chosen.unpriced.length ? T.chosen : null, gap: full.length === T.ranked.length && full.length > 1 ? P.round2(Math.max(...full) - Math.min(...full)) : 0 };
@@ -1943,16 +1944,17 @@ function renderPaywall() {
 }
 // One page, and nothing is pinned over it. The first screen is the photo, the week, the plans, the dates and the button; the photo takes whatever height is left.
 // What Premium adds is either wholly on that screen too (.all: a tall window, or somebody who already has it) or starts below it, behind a cue.
-// When even a small photo leaves no room (.flow: big text), the cue goes in the last gap that fits, so the screen never ends part-way through a line.
+// The photo is the point of the top of the screen, so it never goes under 130px: past that the page scrolls instead.
+// When even that leaves no room (.flow: big text), the cue goes in the last gap that fits, so the screen never ends part-way through a line.
 const PW_BLOCKS = '#pw-h, .pwsub, .pwplan, .pwgone, .pwdates, .pwnote:not(:empty), .pwcta, .pwfine, .pwlinks, .pwmark, .pwgets div, .pwplus';
 function pwFit() {
   const el = document.getElementById('paywall'); if (el.hidden || !el.firstElementChild) return;
-  const sc = el.querySelector('.pwscroll'), top = el.querySelector('.pwtop'), more = el.querySelector('.pwmore'), y = sc.scrollTop, H = sc.clientHeight, max = Math.round(Math.min(300, sc.clientWidth * .64));
+  const sc = el.querySelector('.pwscroll'), top = el.querySelector('.pwtop'), more = el.querySelector('.pwmore'), y = sc.scrollTop, H = sc.clientHeight, max = Math.round(Math.min(300, sc.clientWidth * .66));
   const photo = (n) => el.style.setProperty('--photo', `${n}px`), mode = (...on) => ['all', 'compact', 'tight', 'bare', 'flow'].forEach((c) => el.classList.toggle(c, on.includes(c)));
   const spare = (withMore) => { photo(max); return max + H - top.scrollHeight - (withMore ? more.offsetHeight : 0); }; // the photo size that would fill the screen exactly
   const pos = (x, edge = 'top') => x.getBoundingClientRect()[edge] - sc.getBoundingClientRect().top + sc.scrollTop;
   el.querySelector('.pwfold')?.remove(); top.style.minHeight = more.style.paddingBottom = '';
-  const fits = [[['all'], 170], [[], 124], [['compact'], 120], [['compact', 'tight'], 104], [['compact', 'tight', 'bare'], 80]].some(([on, least]) => {
+  const fits = [[['all'], 200], [[], 190], [['compact'], 160], [['compact', 'tight'], 146], [['compact', 'tight', 'bare'], 134]].some(([on, least]) => {
     if (on[0] === 'all' && PW.load === 'loading') return false; // the list would jump away when the prices arrive
     mode(...on); if (on[0] === 'all') { photo(max); const n = max + H - [...top.children, more].reduce((t, x) => t + x.offsetHeight, 0); if (n < least) return false; photo(Math.min(max, n)); return true; }
     const n = spare(); if (n < least) return false; photo(Math.min(max, n)); top.style.minHeight = `${H}px`; return true;
@@ -1960,11 +1962,12 @@ function pwFit() {
   if (!fits) {
     // Big text, or a tiny screen: the button on the first screen if anything can get it there, then the cue.
     const seen = (n, ...on) => { mode('flow', ...on); photo(n); const b = el.querySelector('.pwcta'); return b && pos(b, 'bottom') <= H - 52; };
-    const least = seen(120, 'compact') ? 120 : seen(84, 'compact', 'tight', 'bare') ? 84 : 120; if (least === 120) seen(120, 'compact');
-    const next = [...sc.querySelectorAll(PW_BLOCKS)].find((x) => pos(x, 'bottom') > H - 52);
+    const least = seen(150, 'compact') ? 150 : seen(140, 'compact', 'tight', 'bare') ? 140 : 150; if (least === 150) seen(150, 'compact');
+    const blocks = [...sc.querySelectorAll(PW_BLOCKS)], i = blocks.findIndex((x) => pos(x, 'bottom') > H - 52); let next = blocks[i];
     if (next) {
       const fold = document.createElement('button'); fold.className = 'pwfold'; fold.dataset.action = 'pw-more'; fold.innerHTML = `More${ic('down', 18)}`; next.before(fold);
-      const gap = () => { fold.style.height = '0px'; return H - pos(next); }; photo(Math.max(76, least - 40, Math.min(max, least + gap() - 64))); fold.style.height = `${Math.max(48, gap())}px`;
+      const gap = () => { fold.style.height = '0px'; return H - pos(next); }; const fill = () => { photo(least); photo(Math.max(130, Math.min(max, least + gap() - 64))); };
+      fill(); if (gap() < 48 && i > 0) { next = blocks[i - 1]; next.before(fold); fill(); } fold.style.height = `${Math.max(48, gap())}px`;
     }
   }
   // Scrolled right down, the bar at the top does not cut through a line or a plan's card either: the end of the page moves on to the next gap.

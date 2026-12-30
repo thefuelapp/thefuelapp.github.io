@@ -1509,12 +1509,14 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .pwhero, .pwbody, .pwfoot, .pwmore { width: 100%; max-width: 480px; margin: 0 auto; }
 .pwhero { position: relative; }
 #paywall h1 { font-size: min(2.05em, 46px); line-height: 1.02; letter-spacing: -.045em; margin: 0 22px .22em; outline: 0; text-wrap: balance; }
-.pwsub { color: var(--soft); margin: 0 22px; font-size: .92em; font-weight: 500; line-height: 1.4; letter-spacing: -.012em; text-wrap: pretty; } .pwsub b { color: var(--text); font-weight: 700; }
+.pwsub { color: var(--soft); margin: 0 22px; font-size: .92em; font-weight: 500; line-height: 1.35; letter-spacing: -.012em; text-wrap: pretty; } .pwsub b { color: var(--text); font-weight: 700; }
 .pwclose { position: absolute; z-index: 4; right: 14px; top: max(14px, env(safe-area-inset-top)); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); }
 .pwclose::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line), 0 1px 8px rgba(0, 0, 0, .28); } .pwclose svg { position: relative; }
 /* one real photo, edge to edge. It starts under the phone's clock, which has the plain page colour behind it (#statusband). */
-.pwphoto { height: var(--photo); margin: env(safe-area-inset-top) 0 min(1.15em, 24px); background: var(--panel); overflow: hidden; }
-.pwphoto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
+.pwphoto { height: var(--photo); margin: env(safe-area-inset-top) 0 min(1em, 22px); background: var(--panel); overflow: hidden; }
+.pwphoto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+/* closer spacing on this screen, which goes to the photo */
+.pwbody .pwplans { margin-top: .9em; gap: .55em; } .pwbody .pwplan { padding: .6em .9em; } .pwbody .pwbar { margin: .13em 0; } .pwbody :is(.pwname, .pwprice) { line-height: 1.2; } .pwbody .pwunder { line-height: 1.3; } .pwfoot .pwcta { min-height: min(3.05em, 68px); } .pwfoot .pwfine { line-height: 1.35; }
 /* what Premium adds: a till receipt, not tiles */
 .pwbody { padding: 0 22px; }
 .pwmore { padding: 10px 22px calc(env(safe-area-inset-bottom) + 14px); }
@@ -1537,7 +1539,7 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .pwbar em { padding: .12em .6em; border-radius: 1em; background: var(--pill); color: var(--pillt); font-style: normal; font-size: .9em; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
 .pwunder { grid-column: 2 / -1; font-size: .84em; font-weight: 500; color: var(--insoft); text-wrap: balance; }
 /* the foot: when money moves, the button, the links */
-.pwfoot { padding: 22px 22px 0; margin-top: auto; container-type: inline-size; }
+.pwfoot { padding: 16px 22px 0; margin-top: auto; container-type: inline-size; }
 .pwdates { display: flex; align-items: center; gap: 12px; margin-bottom: .7em; font-size: .92em; line-height: 1.25; } .pwdates span:last-child { text-align: right; } .pwdates small { display: block; font-size: .85em; font-weight: 500; color: var(--soft); } .pwdates b { font-weight: 700; }
 .pwdates i { flex: 1; min-width: 1.5em; height: 2px; position: relative; background: linear-gradient(90deg, var(--mark), var(--edge2)); } .pwdates i::before, .pwdates i::after { content: ""; position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%; } .pwdates i::before { left: 0; background: var(--mark); } .pwdates i::after { right: 0; background: var(--bg); box-shadow: inset 0 0 0 2px var(--edge2); }
 @container (max-width: 9.5em) { .pwdates { display: block; } .pwdates i { display: none; } .pwdates span { display: block; } .pwdates span:last-child { text-align: left; margin-top: .4em; } }
@@ -1547,9 +1549,9 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .pwnote { margin: 0 0 .7em; font-size: .88em; font-weight: 600; text-align: center; } .pwnote:empty { display: none; } .pwnote.bad { color: var(--text); }
 /* the way down to what Premium adds, and the same cue in the last gap when big text runs past the screen */
 .pwcue, .pwfold { display: flex; align-items: center; justify-content: center; gap: .4em; width: 100%; padding: 0; border: 0; background: none; color: var(--soft); font: inherit; font-size: .84em; font-weight: 600; cursor: pointer; }
-.pwcue { min-height: 44px; margin-bottom: max(4px, env(safe-area-inset-bottom) - 8px); } .pwcue svg, .pwfold svg { color: var(--mark); } .pwcue svg, .pwfold svg { width: 1.15em; height: 1.15em; }
+.pwcue { min-height: 40px; margin-bottom: max(4px, env(safe-area-inset-bottom) - 20px); } .pwcue svg, .pwfold svg { color: var(--mark); } .pwcue svg, .pwfold svg { width: 1.15em; height: 1.15em; }
 .pwhead { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: calc(max(14px, env(safe-area-inset-top)) + 48px); padding-bottom: 13px; display: flex; align-items: flex-end; justify-content: center; font-weight: 700; font-size: 16px; letter-spacing: -.02em; background: var(--bg); border-bottom: 1px solid var(--line); opacity: 0; pointer-events: none; transition: opacity .15s; } .pwhead b { color: var(--mark); } .down .pwhead { opacity: 1; } [data-theme=light] :is(.pwmark, .pwhead) b { color: var(--text); } .pwcue { transition: opacity .15s; } .down .pwcue { opacity: 0; }
-.pwlinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5em; margin: 0; } .pwlinks button, .pwlinks a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: .8em; font-weight: 600; color: var(--text); text-decoration: none; }
+.pwlinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5em; margin: -5px 0 0; } .pwlinks button, .pwlinks a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: .8em; font-weight: 600; color: var(--text); text-decoration: none; }
 .pwgone { margin: 1.3em 0; color: var(--soft); font-size: .92em; } .pwgone b { display: block; font-size: 1.2em; color: var(--text); letter-spacing: -.02em; }
 .pwwait .pwname, .pwwait .pwprice { height: 1.2em; width: 5em; border-radius: 1em; background: var(--fill); } .pwwait .pwprice { width: 7em; } .pwwait .pwplan .pwbar { height: .55em; border-radius: 1em; background: var(--fill); margin: .6em 0 2.6em; } .pwwait .pwplan { animation: pwpulse 1.4s ease-in-out infinite alternate; }
 @keyframes pwpulse { to { opacity: .45; } }

@@ -36,8 +36,20 @@ test('an amount never breaks across two lines', () => {
   assert.match(read('styles.css'), /\.amt \{ white-space: nowrap; \}/); assert.match(read('styles.css'), /\.pwprice \{[^}]*white-space: nowrap/);
   const loose = screen.replace(/aria-label="[^"]*"/g, '').split('\n').filter((l) => /\$\{esc\((p|f)\.(price|perMonth|yearTotal)/.test(l) && !/class="pwprice"/.test(l)); assert.deepEqual(loose, []);
 });
+test('the week in the line under the headline: the first with a meal FU£L has a picture for, counting every meal in it', () => {
+  const src = screen.slice(screen.indexOf('function pwWeek'), screen.indexOf('// The photo is a real one')), week = (...cells) => ({ grid: cells.map((dinner) => ({ dinner })) });
+  const P = { isTub: (v) => !!v?.tub, tubRecipe: (v) => v.tub, isRecipeCell: (v) => typeof v === 'string' && v !== 'out', round2: (n) => n };
+  const pick = (weeks) => new Function('S', 'P', 'recById', 'photoOf', 'shopTotals', `${src}; return pwWeek();`)({ activeWeek: 'a', thisMon: 'a', nextMon: 'b', weeks }, P, (id) => (id === 'gone' ? undefined : { id }), (r) => (r && r.id !== 'own' ? 'x.jpg' : ''), () => ({ ranked: [], chosen: null }));
+  const got = (weeks) => { const w = pick(weeks); return w && [w.key, w.count]; };
+  assert.deepEqual(got({ a: week('own', 'curry', { tub: 'curry' }, 'gone', 'out') }), ['a', 4]);
+  assert.deepEqual(got({ a: week('own', 'gone'), b: week('curry') }), ['b', 1]); assert.equal(got({ a: week('own') }), null); assert.equal(got({}), null);
+});
+test('the photo never shrinks to a strip: 130px at the least, whatever the text size', () => {
+  const least = [...screen.slice(screen.indexOf('const fits ='), screen.indexOf('.some(([on, least])')).matchAll(/\], (\d+)\]/g)].map((m) => +m[1]);
+  assert.equal(least.length, 5); assert.ok(Math.min(...least) >= 130); assert.match(screen, /photo\(Math\.max\(130, /);
+});
 test('the photo at the top is one real picture: never named as a meal, nothing to swipe, and its source is on record', () => {
-  assert.match(screen, /class="pwphoto"><img src="img\/premium-photo\.jpg" alt=""/); assert.doesNotMatch(screen, /pwbowls|figcaption|photoOf/);
+  assert.match(screen, /class="pwphoto"><img src="img\/premium-photo\.jpg" alt=""/); assert.doesNotMatch(screen.slice(screen.indexOf('function pwHero')), /pwbowls|figcaption|photoOf/);
   assert.ok(fs.statSync(new URL('../img/premium-photo.jpg', import.meta.url)).size > 50000);
   assert.match(fs.readFileSync(new URL('../../docs/photo-credits.md', import.meta.url), 'utf8'), /premium-photo\.jpg[^]*Leanna Myers[^]*unsplash\.com\/license/);
 });
