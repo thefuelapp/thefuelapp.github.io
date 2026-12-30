@@ -17,12 +17,17 @@ async function lock({ today = '2026-12-29', user = { id: 'u1' }, joined = false,
   const board = () => ({ ok: true, today, total: 12, rows: [], me: joined ? { rank: 3, name: 'Sam', points: 25, checkins: 2, streak: 1, budget: 0, me: true } : null });
   const server = { community_me: () => (me === undefined ? { ok: true, today, joined, profile: user && { name: 'Sam', guidelines } } : me), community_feed: () => ({ ok: true, posts: [] }), challenge_leaderboard: board, challenge_update: () => ({ ok: true }), challenge_join: () => { joined = true; return { ok: true }; }, community_join: (a) => ({ ok: true, name: a.p_display_name }) };
   const x = { S: { tab: 'home', settings: {}, checkins: {} }, esc, ic: () => '', cloud: { user, status: 'ready', client: { rpc: async (fn, a) => { calls.push(fn); const data = server[fn](a); return data === null ? { data, error: { code: 'PGRST202' } } : { data }; } } }, openSheet: (t) => { sheet = t; }, closeSheet: () => { sheet = null; }, sheetOpen: () => sheet !== null, accountSheet: () => { sheet = 'ACCOUNT'; }, toast() {}, haptic() {}, render() {}, save() {}, leave() {}, locked: () => false, streak: () => 0, today: () => today, recipe: () => null, photo: () => '' };
-  const L = lockIn(x); await L.refresh(); return { L, calls, sheet: () => sheet, over: () => cls.has('joining') }; }
+  const L = lockIn(x); await L.refresh(); return { L, calls, sheet: () => sheet, over: () => cls.has('joining'), S: x.S, day: (d) => { today = d; } }; }
 const CTA = 'Sign up for our new January Challenge', settle = () => new Promise((r) => setTimeout(r, 5));
 test('Home invites before and during January, shows the place once signed up, and goes quiet after', async () => {
   let k = await lock(); assert.ok(k.L.homeCard().includes(CTA)); assert.match(k.L.homeCard(), /starts in 3 days/); k = await lock({ user: null }); assert.ok(k.L.homeCard().includes(CTA), 'signed out too');
   k = await lock({ joined: true }); assert.match(k.L.homeCard(), /Signed up/); assert.ok(!k.L.homeCard().includes(CTA)); k = await lock({ joined: true, today: '2027-01-13' }); assert.match(k.L.homeCard(), /25 points, place 3 of 12/);
   assert.equal((await lock({ today: '2027-02-02' })).L.homeCard(), ''); assert.equal((await lock({ me: null })).L.homeCard(), '', 'not switched on'); });
+test('left open over New Year, the challenge moves on when the app comes back', async () => {
+  for (const user of [{ id: 'u1' }, null]) { const k = await lock({ today: '2026-12-31', user, joined: !!user }); assert.match(k.L.homeCard(), /starts tomorrow/i); k.day('2027-01-03'); k.L.back?.(); await settle(); assert.match(k.L.homeCard(), user ? /25 points, place 3/ : /day 3 of 31/); }
+  const k = await lock({ today: '2027-01-03', joined: true }), n = k.calls.length; k.L.back(); await settle(); assert.equal(k.calls.length, n, 'nothing to ask on the same day'); });
+test('the first check-in of January earns its points even if the app was opened in December', async () => {
+  const k = await lock({ today: '2026-12-31', joined: true }); assert.ok(!k.calls.includes('challenge_update')); k.day('2027-01-03'); k.S.checkins['2026-12-28'] = {}; await k.L.checkedIn(); assert.ok(k.calls.includes('challenge_update')); assert.match(k.L.homeCard(), /25 points/); });
 test('nobody joins the challenge without agreeing to the guidelines first', async () => {
   const k = await lock({ guidelines: 0 }); k.L.action('lk-signup', { dataset: {} }); assert.ok(k.sheet().includes(CTA)); assert.match(k.sheet(), /community-guidelines\.html/); assert.ok(k.over());
   k.L.action('lk-join', { dataset: {} }); await settle(); assert.match(k.sheet(), /zero tolerance/); assert.ok(!k.calls.includes('challenge_join'));
