@@ -1812,7 +1812,7 @@ function refreshTrialPill() { const b = document.querySelector('.brandbar .trial
 // ---------- the paywall. The iPhone app: once after the first week is planned, and from any lock. The website: from Upgrade, and on the door ----------
 // App Review 3.1.2: the amount billed ("£19.99 a year") is the biggest price on each plan; the per-month figure and the saving sit under it, smaller.
 // The day the trial ends and what is charged then are above the button, and Restore, Terms and Privacy are always on the screen.
-// #paywall is three parts: the hero (their own week, drawn once so it does not jump), the body (what they get, the plans) and the foot (dates, button, links).
+// #paywall is three parts: the hero (a photo, and their own week in one line, drawn once so it does not jump), the body (what they get, the plans) and the foot (dates, button, links).
 const PW = { why: '', plan: 'yearly', busy: false, load: '', note: null, from: null, run: 0 };
 const PW_WHY = {
   first: ['Your week is planned.', 'Now make every week this easy.'],
@@ -1827,30 +1827,24 @@ const PW_WHY = {
 // An amount never breaks across two lines, whatever the text size.
 const amt = (x) => `<span class="amt">${esc(x)}</span>`;
 const paywallOpen = () => !document.getElementById('paywall').hidden;
-// Their own week, for the hero: the meals still to come first, the number of meals, and the shop. null = nothing planned yet.
+// Their own week, for the line under the headline: the number of meals, and the shop. null = nothing planned yet.
 function pwWeek() {
   for (const key of [...new Set([S.activeWeek, S.thisMon, S.nextMon])]) {
     const w = S.weeks?.[key]; if (!w?.grid) continue;
-    const today = key === S.thisMon ? (new Date().getDay() + 6) % 7 : 0, seen = new Set(), meals = []; let count = 0;
-    for (const slot of ['dinner', 'lunch', 'breakfast']) for (let i = 0; i < 7; i++) {
-      const d = (today + i) % 7, v = w.grid[d]?.[slot], id = P.isTub(v) ? P.tubRecipe(v) : P.isRecipeCell(v) ? v : null; if (!id) continue;
-      count++; const r = recById(id); if (!r || seen.has(id) || !photoOf(r)) continue;
-      seen.add(id); meals.push({ r, when: key === S.thisMon && d === today && slot === 'dinner' ? 'Tonight' : `${P.DAYS[d]} ${slot}` });
-    }
-    if (!meals.length) continue;
+    let count = 0; for (const d of w.grid) for (const slot of ['dinner', 'lunch', 'breakfast']) if (P.isTub(d?.[slot]) || P.isRecipeCell(d?.[slot])) count++;
+    if (!count) continue;
     const T = shopTotals(w), full = T.ranked.filter((b) => !b.unpriced.length).map((b) => b.weekly);
     // How far apart the supermarkets are on this very list. Says neither which is cheapest nor any shop's price: that is what Premium opens.
-    return { key, meals: meals.slice(0, 7), count, shop: T.chosen && !T.chosen.unpriced.length ? T.chosen : null, gap: full.length === T.ranked.length && full.length > 1 ? P.round2(Math.max(...full) - Math.min(...full)) : 0 };
+    return { key, count, shop: T.chosen && !T.chosen.unpriced.length ? T.chosen : null, gap: full.length === T.ranked.length && full.length > 1 ? P.round2(Math.max(...full) - Math.min(...full)) : 0 };
   }
   return null;
 }
+// The photo is a real one (docs/photo-credits.md), and only sets the scene: it is not a meal in their plan, so nothing on the screen says it is.
 function pwHero() {
   const wk = pwWeek(), when = wk && (wk.key === S.thisMon ? 'this week' : wk.key === S.nextMon ? 'next week' : 'in your plan');
-  const ideas = () => REC().filter((r) => r.slots.includes('dinner') && photoOf(r) && !isAvoided(r) && inLibrary(r.id)).slice(0, 5).map((r) => ({ r, when: '' }));
-  const meals = wk ? wk.meals : ideas();
   const [h, sub] = PW_WHY[PW.why] || ['Every week, sorted.', ''];
   const line = !wk ? 'Dinners to your goal and your budget, priced at your supermarket.' : `${wk.count} meal${wk.count === 1 ? '' : 's'} ${when}${wk.shop ? `, <b>${amt(P.gbp(wk.shop.weekly))} at ${esc(P.SHOP_NAMES[wk.shop.shop])}</b>` : ''}.${!sub && wk.gap >= 1 ? ` <span>The same list is ${amt(P.gbp(wk.gap))} apart between supermarkets, and Premium compares them.</span>` : ''}`;
-  return `<div class="pwbowls" role="img" aria-label="${esc(`${wk ? 'Your meals: ' : 'Meal ideas: '}${meals.map((m) => m.r.name).join(', ')}`)}">${meals.map((m) => `<figure><img src="${photoOf(m.r)}" alt=""><figcaption>${m.when ? `<b>${m.when}</b>` : ''}<span>${esc(m.r.name)}</span></figcaption></figure>`).join('')}</div>
+  return `<div class="pwphoto"><img src="img/premium-photo.jpg" alt="" width="1600" height="1067"></div>
     <h1 id="pw-h" tabindex="-1">${esc(h)}</h1><p class="pwsub">${sub ? `${esc(sub)} ` : ''}${sub && !wk ? '' : line}</p>`;
 }
 // What Premium adds, written like a till receipt: the thing on the left, what it means for this person on the right.
@@ -1894,7 +1888,7 @@ function planCards() {
     const under = year ? `<strong>${amt(p.perMonth)} a month</strong>${td ? `, <span class="amt">${td} days</span> free first` : ''}` : both ? `${amt(p.yearTotal)} over a year` : 'Cancel any time';
     const say = year ? `Yearly, ${p.price} a year. Works out at ${p.perMonth} a month${save ? `, ${save}% less than paying monthly` : ''}.${td ? ` ${td} days free first.` : ''}` : `Monthly, ${p.price} a month${both ? `, ${p.yearTotal} over a year` : ''}. No free trial.`;
     return `<button class="pwplan${on ? ' on' : ''}" role="radio" data-action="pw-plan" data-plan="${k}" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(say)}"><span class="pwtick" aria-hidden="true">${on ? ic('check', 15) : ''}</span>
-      <span class="pwname">${year ? 'Yearly' : 'Monthly'}</span><span class="pwprice"><b>${esc(p.price)}</b> a ${p.per}</span>
+      <span class="pwname">${year ? 'Yearly' : 'Monthly'}</span><span class="pwprice"><b>${esc(p.price)}</b> a&nbsp;${p.per}</span>
       ${both ? `<span class="pwbar" aria-hidden="true"><i style="width:${year ? 100 - save : 100}%"></i>${year ? `<em>Save ${save}%</em>` : ''}</span>` : ''}<span class="pwunder">${under}</span></button>`; };
   return `<div class="pwplans" role="radiogroup" aria-label="Choose a plan">${row('yearly')}${row('monthly')}</div>`;
 }
@@ -1937,7 +1931,7 @@ function renderPaywall() {
     el.innerHTML = `<button class="pwclose" data-action="pw-close" aria-label="Close">${ic('close', 20)}</button><div class="pwhead" aria-hidden="true">FU<b>£</b>L Premium</div>
       <div class="pwscroll"><div class="pwtop"><div class="pwhero">${pwHero()}</div><div class="pwbody"></div><div class="pwfoot"></div><button class="pwcue" data-action="pw-more">See what Premium adds${ic('down', 16)}</button></div><div class="pwmore"></div></div>`;
     el.hidden = false; behindPaywall(true); el.classList.add('in'); setTimeout(() => el.classList.remove('in'), 1200);
-    el.querySelector('.pwscroll').addEventListener('scroll', pwHead, { passive: true }); PW.at = -1;
+    el.querySelector('.pwscroll').addEventListener('scroll', pwHead, { passive: true });
     el.querySelector('#pw-h').focus({ preventScroll: true });
   }
   const o = own ? pwOwned() : null; if (o) { el.querySelector('#pw-h').textContent = o.h; el.querySelector('.pwsub').textContent = o.sub; }
@@ -1947,42 +1941,40 @@ function renderPaywall() {
   el.querySelector('.pwfoot').innerHTML = o ? o.foot : pwFoot();
   pwFit(); if (PW.note) ['.pwcta', '.pwnote'].forEach((x) => el.querySelector(x)?.scrollIntoView({ block: 'nearest' }));
 }
-// One page, and nothing is pinned over it. The first screen is the week, the plans, the dates and the button; the photos take whatever height is left.
+// One page, and nothing is pinned over it. The first screen is the photo, the week, the plans, the dates and the button; the photo takes whatever height is left.
 // What Premium adds is either wholly on that screen too (.all: a tall window, or somebody who already has it) or starts below it, behind a cue.
-// When even small photos leave no room (.flow: big text), the cue goes in the last gap that fits, so the screen never ends part-way through a line.
+// When even a small photo leaves no room (.flow: big text), the cue goes in the last gap that fits, so the screen never ends part-way through a line.
 const PW_BLOCKS = '#pw-h, .pwsub, .pwplan, .pwgone, .pwdates, .pwnote:not(:empty), .pwcta, .pwfine, .pwlinks, .pwmark, .pwgets div, .pwplus';
 function pwFit() {
   const el = document.getElementById('paywall'); if (el.hidden || !el.firstElementChild) return;
-  const sc = el.querySelector('.pwscroll'), top = el.querySelector('.pwtop'), more = el.querySelector('.pwmore'), row = el.querySelector('.pwbowls'), y = sc.scrollTop, H = sc.clientHeight, max = Math.round(Math.min(224, sc.clientWidth * .56));
-  const middle = (f) => f.offsetLeft + f.offsetWidth / 2 - row.clientWidth / 2, figs = [...row.children];
-  const at = PW.at < 0 ? Math.min(1, figs.length - 1) : figs.reduce((n, f, i) => (Math.abs(middle(f) - row.scrollLeft) < Math.abs(middle(figs[n]) - row.scrollLeft) ? i : n), 0); PW.at = at;
-  const bowl = (n) => el.style.setProperty('--bowl', `${n}px`), mode = (...on) => ['all', 'compact', 'tight', 'bare', 'flow'].forEach((c) => el.classList.toggle(c, on.includes(c)));
-  const spare = (withMore) => { bowl(max); return max + H - top.scrollHeight - (withMore ? more.offsetHeight : 0); }; // the photo size that would fill the screen exactly
+  const sc = el.querySelector('.pwscroll'), top = el.querySelector('.pwtop'), more = el.querySelector('.pwmore'), y = sc.scrollTop, H = sc.clientHeight, max = Math.round(Math.min(300, sc.clientWidth * .64));
+  const photo = (n) => el.style.setProperty('--photo', `${n}px`), mode = (...on) => ['all', 'compact', 'tight', 'bare', 'flow'].forEach((c) => el.classList.toggle(c, on.includes(c)));
+  const spare = (withMore) => { photo(max); return max + H - top.scrollHeight - (withMore ? more.offsetHeight : 0); }; // the photo size that would fill the screen exactly
   const pos = (x, edge = 'top') => x.getBoundingClientRect()[edge] - sc.getBoundingClientRect().top + sc.scrollTop;
   el.querySelector('.pwfold')?.remove(); top.style.minHeight = more.style.paddingBottom = '';
-  const fits = [[['all'], 140], [[], 124], [['compact'], 84], [['compact', 'tight'], 84], [['compact', 'tight', 'bare'], 56]].some(([on, least]) => {
+  const fits = [[['all'], 170], [[], 124], [['compact'], 120], [['compact', 'tight'], 104], [['compact', 'tight', 'bare'], 80]].some(([on, least]) => {
     if (on[0] === 'all' && PW.load === 'loading') return false; // the list would jump away when the prices arrive
-    mode(...on); if (on[0] === 'all') { bowl(max); const n = max + H - [...top.children, more].reduce((t, x) => t + x.offsetHeight, 0); if (n < least) return false; bowl(Math.min(max, n)); return true; }
-    const n = spare(); if (n < least) return false; bowl(Math.min(max, n)); top.style.minHeight = `${H}px`; return true;
+    mode(...on); if (on[0] === 'all') { photo(max); const n = max + H - [...top.children, more].reduce((t, x) => t + x.offsetHeight, 0); if (n < least) return false; photo(Math.min(max, n)); return true; }
+    const n = spare(); if (n < least) return false; photo(Math.min(max, n)); top.style.minHeight = `${H}px`; return true;
   });
   if (!fits) {
     // Big text, or a tiny screen: the button on the first screen if anything can get it there, then the cue.
-    const seen = (n, ...on) => { mode('flow', ...on); bowl(n); const b = el.querySelector('.pwcta'); return b && pos(b, 'bottom') <= H - 52; };
-    const least = seen(110, 'compact') ? 110 : seen(72, 'compact', 'tight', 'bare') ? 72 : 110; if (least === 110) seen(110, 'compact');
+    const seen = (n, ...on) => { mode('flow', ...on); photo(n); const b = el.querySelector('.pwcta'); return b && pos(b, 'bottom') <= H - 52; };
+    const least = seen(120, 'compact') ? 120 : seen(84, 'compact', 'tight', 'bare') ? 84 : 120; if (least === 120) seen(120, 'compact');
     const next = [...sc.querySelectorAll(PW_BLOCKS)].find((x) => pos(x, 'bottom') > H - 52);
     if (next) {
       const fold = document.createElement('button'); fold.className = 'pwfold'; fold.dataset.action = 'pw-more'; fold.innerHTML = `More${ic('down', 18)}`; next.before(fold);
-      const gap = () => { fold.style.height = '0px'; return H - pos(next); }; bowl(Math.max(least - 40, Math.min(max, least + gap() - 64))); fold.style.height = `${Math.max(48, gap())}px`;
+      const gap = () => { fold.style.height = '0px'; return H - pos(next); }; photo(Math.max(76, least - 40, Math.min(max, least + gap() - 64))); fold.style.height = `${Math.max(48, gap())}px`;
     }
   }
-  // Scrolled right down, the bar at the top does not cut through a line either: the end of the page moves on to the next gap.
+  // Scrolled right down, the bar at the top does not cut through a line or a plan's card either: the end of the page moves on to the next gap.
   if (!el.classList.contains('all')) {
     const end = sc.scrollHeight - H, bar = el.querySelector('.pwhead').offsetHeight, range = document.createRange(), base = sc.getBoundingClientRect().top - sc.scrollTop;
-    const lines = [...sc.querySelectorAll(PW_BLOCKS)].flatMap((x) => { range.selectNodeContents(x); return [...range.getClientRects()].map((q) => [q.top - base - bar, q.bottom - base - bar]); });
+    const lines = [...sc.querySelectorAll(PW_BLOCKS)].flatMap((x) => { range.selectNodeContents(x); return [...(x.matches('.pwplan') ? x : range).getClientRects()].map((q) => [q.top - base - bar, q.bottom - base - bar]); });
     const stop = lines.map(([t]) => t - 8).filter((t) => t >= end && !lines.some(([u, v]) => u < t + 6 && v > t + 2)).sort((m, n) => m - n)[0];
     if (stop - end < 280) more.style.paddingBottom = `${parseFloat(getComputedStyle(more).paddingBottom) + stop - end}px`;
   }
-  row.scrollLeft = middle(figs[at]); sc.scrollTop = y; pwHead();
+  sc.scrollTop = y; pwHead();
 }
 // Once the headline has scrolled up to the close button, a plain bar sits behind it, so text never runs underneath.
 function pwHead() { const el = document.getElementById('paywall'), h = el.querySelector('.pwhead'); if (h) el.classList.toggle('down', el.querySelector('#pw-h').getBoundingClientRect().top < h.getBoundingClientRect().bottom); }

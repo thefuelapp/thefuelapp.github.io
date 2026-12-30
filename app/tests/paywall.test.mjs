@@ -36,3 +36,8 @@ test('an amount never breaks across two lines', () => {
   assert.match(read('styles.css'), /\.amt \{ white-space: nowrap; \}/); assert.match(read('styles.css'), /\.pwprice \{[^}]*white-space: nowrap/);
   const loose = screen.replace(/aria-label="[^"]*"/g, '').split('\n').filter((l) => /\$\{esc\((p|f)\.(price|perMonth|yearTotal)/.test(l) && !/class="pwprice"/.test(l)); assert.deepEqual(loose, []);
 });
+test('the photo at the top is one real picture: never named as a meal, nothing to swipe, and its source is on record', () => {
+  assert.match(screen, /class="pwphoto"><img src="img\/premium-photo\.jpg" alt=""/); assert.doesNotMatch(screen, /pwbowls|figcaption|photoOf/);
+  assert.ok(fs.statSync(new URL('../img/premium-photo.jpg', import.meta.url)).size > 50000);
+  assert.match(fs.readFileSync(new URL('../../docs/photo-credits.md', import.meta.url), 'utf8'), /premium-photo\.jpg[^]*Leanna Myers[^]*unsplash\.com\/license/);
+});
