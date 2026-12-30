@@ -147,7 +147,7 @@ function packsAvailable(item, shop) {
 }
 
 // Cheapest way to cover `need` at one shop: pick the pack with the lowest total cost.
-function bestPack(item, shop, need) {
+export function bestPack(item, shop, need) {
   let best = null;
   for (const p of packsAvailable(item, shop)) {
     const n = packsFor(need, p.size);
