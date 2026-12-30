@@ -74,3 +74,7 @@ export function checkinDue({ weekKey, thisMon, todayIdx, planned, hasCheckin }) 
   if (weekKey < thisMon) return true;
   return weekKey === thisMon && todayIdx >= 6;
 }
+
+// Keep everything on this phone. '' when it is saved, else why the phone would not: 'blocked' (cookies off, some private windows) or 'full'.
+export function savePhone(key, state) { try { localStorage.setItem(key, JSON.stringify(state)); return ''; } catch (e) { return e?.name === 'SecurityError' ? 'blocked' : 'full'; } }
+export const cannotSaveText = (why, signedIn) => `<b>FU£L cannot save on this phone.</b> ${signedIn ? 'What you change still goes to your account, but only while you have signal.' : 'What you change is gone when you close it.'} ${why === 'blocked' ? 'The browser is blocking it: open FU£L in a normal window, not a private one, and allow cookies.' : 'Free up some space on the phone and this goes away.'}`;

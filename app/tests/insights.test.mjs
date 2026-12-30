@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { endOfSundayAfter, trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue } from '../insights.js';
+import { endOfSundayAfter, trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue, savePhone, cannotSaveText } from '../insights.js';
 
 const d = (s) => new Date(s).getTime();
 const day = (x) => x.toDateString();
@@ -64,4 +64,14 @@ test('check-in due on the Sunday of a planned week, for last week on Monday, nev
   assert.equal(checkinDue({ weekKey: '2026-10-12', thisMon: '2026-10-19', todayIdx: 1, planned: true, hasCheckin: false }), true);
   assert.equal(checkinDue({ weekKey: '2026-10-19', thisMon: '2026-10-19', todayIdx: 6, planned: true, hasCheckin: true }), false);
   assert.equal(checkinDue({ weekKey: '2026-10-19', thisMon: '2026-10-19', todayIdx: 6, planned: false, hasCheckin: false }), false);
+});
+test('a phone that cannot save says so, and what it says is true signed in and signed out', () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), storage = (get) => Object.defineProperty(globalThis, 'localStorage', { get, configurable: true }), err = (name) => () => { throw Object.assign(new Error('no'), { name }); };
+  try {
+    const box = {}; storage(() => ({ setItem: (k, v) => { box[k] = v; } })); assert.equal(savePhone('k', { a: 1 }), ''); assert.equal(box.k, '{"a":1}');
+    storage(() => ({ setItem: err('QuotaExceededError') })); assert.equal(savePhone('k', {}), 'full');
+    storage(err('SecurityError')); assert.equal(savePhone('k', {}), 'blocked'); // cookies blocked: even looking at localStorage throws
+  } finally { if (real) Object.defineProperty(globalThis, 'localStorage', real); else delete globalThis.localStorage; }
+  assert.match(cannotSaveText('full', false), /gone when you close/); assert.match(cannotSaveText('full', false), /Free up some space/); assert.match(cannotSaveText('blocked', false), /normal window/);
+  for (const why of ['full', 'blocked']) { const t = cannotSaveText(why, true); assert.doesNotMatch(t, /gone/); assert.match(t, /account/); assert.match(t, /signal/); } // signed in, the change still reaches the account
 });
