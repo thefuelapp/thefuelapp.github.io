@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, basis, pairUp, stored, timeIt, firstNote, freshNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, guestChanged, drops, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, basis, pairUp, stored, timeIt, firstNote, freshNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, guestChanged, drops, setReferral, claimMates, openOnSavedPlan } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek, poolFor, mainsIn } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -18,7 +18,7 @@ const KEY = 'fuel:v1';
 const APP_VERSION = 'v111';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
-  ['v111', '30 Dec 2026', 'FU£L is quicker. It opens sooner on a bad connection, “Plan my week for me” takes less time, and meal photos you have seen before are there at once, even with a bad signal. If you are paying for FU£L, the app now opens by itself when the payment has gone through, however long it took you.'],
+  ['v111', '30 Dec 2026', 'FU£L is quicker. It opens sooner on a bad connection, and straight away if you have paid, “Plan my week for me” takes less time, and meal photos you have seen before are there at once, even with a bad signal. When you pay for FU£L, the app opens by itself once the payment has gone through, however long it took you.'],
   ['v110', '27 Dec 2026', 'You can sign up for the January Challenge as soon as it opens: look on Home. FU£L is now £19.99 a year or £3.99 a month for new people, and if you already have it, nothing changes for you. Meal names fit on the week grid, and your shop list shows the whole product name.'],
   ['v109', '27 Dec 2026', 'Getting ready for January: Lock-In, a place to post your week, your streak or your budget, copy someone else\'s week in a tap, and take on the January Challenge. It shows up under More when it opens.'],
   ['v108', '27 Dec 2026', 'Share your week as a link. Anyone who opens it sees the meals, the cost and the protein, and can copy the whole week into their own FU£L in one tap, sized to their targets. The picture for your Story is new too, with your meals on it.'],
@@ -519,6 +519,7 @@ async function boot() {
   v.addEventListener('pointerdown', onDragStart);
   v.addEventListener('touchmove', (e) => { if (drag.active) e.preventDefault(); }, { passive: false });
   v.addEventListener('contextmenu', (e) => { if (e.target.closest('.cell')) e.preventDefault(); });
+  let early = openOnSavedPlan(S.owner); // paid: straight in, before the account has loaded
   render();
   const couldReport = reportsOn(); fetchPrices().then((rows) => { if (rows?.length || reportsOn() !== couldReport) { layPrices(cachedRows()); if (document.getElementById('sheet').hidden && !document.activeElement?.matches('input, textarea')) render(); } }).catch(() => {}); // after the first draw, and never in the way of it
   // No sign-in wall: the free week opens straight into set-up. The door only appears once the free week is over and nothing else unlocks it.
@@ -529,6 +530,7 @@ async function boot() {
   onCloudChange(async () => {
     drawCannotSave(); // what it says depends on being signed in
     const gated = gateScreen(); pwOver();
+    if (gated && early) { early = false; closeSheet(); if (CM.id) cmClose(); } // let in on the phone's word and the server says no: nothing opened since stays in front of the door
     if (introOpen() && !INTRO.step) introStep(0); // the welcome screen: "Sign in" goes once they have
     if (cloud.user && !S.settings.onboarded && !S.owner) { if (S.setupFirst) S.signedOutEdits = 1; else S.updatedAt = null; } // signed in on the welcome screen: only a week from a shared link is worth asking about, or the account's copy it is
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
