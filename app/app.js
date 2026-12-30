@@ -439,7 +439,7 @@ function layPrices(rows) {
 async function boot() {
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
   captureAttribution(); carryCodeToHomeScreen(); setOptOut(() => S.settings?.countSteps === false); trialStart();
-  { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = 14; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); }).catch(() => {}); } // a creator's code: 14 free days, and the set-up screen says whose
+  { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = 14; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, 5].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: 14 free days, and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again
   { const m = savedMateCode(); if (m && !S.mate) S.mate = { ...m }; else if (S.mate?.code && !m) try { localStorage.setItem('fuel:mate', JSON.stringify({ code: S.mate.code, secret: S.mate.secret })); } catch {} }
   track('open'); if (isStandalone() && !isNative()) track('home');
   try {
