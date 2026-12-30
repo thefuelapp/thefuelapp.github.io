@@ -149,7 +149,8 @@ The code is `supabase/functions/payment-webhook/index.ts` (in this repo since 27
    upserts `entitlements` with `plan = 'lifetime'`, `source = 'stripe:<session>|<payment intent>'` using the service-role key that
    Supabase gives every function. It then records the sale for creator commission (`record_purchase`).
 3. On `charge.refunded` it voids the commission and, for a full refund, deletes the `entitlements` row for that payment.
-4. The app polls `entitlements` when it comes back to the foreground and for 90 seconds after a Buy tap.
+4. The app polls `entitlements` when it comes back to the foreground and after a Buy tap: for 90 seconds, or for
+   half an hour while the Pay button is on screen (`app.js: payCheckDue`).
 
 Other ways a row gets there: `redeem_code()` (promo codes, `schema.sql` / `hardening.sql`), `claim_mates()` (`growth.sql`), or by hand in the SQL editor.
 
