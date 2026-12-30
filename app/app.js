@@ -1211,7 +1211,9 @@ async function autoPlanSheet(r, seed, extra = {}) {
   if (st.avg < S.settings.proteinTarget) notes.push(`It comes to ${S.settings.proteinTarget - st.avg}g a day under your protein target. A snack closes the gap.`);
   if (S.settings.kcalTarget && st.avgKcal < S.settings.kcalTarget * 0.93) notes.push(`It comes to ${st.avgKcal.toLocaleString()} kcal a day against your ${S.settings.kcalTarget.toLocaleString()}: meals stay in line with the recipes, so a snack or two fills the rest.`);
   const T = shopTotals(w); const under = S.settings.budget - food;
-  const shops = T.ranked.filter((x) => x.lines.length).map((x) => `<div class="${x === T.best ? 'best' : ''}"><b>${esc(P.SHOP_NAMES[x.shop])}</b>${x === T.best ? '<em>Cheapest</em>' : ''}<span>${P.gbp(x.weekly)}</span></div>`).join('');
+  // the iPhone app's free version: your own shop's price, a padlock on the others, and a fixed order that gives nothing away (as in shop-switcher.js)
+  const free = isLocked(), top = free ? T.chosen : T.best, list = free ? P.SHOPS.map((s) => T.byShop[s]).filter(Boolean) : T.ranked;
+  const shops = list.filter((x) => x.lines.length).map((x) => `<div class="${x === top ? 'best' : ''}"${free && x !== top ? ' role="button" data-action="paywall" data-lock="compare"' : ''}><b>${esc(P.SHOP_NAMES[x.shop])}</b>${x === top && !free ? '<em>Cheapest</em>' : ''}<span>${free && x !== top ? lockMark() : P.gbp(x.weekly)}</span></div>`).join('');
   const img = `<p class="lit">${numWord(st.filled)} meal${st.filled === 1 ? '' : 's'}. <b>${st.avg}g</b> of protein a day. <b>${P.gbp(food)}</b> at ${esc(shop)}${under > 0.004 ? `, <b>${P.gbp(under)}</b> under your budget` : ''}.</p><div class="shoprows onp">${shops}</div>`;
   const changed = (extra.changed || []).filter(Boolean);
   openSheet(`<span class="lbl">Your week is planned</span>
