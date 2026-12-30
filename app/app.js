@@ -1808,7 +1808,7 @@ function refreshTrialPill() { const b = document.querySelector('.brandbar .trial
 // ---------- the paywall. The iPhone app: once after the first week is planned, and from any lock. The website: from Upgrade, and on the door ----------
 // App Review 3.1.2: the yearly plan leads with what it works out at a month, and the amount billed ("£19.99/year") sits beside it, larger. The
 // free trial and the saving never appear without it. The length, the price, how to cancel and links to the Terms and Privacy are all on the screen.
-const PW = { why: '', plan: 'yearly', busy: false };
+const PW = { why: '', plan: 'yearly', busy: false, got: null }; // got: did the App Store answer? null while it is being asked
 const PW_WHY = {
   first: ['Your week is planned.', 'Now make every week this easy, and this cheap.'],
   upgrade: ['Every week, sorted.', 'On the yearly plan, less than half a meal deal a month.'], pill: ['Every week, sorted.', 'On the yearly plan, less than half a meal deal a month.'], settings: ['Every week, sorted.', 'On the yearly plan, less than half a meal deal a month.'],
@@ -1828,9 +1828,10 @@ function paywall(why = '') {
   if (!tiered() && (!canSell() || !cloud.user)) { buySheet(); return; }
   if (tiered() ? premium() : paidUp()) { toast('You already have Premium.'); return; }
   PW.why = why; PW.busy = false; if (!S.pwSeen) { S.pwSeen = true; save(); }
-  closeSheet(); renderPaywall(); haptic('tap');
-  if (tiered()) iapSync().then(() => { if (!document.getElementById('paywall').hidden) renderPaywall(); }); // fresh prices, and whether the trial is still on offer
+  closeSheet(); if (tiered()) askShop(); else renderPaywall(); haptic('tap');
 }
+// Fresh prices, and whether the trial is still on offer. Also the paywall's Try again, for when the App Store did not answer or had nothing to sell.
+function askShop() { PW.got = null; renderPaywall(); iapSync().then((ok) => { PW.got = ok; if (!document.getElementById('paywall').hidden) renderPaywall(); }); }
 // The paywall once, the first time someone leaves Plan with a week planned (or keeps a "Plan my week for me" week).
 function firstPaywall() { if (tiered() && !premium() && !S.pwSeen && everPlanned()) setTimeout(() => { if (!S.pwSeen && !premium()) paywall('first'); }, 450); }
 function closePaywall() { const el = document.getElementById('paywall'); el.hidden = true; el.innerHTML = ''; PW.busy = false; }
@@ -1854,8 +1855,8 @@ function webCta(cls) { const { f } = offerNow(); return f ? `<a class="${cls}" h
 function renderPaywall() {
   const el = document.getElementById('paywall'), web = !tiered(); if (web && !canSell()) return;
   const was = el.hidden ? 0 : el.scrollTop, { f, trial } = offerNow(); const [h, sub] = PW_WHY[PW.why] || PW_WHY.upgrade;
-  const cta = !f ? 'Prices are loading…' : trial ? `Start my ${trial}-day free trial` : `Subscribe for ${esc(f.price)} a ${f.per}`;
-  const line = !f ? (iapReady() ? 'Asking the App Store…' : 'Buying is not switched on in this build yet.') : trial ? `${trial} days free, then ${esc(f.price)} a ${f.per}. Cancel before then and you pay nothing.` : `${esc(f.price)} a ${f.per}. Cancel any time.`;
+  const cta = !f ? (!iapReady() ? 'Not on sale yet' : PW.got === null ? 'Prices are loading…' : 'Try again') : trial ? `Start my ${trial}-day free trial` : `Subscribe for ${esc(f.price)} a ${f.per}`;
+  const line = !f ? (!iapReady() ? 'Buying is not switched on in this build yet.' : PW.got === null ? 'Asking the App Store…' : PW.got ? 'Premium is not on sale right now. Try again later.' : 'The App Store did not answer. Check your signal and try again.') : trial ? `${trial} days free, then ${esc(f.price)} a ${f.per}. Cancel before then and you pay nothing.` : `${esc(f.price)} a ${f.per}. Cancel any time.`;
   const fine = f ? `Paid with your Apple ID${trial ? ' when the free trial ends' : ' when you confirm'}. Renews every ${f.per} at ${esc(f.price)} until you cancel, at least 24 hours before the end of the period, in your iPhone Settings → your name → Subscriptions. No account needed.` : '';
   el.innerHTML = `<div class="pwwrap${el.hidden ? ' in' : ''}">
     <div class="pwhero"><div class="pwshots" aria-hidden="true">${['curry', 'fajitas', 'chilli'].map((k) => `<img src="img/meals/${k}.jpg" alt="">`).join('')}</div>
@@ -1863,7 +1864,7 @@ function renderPaywall() {
       <h1>${esc(h)}</h1><p class="pwsub">${esc(sub)}</p></div>
     <ul class="pwperks">${pwPerks().map(([i, t, d]) => `<li><span class="pwic">${ic(i, 18)}</span><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>
     ${planCards()}
-    ${web ? webCta('pwcta') : `<button class="pwcta" data-action="pw-buy" ${f && iapReady() && !PW.busy ? '' : 'disabled'}>${PW.busy ? 'One moment…' : cta}</button>
+    ${web ? webCta('pwcta') : `<button class="pwcta" data-action="${f ? 'pw-buy' : 'pw-ask'}" ${(f || PW.got !== null) && iapReady() && !PW.busy ? '' : 'disabled'}>${PW.busy ? 'One moment…' : cta}</button>
     <p class="pwline">${line}</p>${fine ? `<p class="pwfine">${fine}</p>` : ''}`}
     ${iapMock() ? '<p class="pwmock">Test build: nothing is charged.</p>' : ''}
     <p class="pwlinks">${web ? `<button data-action="gate-refresh">I've paid, refresh</button>` : '<button data-action="iap-restore">Restore purchases</button>'}<span>·</span><a href="terms.html">Terms</a><span>·</span><a href="privacy.html">Privacy</a></p></div>`;
@@ -2510,6 +2511,7 @@ function onAction(e) {
   else if (a === 'gate-refresh') { recheckAccess(true); }
   else if (a === 'pw-plan') { PW.plan = el.dataset.plan; if (el.closest('#gate')) gateScreen(); else renderPaywall(); document.querySelector(`${el.closest('#gate') ? '#gate' : '#paywall'} [data-plan="${PW.plan}"]`)?.focus({ preventScroll: true }); }
   else if (a === 'pw-close') { closePaywall(); }
+  else if (a === 'pw-ask') { askShop(); }
   else if (a === 'pw-buy' || a === 'iap-buy') { pwBuy(el); }
   else if (a === 'paywall') { paywall(el.dataset.why || ''); }
   else if (a === 'web-manage') { if (/^iap:/.test(cloud.planSource || '')) window.open(iapManageURL(), '_blank'); else if (CONFIG.BILLING_PORTAL_URL) window.open(CONFIG.BILLING_PORTAL_URL, '_blank', 'noopener'); else location.href = 'support.html'; }
