@@ -365,6 +365,20 @@ export function tubPlan(recipe, grid, cookDay = 0, fresh = {}) {
   return { total: days.length, fridge, freezer, late, eatBy };
 }
 
+// Cooked rice keeps ONE day in the fridge: the day it is cooked (fridge day 1) and the next. What is eaten later than that is frozen, or cooked on the day when the
+// dish does not freeze (notFromBatch). Known by the ingredient's name, so a person's own recipe, a shared one and a changed one follow the same rule.
+const RICE = /\b(rice|basmati|arborio|risotto|paella)\b/i, NOT_RICE = /noodle|cake|vinegar|paper|wine|flour|cracker|krispies|cauliflower|milk/i;
+export const isRice = (item) => RICE.test(item?.name || '') && !NOT_RICE.test(item.name);
+export function riceKeeps(recipe, ingredients) {
+  const ing = byId(ingredients); if (!(recipe.ingredients || []).some((x) => isRice(ing[x.id]))) return recipe;
+  return { ...recipe, rice: true, fridgeDays: Math.min(recipe.fridgeDays, 2) };
+}
+/** a rice dish that does not freeze, eaten later than the batch keeps: that portion is cooked on the day */
+export const notFromBatch = (recipe, d, cookDay) => !!recipe?.rice && !recipe.freezer && recipe.cookMinutes > 0 && cookAge(d, cookDay) >= recipe.fridgeDays;
+/** how long to say it keeps, in days (1 for rice), and in words */
+export const keepsDays = (recipe) => (recipe.rice ? Math.min(1, recipe.fridgeDays) : recipe.fridgeDays);
+export const keepsFor = (recipe) => { const n = keepsDays(recipe); return `${n} day${n === 1 ? '' : 's'}`; };
+
 export function runSheet(portions, recipes) {
   const rec = byId(recipes);
   const list = Object.entries(portions)

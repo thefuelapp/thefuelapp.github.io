@@ -5,7 +5,8 @@ import { openApp } from './helpers/app-in-node.mjs';
 const json = (f) => JSON.parse(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8')).items, RECIPES = json('recipes.json'), INGREDIENTS = json('ingredients.json');
 const RICE = INGREDIENTS.filter((i) => /basmati|\brice\b/i.test(i.name) && !/noodle|cake|vinegar|paper/i.test(i.name)).map((i) => i.id); // rice you cook, whatever its id is
 const MON = '2026-12-28', LINE = /Rice: freeze cooked rice the same day/;
-const cookWith = (app, id) => { const r = RECIPES.find((x) => x.id === id), slot = r.slots.find((s) => s !== 'snack') || 'lunch', w = app.week(); w.grid.forEach((d) => { d.breakfast = d.lunch = d.dinner = null; }); w.grid[2][slot] = id; w.portions = { [id]: 1 }; return app.run('renderCook()'); };
+// Monday, so it is a tub from the Sunday cook: later in the week a rice dish that does not freeze is cooked on the day, not batched (rice-one-day.test.mjs)
+const cookWith = (app, id) => { const r = RECIPES.find((x) => x.id === id), slot = r.slots.find((s) => s !== 'snack') || 'lunch', w = app.week(); w.grid.forEach((d) => { d.breakfast = d.lunch = d.dinner = null; }); w.grid[0][slot] = id; w.portions = { [id]: 1 }; return app.run('renderCook()'); };
 
 test('Cook gives the rice advice for every batch-cooked dish with rice in it', async () => {
   const app = await openApp({ at: `${MON}T12:00`, state: { activeWeek: MON, monFirst: true, tab: 'cook', settings: { onboarded: true } } });
