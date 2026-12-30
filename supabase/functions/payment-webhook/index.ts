@@ -10,7 +10,7 @@
 // The app sends the buyer to the Payment Link with ?client_reference_id=<supabase user id>&prefilled_email=<email>,
 // so the session carries the user id. If it's missing, we fall back to matching the email.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { decide, later, mayWrite, subSource } from './lib.mjs';
+import { decide, later, mayWrite, subsOf, subSource } from './lib.mjs';
 
 async function verifyStripe(req: Request, body: string): Promise<boolean> {
   const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET') || '';
@@ -28,6 +28,9 @@ async function verifyStripe(req: Request, body: string): Promise<boolean> {
   const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
   return v1s.some((v) => same(hex, v));
 }
+// The row a subscription belongs to. The database narrows it down; subsOf makes sure it is that id and not a longer one.
+// deno-lint-ignore no-explicit-any
+async function rowOf(admin: any, sub: string) { const { data, error } = await admin.from('entitlements').select('user_id, expires_at, source').like('source', `stripe:%${sub}%`); return { row: (data || []).find((r: { source: string }) => subsOf(r.source).includes(sub)) || null, error }; }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
@@ -53,17 +56,20 @@ Deno.serve(async (req) => {
   if (act.do === 'ignore') return new Response(`ignored: ${act.why}`);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   if (act.do === 'end') {
-    const { data: gone, error } = await admin.from('entitlements').delete().eq('source', subSource(act.sub)).select('user_id');
+    const { row, error } = await rowOf(admin, act.sub);
     if (error) return new Response(error.message, { status: 500 });
-    console.log(JSON.stringify({ sub: act.sub, ended: true, accessRemoved: gone?.length || 0 })); return new Response('ok');
+    const left = subsOf(row?.source).filter((x: string) => x !== act.sub), t = admin.from('entitlements'); // paid twice: the other one still counts
+    const { data: gone, error: e2 } = !row ? { data: [], error: null } : await (left.length ? t.update({ source: subSource(left.join('+')) }) : t.delete()).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
+    if (e2 || (row && !gone?.length)) return new Response(e2?.message || 'changed meanwhile, try again', { status: 503 });
+    console.log(JSON.stringify({ sub: act.sub, ended: true, accessRemoved: left.length ? 0 : gone?.length || 0 })); return new Response('ok');
   }
   if (act.do === 'extend') {
-    const { data: row, error } = await admin.from('entitlements').select('user_id, expires_at, source').eq('source', subSource(act.sub)).maybeSingle();
+    const { row, error } = await rowOf(admin, act.sub);
     if (error) return new Response(error.message, { status: 500 });
     // The first invoice can arrive before the checkout that says whose it is. Ask Stripe to send it again; the checkout gives a short pass meanwhile.
     if (!row) { console.log(JSON.stringify({ sub: act.sub, problem: 'invoice paid, no account yet' })); return new Response('no account for this subscription yet', { status: act.first ? 503 : 202 }); }
-    const { error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', subSource(act.sub));
-    if (e2) return new Response(e2.message, { status: 500 });
+    const { data: done, error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
+    if (e2 || !done?.length) return new Response(e2?.message || 'changed meanwhile, try again', { status: 503 });
     return new Response('ok');
   }
   const s = act.session;
@@ -83,9 +89,10 @@ Deno.serve(async (req) => {
     const { data: row, error: e0 } = await admin.from('entitlements').select('plan, expires_at, source').eq('user_id', userId).maybeSingle();
     if (e0) return new Response(e0.message, { status: 500 });
     if (!mayWrite(row, act.sub)) { console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'this account already has access another way: check whether to refund' })); return new Response('already has access'); }
-    const mine = row?.source === subSource(act.sub);
-    const { error: e1 } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: mine ? later(row!.expires_at, act.until) : act.until, source: subSource(act.sub), updated_at: new Date().toISOString() });
+    const had = subsOf(row?.source), all = [...new Set([...had, act.sub])], second = had.length > 0 && !had.includes(act.sub) && Date.parse(row!.expires_at) > Date.now();
+    const { error: e1 } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: had.length ? later(row!.expires_at, act.until) : act.until, source: subSource(all.join('+')), updated_at: new Date().toISOString() });
     if (e1) return new Response(e1.message, { status: 500 });
+    if (second) { console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'this account now pays for two subscriptions: check whether to refund one' })); return new Response('ok'); } // no second commission
   } else {
   const intentId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id || '';
   const { error } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'lifetime', expires_at: null, source: `stripe:${s.id}|${intentId}`, updated_at: new Date().toISOString() });

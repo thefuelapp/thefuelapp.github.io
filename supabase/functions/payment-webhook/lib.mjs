@@ -7,6 +7,8 @@ const DAY = 86400000, idOf = (x) => (typeof x === 'string' ? x : x?.id || '');
 const SUB = /^sub_[A-Za-z0-9]+$/;
 const plus = (seconds) => new Date(seconds * 1000 + GRACE_DAYS * DAY).toISOString();
 export const subSource = (id) => `stripe:${id}`;
+/** the subscriptions a row stands for. Usually one; somebody who paid twice has both, 'stripe:sub_A+sub_B', so ending one leaves the other */
+export const subsOf = (source) => (/^stripe:sub_/.test(source || '') ? source.slice(7).split('+') : []);
 
 /** the subscription an invoice belongs to (the field moved in Stripe's 2025 API versions) */
 export const invoiceSub = (inv) => idOf(inv?.subscription) || idOf(inv?.parent?.subscription_details?.subscription);
@@ -42,7 +44,7 @@ export function decide(evt, now = Date.now()) {
 /** May a subscription write this account's row? Never over access that is better or came another way (lifetime, founder, a year or term pass, mates, Apple). */
 export function mayWrite(row, sub, now = Date.now()) {
   if (!row) return true;
-  if (row.source === subSource(sub)) return true;
+  if (subsOf(row.source).length) return true; // its own row, or a second subscription beside the first
   return !!row.expires_at && Date.parse(row.expires_at) <= now;
 }
 /** A late or repeated event must never shorten what has been paid for. */
