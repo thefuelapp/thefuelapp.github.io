@@ -62,7 +62,7 @@ export function money(amount, product) {
 export function planFacts(plans) {
   const y = plans?.yearly?.product, m = plans?.monthly?.product, out = {};
   if (y) out.yearly = { id: y.identifier, price: y.priceString, per: 'year', perMonth: money(Math.ceil((y.price / 12) * 100) / 100, y), trialDays: introDays(y) };
-  if (m) out.monthly = { id: m.identifier, price: m.priceString, per: 'month', trialDays: 0 };
+  if (m) out.monthly = { id: m.identifier, price: m.priceString, per: 'month', trialDays: 0, yearTotal: money(m.price * 12, m) };
   if (y && m && m.price > 0) { const save = Math.round((1 - y.price / (m.price * 12)) * 100); if (save > 0) out.yearly.save = save; }
   return out;
 }
@@ -72,6 +72,20 @@ export function trialFor(facts, { appleEligible = null, phoneUsed = false } = {}
   if (!facts?.trialDays || phoneUsed || appleEligible === false) return 0;
   return facts.trialDays;
 }
+// The next day money is taken after buying now: the end of the trial, or one period on. 31 January plus a month is the last day of February.
+export function nextCharge(now, trialDays, per) {
+  if (trialDays) return new Date(now.getTime() + trialDays * 86400000);
+  const d = new Date(now), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + (per === 'year' ? 12 : 1));
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d;
+}
+// RevenueCat's error codes, said plainly. Only what is known is said: a failed payment is not always an uncharged one, so it never promises that.
+const PROBLEMS = {
+  2: 'The App Store had a problem. Try again in a minute.', 3: 'Purchases are switched off on this iPhone. Check Screen Time, or ask whoever manages it.', 5: 'That plan is not on sale right now. Try again later.',
+  6: 'This Apple ID already has Premium. Tap Restore purchases.', 7: 'This Apple ID’s Premium is on another FU£L account. Sign in to that one, or tap Restore purchases.', 10: 'No signal, so the App Store could not finish. Check it and try again.',
+  15: 'The App Store is still busy with the last tap. Give it a moment.', 20: 'Waiting for approval. Premium comes on by itself once the purchase is approved.',
+};
+PROBLEMS[35] = PROBLEMS[10]; PROBLEMS[32] = PROBLEMS[2];
+export const buyProblem = (e) => PROBLEMS[String(e?.code ?? '')] || 'The purchase did not go through. Try again.';
 export const cancelled = (e) => e?.userCancelled === true || String(e?.code) === '1' || /cancel/i.test(String(e?.message || ''));
 
 // ---- this phone's Premium ----
@@ -121,14 +135,14 @@ export async function iapBuy(plan = 'yearly') {
     const { customerInfo } = await plugin('Purchases').purchasePackage({ aPackage: pkg });
     const sub = apply(customerInfo);
     return sub ? { ok: true, sub } : { ok: false, error: 'Paid, but Premium has not switched on yet. Tap Restore purchases in a moment.' };
-  } catch (e) { return cancelled(e) ? { ok: false, cancelled: true } : { ok: false, error: e?.message || 'The purchase did not go through.' }; }
+  } catch (e) { return cancelled(e) ? { ok: false, cancelled: true } : { ok: false, error: buyProblem(e) }; }
 }
 // "Restore purchases": Apple requires the button. Finds a subscription on this Apple ID and puts it on this phone (and account).
 export async function iapRestore() {
   if (!(await iapSync())) return { ok: false, error: 'The App Store did not answer. Check your signal and try again.' };
   if (iapMock()) { const sub = apply(mockInfo()); return { ok: !!sub, sub }; }
   try { const { customerInfo } = await plugin('Purchases').restorePurchases(); const sub = apply(customerInfo); return { ok: !!sub, sub }; }
-  catch (e) { return { ok: false, error: e?.message || 'Could not restore.' }; }
+  catch (e) { return cancelled(e) ? { ok: false, cancelled: true } : { ok: false, error: PROBLEMS[String(e?.code ?? '')] || 'Could not check for a purchase. Try again.' }; }
 }
 
 // ---- the pretend shop (no key, and mockAllowed()). Shaped like RevenueCat's answers so the code above runs unchanged. ----

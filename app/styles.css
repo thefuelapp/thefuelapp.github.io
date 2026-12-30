@@ -1496,42 +1496,66 @@ input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unic
 .gr-l, .rp-steps p, .rp-note, .rp-t h1, .mt-name, .recipe-row, .line .name, .cm-step, .wnlist p { overflow-wrap: anywhere; }
 
 /* ---------- v104: the paywall (the iPhone app). Above Cook mode and the door; sheets (the test-purchase confirm, sign-in) open above it. ---------- */
-#paywall { position: fixed; inset: 0; z-index: 46; background: var(--bg); color: var(--text); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* Every size here is in em, from one body size. On an iPhone that is the size picked in Settings (Dynamic Type), up to about twice the normal one. */
+#paywall { position: fixed; inset: 0; z-index: 46; background: var(--bg); color: var(--text); font: 400 17px/1.4 Manrope, -apple-system, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
 #paywall[hidden] { display: none; }
-.pwwrap { max-width: 520px; margin: 0 auto; padding: 0 20px calc(env(safe-area-inset-bottom) + 22px); } .pwwrap.in { animation: introIn .4s cubic-bezier(.2,.8,.2,1) both; }
-.pwhero { position: relative; margin: 0 -20px 16px; padding: calc(env(safe-area-inset-top) + 14px) 20px 0; }
-.pwshots { position: absolute; inset: 0 0 auto; height: 196px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
-.pwshots img { width: 100%; height: 100%; object-fit: cover; }
-.pwtop { position: relative; display: flex; align-items: center; justify-content: space-between; margin-bottom: 92px; }
-.pweyebrow { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .01em; padding: 8px 12px; background: var(--bg); border-radius: 10px; }
-.pweyebrow b { color: var(--mark); }
-.pwclose { background: var(--bg); border: 0; color: var(--text); font: 600 14px/1 Manrope, -apple-system, sans-serif; min-height: 44px; padding: 0 16px; border-radius: 999px; }
-#paywall h1 { position: relative; font-size: 34px; line-height: 1; letter-spacing: -.045em; margin: 0 0 7px; text-wrap: balance; }
-.pwsub { position: relative; font-size: 15.5px; color: var(--muted); margin: 0; line-height: 1.4; }
-.pwperks { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 9px; }
-.pwperks li { display: flex; gap: 11px; align-items: center; }
-.pwperks .pwic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--fill); color: var(--mark); }
-.pwperks b { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; }
-.pwperks small { display: block; font-size: 13px; color: var(--muted); line-height: 1.3; }
-/* The amount billed is the largest price on the card (App Review 3.1.2). */
-.pwplans { display: grid; gap: 10px; margin-bottom: 14px; }
-.pwplan { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; text-align: left; background: var(--panel); color: var(--text); border: 2px solid var(--edge); border-radius: 14px; padding: 14px 15px; font: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
-.pwplan:active { transform: scale(.985); }
-.pwplan.on { border-color: var(--accent); }
-.pw-radio { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--edge2); }
-.pwplan.on .pw-radio { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 6px); }
-.pw-l { flex: 1; min-width: 0; } .pw-l b { display: block; font-size: 17px; font-weight: 700; } .pw-l small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
-.pwplan.on .pw-l small { color: var(--text); }
-.pw-r { text-align: right; font-variant-numeric: tabular-nums; } .pw-r b { display: block; font-size: 17px; font-weight: 700; line-height: 1.15; } .pw-r i { font-style: normal; font-weight: 600; font-size: 13px; color: var(--muted); }
-.pw-r strong { display: block; font-size: 13px; font-weight: 600; margin-top: 3px; color: var(--muted); } .pwplan[data-plan=yearly] .pw-r strong { font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
-.pw-badge { position: absolute; top: -12px; left: 48px; font-style: normal; font-size: 13px; line-height: 1; font-weight: 800; letter-spacing: -.01em; background: var(--accent); color: var(--onac); padding: 5px 9px; border-radius: 7px; }
-.pwcta { display: block; width: 100%; border: 0; border-radius: 14px; padding: 18px; background: var(--accent); color: var(--onac); font: 800 17px/1.1 Manrope, -apple-system, sans-serif; letter-spacing: -.015em; text-align: center; text-decoration: none; cursor: pointer; }
-.pwcta:disabled { opacity: .5; } #gate a.go { text-align: center; text-decoration: none; }
-.pwline { text-align: center; font-size: 14px; font-weight: 600; margin: 10px 0 6px; }
-.pwfine { text-align: center; font-size: 12px; line-height: 1.45; color: var(--muted); margin: 8px 4px; } #gate p.pwfine { font-size: 12px; margin: 10px 4px; }
-.pwmock { text-align: center; font-size: 12px; color: var(--muted); margin: 6px 0; }
-.pwlinks { display: flex; justify-content: center; gap: 8px; align-items: center; font-size: 13px; margin: 6px 0 0; color: var(--muted); }
-.pwlinks button, .pwlinks a { background: none; border: 0; padding: 8px 2px; font: 600 13px Manrope, -apple-system, sans-serif; color: var(--text); text-decoration: none; }
+@supports (-webkit-touch-callout: none) { #paywall { font: -apple-system-body; font-family: Manrope, -apple-system, sans-serif; } }
+.pwscroll, .pwfoot, .pwclose { font-size: clamp(15px, 1em, 34px); }
+.pwscroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pwhero, .pwbody, .pwfoot { width: 100%; max-width: 480px; margin: 0 auto; }
+.pwhero { position: relative; }
+#paywall h1 { font-size: 2.05em; line-height: 1.02; letter-spacing: -.045em; margin: 0 22px .22em; outline: 0; text-wrap: balance; }
+.pwsub { color: var(--muted); margin: 0 22px; font-size: .92em; line-height: 1.4; } .pwsub b { color: var(--text); font-weight: 700; }
+.pwclose { position: absolute; z-index: 4; right: 14px; top: calc(env(safe-area-inset-top) + 14px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); }
+.pwclose::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: rgba(var(--pgc), .55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px var(--line); } .pwclose svg { position: relative; }
+/* their week, in the bowls it will be eaten from: the photos are all one dish from above, so a round crop leaves the food and drops the photo's edges */
+.pwbowls { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; --bowl: 188px; padding: calc(env(safe-area-inset-top) + 12px) calc(50% - var(--bowl) / 2) 12px; } .pwbowls::-webkit-scrollbar { display: none; }
+.pwbowls figure { flex: none; width: var(--bowl); margin: 0; scroll-snap-align: center; text-align: center; }
+.pwbowls img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 44%; border-radius: 50%; }
+.pwbowls figcaption { margin-top: .4em; font-size: .78em; line-height: 1.3; color: var(--muted); } .pwbowls figcaption b { display: block; color: var(--text); font-weight: 700; }
+.pwbowls figcaption span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+@supports (animation-timeline: view()) { .pwbowls figure { animation: pwbowl linear both; animation-timeline: view(inline); } .pwbowls figcaption { animation: pwcap linear both; animation-timeline: view(inline); } }
+@keyframes pwbowl { 0%, 100% { transform: scale(.62); } 50% { transform: scale(1); } }
+@keyframes pwcap { 0%, 30%, 70%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* what Premium adds: a till receipt, not tiles */
+.pwbody { padding: 0 22px 6px; }
+.pwunder strong { color: var(--text); font-weight: 700; }
+.pwmark { margin: 1.1em 0 .4em; font-size: .88em; font-weight: 700; } .pwmark b { color: var(--mark); }
+.pwgets { margin: 0; font-size: .88em; } .pwgets div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: .45em 0; border-top: 1px solid var(--line); }
+.pwgets dt { font-weight: 600; } .pwgets dd { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pwplus { margin: .6em 0 1em; font-size: .82em; line-height: 1.4; color: var(--muted); }
+/* the two plans: a year of each, to scale */
+.pwplans { margin: .9em 0 .2em; display: grid; gap: .1em; container-type: inline-size; }
+.pwplan { display: grid; grid-template-columns: 1.7em 1fr auto; align-items: center; column-gap: .5em; width: 100%; padding: .42em 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pwtick { grid-row: 1; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--edge2); color: var(--onac); } .pwplan.on .pwtick { background: var(--accent); box-shadow: none; } .pwtick svg { width: .9em; height: .9em; stroke-width: 3.2; }
+.pwname { font-size: 1.12em; font-weight: 700; letter-spacing: -.02em; }
+.pwprice { text-align: right; white-space: nowrap; color: var(--muted); font-size: .92em; } .pwprice b { font-size: 1.35em; font-weight: 800; letter-spacing: -.035em; color: var(--text); font-variant-numeric: tabular-nums; }
+.pwbar { grid-column: 2 / -1; display: flex; align-items: center; gap: .6em; height: 1.3em; margin: .1em 0; } .pwbar i { flex: none; height: .55em; border-radius: 1em; background: var(--edge2); transform-origin: 0 50%; }
+.pwplan[data-plan=yearly] .pwbar i { background: var(--accent); } .pwbar em { font-style: normal; font-weight: 800; letter-spacing: -.02em; color: var(--mark); white-space: nowrap; }
+.pwunder { grid-column: 2 / -1; font-size: .82em; color: var(--muted); }
+.pwplan:not(.on) .pwname, .pwplan:not(.on) .pwprice b { opacity: .8; }
+/* the foot: when money moves, the button, the links */
+.pwfoot { flex: none; padding: 8px 22px env(safe-area-inset-bottom); position: relative; } .pwfoot::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.flow .pwfoot::before { display: none; }
+.pwdates { display: flex; align-items: center; gap: 12px; margin-bottom: .7em; font-size: .92em; line-height: 1.25; } .pwdates span:last-child { text-align: right; } .pwdates small { display: block; font-size: .85em; color: var(--muted); } .pwdates b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pwdates i { flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--edge2)); }
+.pwcta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.2em; border: 0; border-radius: 1.6em; padding: .7em 1em; background: var(--accent); color: var(--onac); font: inherit; font-size: 1.04em; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; text-align: center; text-decoration: none; cursor: pointer; transition: transform .12s; }
+.pwcta:active { transform: scale(.98); } .pwcta:disabled { opacity: .55; }
+.pwfine { font-size: .74em; line-height: 1.4; color: var(--muted); margin: .8em 0 0; text-align: center; text-wrap: pretty; }
+.pwnote { margin: 0 0 .7em; font-size: .88em; font-weight: 600; text-align: center; } .pwnote:empty { display: none; } .pwnote.bad { color: var(--text); }
+.pwlinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5em; margin: 0; } .pwlinks button, .pwlinks a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: .8em; font-weight: 600; color: var(--text); text-decoration: none; }
+.pwgone { margin: 1.3em 0; color: var(--muted); font-size: .92em; } .pwgone b { display: block; font-size: 1.2em; color: var(--text); letter-spacing: -.02em; }
+.pwwait .pwname, .pwwait .pwprice { height: 1.2em; width: 5em; border-radius: 1em; background: var(--fill); } .pwwait .pwprice { width: 7em; } .pwwait .pwplan .pwbar { height: .55em; border-radius: 1em; background: var(--fill); margin: .6em 0 1.4em; } .pwwait .pwplan { animation: pwpulse 1.4s ease-in-out infinite alternate; }
+@keyframes pwpulse { to { opacity: .45; } }
+/* big text, or a very short screen: the foot joins the scroll */
+#paywall.flow { display: block; overflow-y: auto; } #paywall.flow .pwscroll { overflow: visible; }
+.in .pwbowls { animation: pwrise .6s cubic-bezier(.2, .8, .2, 1) both; } .in .pwbar i { animation: pwgrow .7s .25s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes pwrise { from { opacity: 0; transform: translateY(26px); } } @keyframes pwgrow { from { transform: scaleX(0); } }
+@container (max-width: 15.5em) { .pwplan .pwprice { grid-column: 2 / -1; text-align: left; } .pwplan .pwbar { flex-wrap: wrap; height: auto; padding: .3em 0; } }
+@media (max-height: 700px) { .pwbowls { --bowl: 116px; padding-bottom: 8px; } .pwbowls figcaption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pwbowls figcaption b { display: none; } #paywall h1 { font-size: 1.75em; } .pwsub span { display: none; } }
+@media (min-width: 560px) { .pwbowls { width: 100vw; margin-left: calc(50% - 50vw); padding-left: 22px; padding-right: 22px; justify-content: safe center; gap: 14px; } .pwbowls figure, .pwbowls figcaption { animation: none; } } /* a computer: the whole week runs across the page */
+@media (prefers-reduced-motion: reduce) { .in .pwbowls, .in .pwbar i, .pwwait .pwplan { animation: none; } }
+#gate .pwplans { font-size: 17px; margin: 0 0 14px; } #gate .pwdates { font-size: 15.5px; } #gate a.pwcta { font-size: 17px; color: var(--onac); } #gate p.pwfine { font-size: 12.5px; margin: 12px 0; }
 .brandbar .trialpill.pill-pro::before { display: none; }
 .brandbar .trialpill.pill-pro { display: inline-flex; align-items: center; gap: 5px; }
 .lockic { display: inline-flex; vertical-align: -2px; opacity: .8; }
