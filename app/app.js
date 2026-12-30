@@ -596,13 +596,20 @@ async function applyReminders(say) {
 // at, the answer stays yes for half an hour: each time for the first two minutes after they come back, then about every 15 seconds. With no Pay button on
 // screen it stops after 90 seconds. Out of sight there is nobody to open it for, and coming back checks at once.
 const payCheckDue = ({ now, buyAt, shownAt, lastAt, waiting, hidden }) => !hidden && now - buyAt < (waiting ? 1800000 : 90000) && (now - Math.max(buyAt, shownAt) < 120000 || now - lastAt >= 15000);
-let recheckBusy = false;
-async function recheckAccess(manual) {
-  if (!cloud.enabled || !cloud.user || hasAccess() || recheckBusy) return;
-  recheckBusy = true;
-  try { await refreshAccess(); } catch {} finally { recheckBusy = false; }
-  if (hasAccess()) { S.buyStarted = 0; save(); track('paid'); closeSheet(); closePaywall(); gateScreen(); toast(cloud.planExpires ? 'Payment received. Premium is on. Thank you.' : 'You are in. FU£L is yours for life.'); if (!S.settings.onboarded) ensureIntro(); else render({ top: true }); }
-  else if (manual) toast('Not unlocked yet. Give it a few seconds and try again.');
+let recheckBusy = null, recheckAt = 0; // the look at the account that is under way, and since when
+function lookPaid() {
+  if (recheckBusy && Date.now() - recheckAt < 30000) return recheckBusy; // one that hangs is not waited for
+  recheckAt = Date.now(); const mine = recheckBusy = refreshAccess().catch(() => {}).then(() => {
+    if (recheckBusy !== mine) return; recheckBusy = null; // said and counted once
+    if (hasAccess()) { S.buyStarted = 0; save(); track('paid'); closeSheet(); closePaywall(); gateScreen(); toast(cloud.planExpires ? 'Payment received. Premium is on. Thank you.' : 'You are in. FU£L is yours for life.'); if (!S.settings.onboarded) ensureIntro(); else render({ top: true }); }
+  }); return mine;
+}
+async function recheckAccess(manual) { // manual: "I've paid, refresh", which always gets an answer
+  if (!cloud.enabled || !cloud.user || hasAccess()) return;
+  if (!manual) { lookPaid(); return; }
+  toast('Checking your payment…', 11000);
+  let t; const answer = await Promise.race([lookPaid().then(() => navigator.onLine !== false), new Promise((ok) => { t = setTimeout(ok, 10000); })]); clearTimeout(t);
+  if (!hasAccess()) toast(answer ? 'Not unlocked yet. Give it a few seconds and try again.' : 'No answer from FU£L. Check your signal and try again.', answer ? 2200 : 4000);
 }
 
 // On any sign-in (at boot or from the gate): take the account's saved copy if it's newer, otherwise send this phone's copy up if it has changed.
@@ -1509,7 +1516,8 @@ const PLANS = planScreens({ S, W: () => W(), save, render: (o) => render(o), esc
 const LOCK = lockIn({ S, W: () => W(), save, render: (o) => render(o), esc, ic, cloud, openSheet, closeSheet, toast, ask, accountSheet, haptic, recipe: (id) => recById(id), photo: (r) => photoImg(r), numbers: weekNumbers, streak: () => streakNow().weeks, locked: isLocked, today: () => todayISO(), sheetOpen: () => !document.getElementById('sheet').hidden, goLockIn: () => { if (S.tab !== 'lockin') { S.prevTab = SUB_SCREENS.includes(S.tab) ? S.prevTab : S.tab; S.tab = 'lockin'; save(); render({ top: true }); LOCK.opened(); } }, plans: PLANS, leave: () => screenBack() });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') LOCK.back(); });
 async function shareWeek() {
-  const card = await shareCard(W(), await PLANS.address(W())); if (!card) { toast('Plan some meals first'); return; }
+  const first = cloud.enabled && !S.mate?.code; if (first) toast('Making your link…', 45000);
+  const card = await shareCard(W(), await PLANS.address(W())); if (first) hideHint(); if (!card) { toast('Plan some meals first'); return; }
   const { blob, url, text } = card; const file = new File([blob], 'my-fuel-week.png', { type: 'image/png' });
   const ns = await nativeShare({ text, url, blob, fileName: 'my-fuel-week.png' }); if (ns) { if (ns === 'shared') track('shared'); return; }
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text, url }); track('shared'); return; } } catch (e) { if (e?.name === 'AbortError') return; }
@@ -2345,8 +2353,12 @@ async function refreshMates(force = false) {
   } catch {}
 }
 const shareBase = () => 'https://thefuelapp.github.io/';
+let linking = false, resetting = false; // on their way: a second tap does nothing
 async function shareMates() {
-  let m; try { m = await mateCode(); } catch { toast('Can’t make your link right now. Try again in a minute.'); return; }
+  if (linking) return; const first = !S.mate?.code; linking = true; if (first) toast('Making your link…', 45000); // after that the code is on this phone
+  let m;
+  try { m = await mateCode(); } catch { toast('Can’t make your link right now. Try again in a minute.'); return; } finally { linking = false; }
+  if (first) hideHint();
   S.mate = { ...(S.mate || {}), ...m }; save();
   const url = `${shareBase()}?c=${m.code}`;
   const text = `I plan my week of food with FU£L: high-protein meals, the cheapest shop, all cooked on Sunday. Your first week's free. If you plan a week with my link and make an account, it helps me get it free:`;
@@ -2762,7 +2774,7 @@ function dropPicked(target) {
   portionsFromGrid(); refreshPlan();
 }
 function showHint(text) { let h = document.getElementById('hint'); if (!h) { h = document.createElement('div'); h.id = 'hint'; document.body.appendChild(h); } h.textContent = text; h.classList.add('on'); }
-function hideHint() { document.getElementById('hint')?.classList.remove('on'); }
+function hideHint() { clearTimeout(toast.t); document.getElementById('hint')?.classList.remove('on'); }
 // A bar above the tab bar for a few seconds after a tick on the Shop list: one tap puts a mis-tapped line back.
 function showUndo(text, fn, ms = 5000) { let u = document.getElementById('undo'); if (!u) { u = document.createElement('div'); u.id = 'undo'; u.setAttribute('role', 'status'); u.innerHTML = '<span></span><button type="button">Undo</button>'; document.body.appendChild(u); } u.firstChild.textContent = text; u.lastChild.onclick = () => { hideUndo(); fn(); }; u.classList.add('on'); clearTimeout(showUndo.t); showUndo.t = setTimeout(hideUndo, ms); }
 function hideUndo() { clearTimeout(showUndo.t); document.getElementById('undo')?.classList.remove('on'); }
@@ -3030,7 +3042,8 @@ function onAction(e) {
     e.preventDefault(); const f = el.closest('form') || document.getElementById('signin-form'); const email = f?.email?.value?.trim(); const msg = f?.querySelector('#signin-msg');
     const show = (cls, text) => { if (msg) { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; } else toast(text); };
     if (!email) { show('bad', 'Type your email first.'); return; }
-    resetPassword(email).then(() => show('ok', `Reset link sent to ${email}. It can take a few minutes; check spam.`)).catch((err) => show('bad', `Couldn't send a reset link: ${err.message}`));
+    if (resetting) return; resetting = true; show('', 'Sending you a link…');
+    resetPassword(email).finally(() => { resetting = false; }).then(() => show('ok', `Reset link sent to ${email}. It can take a few minutes; check spam.`)).catch((err) => show('bad', `Couldn't send a reset link: ${err.message}`));
   }
   else if (a === 'newpass-skip') { try { localStorage.removeItem('fuel:newpass'); } catch {} closeSheet(); }
   else if (a === 'gate-retry') { location.reload(); }
@@ -3254,9 +3267,9 @@ function onSubmit(e) {
     const code = String(fd.get('code') || '').trim().slice(0, 40); const msg = f.querySelector('#code-msg'); const b = f.querySelector('button[type=submit]');
     const show = (cls, text) => { msg.hidden = false; msg.className = `signin-msg ${cls}`; msg.textContent = text; };
     if (b.disabled) return; if (!code) { show('bad', 'Type your code.'); return; }
-    b.disabled = true;
-    redeemCode(code).then((d) => { show('ok', `Code accepted. You have ${d.plan === 'founder' ? 'founder access' : 'full access'}${d.expires_at ? ` until ${fmtDate(String(d.expires_at).slice(0, 10))}` : ''}.`); setTimeout(() => { closeSheet(); gateScreen(); render(); }, 900); })
-      .catch((err) => { b.disabled = false; show('bad', err.message || 'Code not accepted'); });
+    b.disabled = true; msg.hidden = true; const said = b.textContent; b.textContent = 'Checking…'; let t; // a server that never answers: given up after 20 seconds, like signing in. If it did take the code, the next try says so
+    Promise.race([redeemCode(code), new Promise((_, no) => { t = setTimeout(() => no(new Error('No answer from FU£L. Check your signal, then try the code again.')), 20000); })]).finally(() => clearTimeout(t)).then((d) => { b.textContent = said; show('ok', `Code accepted. You have ${d.plan === 'founder' ? 'founder access' : 'full access'}${d.expires_at ? ` until ${fmtDate(String(d.expires_at).slice(0, 10))}` : ''}.`); setTimeout(() => { closeSheet(); gateScreen(); render(); }, 900); })
+      .catch((err) => { b.disabled = false; b.textContent = said; show('bad', err.message || 'Code not accepted'); });
     return;
   }
   if (f.id === 'link-form') {

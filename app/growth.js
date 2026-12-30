@@ -64,11 +64,14 @@ export function track(step) {
 }
 
 // This device's mate code: { code, secret }, made on first ask and kept on the phone.
+let making = null; // one request, however many ask for the code. One that hangs is given up after 20 seconds, like signing in
 export async function mateCode() {
   try { const m = JSON.parse(store.get('fuel:mate') || 'null'); if (m?.code && m?.secret) return m; } catch {}
-  const r = await rpc('make_mate_code', { p_anon: anonId() });
-  if (!r?.ok) throw new Error('no code');
-  const m = { code: r.code, secret: r.secret }; store.set('fuel:mate', JSON.stringify(m)); return m;
+  const mine = making ||= rpc('make_mate_code', { p_anon: anonId() }).then((r) => {
+    if (!r?.ok) throw new Error('no code'); const kept = savedMateCode(); if (kept) return kept; // a later try was quicker: that one stays
+    const m = { code: r.code, secret: r.secret }; store.set('fuel:mate', JSON.stringify(m)); return m; // kept, also when it comes too late for this tap
+  }).finally(() => { if (making === mine) making = null; });
+  let t; try { return await Promise.race([mine, new Promise((_, no) => { t = setTimeout(() => { if (making === mine) making = null; no(new Error('no answer')); }, 20000); })]); } finally { clearTimeout(t); }
 }
 export function savedMateCode() { try { return JSON.parse(store.get('fuel:mate') || 'null'); } catch { return null; } }
 export async function mateStatus() {
