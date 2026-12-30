@@ -1,4 +1,5 @@
 -- Fuel: run this once in Supabase → SQL Editor. Creates the two tables the app uses, locked down per user.
+-- Safe to run again: it only adds what is missing.
 create table if not exists public.user_state (
   user_id uuid primary key references auth.users(id) on delete cascade,
   data jsonb not null default '{}'::jsonb,
@@ -14,11 +15,11 @@ create table if not exists public.entitlements (
 alter table public.user_state enable row level security;
 alter table public.entitlements enable row level security;
 -- each user can read and write only their own state
-create policy "own state read"  on public.user_state for select using (auth.uid() = user_id);
-create policy "own state write" on public.user_state for insert with check (auth.uid() = user_id);
-create policy "own state update" on public.user_state for update using (auth.uid() = user_id);
+do $$ begin create policy "own state read"  on public.user_state for select using (auth.uid() = user_id); exception when duplicate_object then null; end $$;
+do $$ begin create policy "own state write" on public.user_state for insert with check (auth.uid() = user_id); exception when duplicate_object then null; end $$;
+do $$ begin create policy "own state update" on public.user_state for update using (auth.uid() = user_id); exception when duplicate_object then null; end $$;
 -- users can read their entitlement; only the service role (webhook / you in the dashboard) can write it
-create policy "own entitlement read" on public.entitlements for select using (auth.uid() = user_id);
+do $$ begin create policy "own entitlement read" on public.entitlements for select using (auth.uid() = user_id); exception when duplicate_object then null; end $$;
 
 -- To give someone access by hand (e.g. yourself, or a friend who paid you in cash):
 -- insert into public.entitlements (user_id, plan, expires_at, source)
@@ -38,6 +39,7 @@ create table if not exists public.promo_codes (
 );
 alter table public.promo_codes enable row level security;  -- no policies: only the function below can touch it
 
+do $first$ begin if to_regprocedure('public.redeem_code(text)') is null then   -- the first run only, down to the example codes
 create or replace function public.redeem_code(p_code text)
 returns json language plpgsql security definer set search_path = public as $$
 declare c promo_codes%rowtype; uid uuid := auth.uid(); exp timestamptz;
@@ -61,3 +63,4 @@ insert into public.promo_codes (code, plan, months, max_uses, note) values
   ('EXAMPLE-FOUNDER', 'founder', null, 1, 'example: the owner'),
   ('EXAMPLE-MATES', 'year', 12, 25, 'example: friends, one year each')
 on conflict (code) do nothing;
+end if; end $first$;
