@@ -1,0 +1,50 @@
+# Runs on every pull request, on the code as it would be after merging. It only reads and tests: merging to main is still the
+# only deploy, and a red result does not block a merge by itself.
+name: Tests
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # The tests run with no network at all, so whatever a branch's tests do, they cannot reach the live database.
+      - name: Cut the network off for the tests
+        run: |
+          cat > "$RUNNER_TEMP/offline" <<'END'
+          #!/bin/bash
+          exec sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" "PGLITE=$PGLITE" CI=true "$@"
+          END
+          chmod +x "$RUNNER_TEMP/offline"
+          curl -sS -m 20 -o /dev/null https://github.com
+          if "$RUNNER_TEMP/offline" curl -sS -m 5 -o /dev/null https://github.com; then echo "The network is not cut off"; exit 1; fi
+
+      # The same check as before a merge. It keeps the test output quiet, so if it fails, run the tests again to show which one.
+      - name: App check
+        run: |
+          "$RUNNER_TEMP/offline" npm run check || { "$RUNNER_TEMP/offline" npm test; exit 1; }
+
+      # Every file in supabase/tests runs, even if an earlier one fails. A new test file needs no change here.
+      - name: Database tests
+        if: ${{ !cancelled() }}
+        env:
+          PGLITE: ${{ runner.temp }}/pg/node_modules/@electric-sql/pglite/dist/index.js
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pg" --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.16
+          failed=0
+          for t in supabase/tests/*.test.mjs; do
+            echo "== $t"
+            "$RUNNER_TEMP/offline" node "$t" || failed=1
+          done
+          exit $failed
