@@ -276,6 +276,8 @@ export function firstNote(st) {
 }
 // A new phone, just signed in: it has nothing in common with the account yet (at: ''). How it stands now is noted, so that what is added before the account has loaded is known to be the latest there is, also after a restart. guest: the plan was made here without an account (true: with a planned week; otherwise when it was last changed), until an account has taken it.
 export function newHere(st, uid, guest) { st.owner = uid; renew({ ...asItStands(st, uid, ''), guest }); }
+// Changed while signed in, before the account has taken it: now it can belong to the person who signed in as much as to whoever made it. The next account to sign in is asked ('mixed').
+export function guestChanged(uid) { const c = agreed(uid); if (c?.guest && c.guest !== 'mixed') note({ ...c, guest: 'mixed' }); }
 // An answer older than what this phone last saw there. With no signal the website's offline copy hands out old answers, but a phone with a slow clock, on a version up to v110, can really have written one.
 // So the server itself is asked, with an update that changes nothing: those are never kept or answered from the phone.
 async function stillThere(uid, row) { const { data, error } = await cloud.client.from('user_state').update({ updated_at: row.updated_at }).eq('user_id', uid).eq('data->>updatedAt', row.data.updatedAt).select('user_id').then((r) => r, (e) => ({ error: e })); return !error && !!data?.length; }

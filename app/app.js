@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, basis, pairUp, stored, timeIt, firstNote, freshNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, drops, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, basis, pairUp, stored, timeIt, firstNote, freshNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, guestChanged, drops, setReferral, claimMates } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek, poolFor, mainsIn } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -124,6 +124,7 @@ function save(tick) { // save(true): a tick on the shopping list. It is an edit,
   carryOn(); // basics that follow a change into next week go with it: found out later, by looking at next week, they would count as an edit of their own
   const now = edits(), edited = now !== lastEdits;
   if (edited) { const last = S.updatedAt; S.updatedAt = stampAfter(last); S.planEdit = tick === true ? S.planEdit || last : S.updatedAt; if (tick !== true) timeIt(S); if (cloud.enabled && !cloud.user && !signedInHere() && S.settings?.onboarded) S.signedOutEdits = 1; } // used on sign-in: this phone was changed signed out, so ask before replacing its plan
+  if (edited && S.owner && (cloud.user ? cloud.user.id === S.owner : signedInHere())) guestChanged(S.owner);
   saveHere(now); if (edited) { pushStateSoon(syncable); if (syncAgain) syncLater(1500); } notePlanned(); // a change does not wait for the next try
 }
 // The phone would not save (full, or the browser blocks it): one box at the top of the page until it saves again or they tap OK. Told once, then left alone.
@@ -645,7 +646,14 @@ onUnsent(syncLater);
 async function syncOnSignIn() {
   clearTimeout(syncAgain); syncAgain = null; startSending(null); putOff = false;
   const who = cloud.user?.id, planned = (st) => Object.values(st?.weeks || {}).some((w) => Object.keys(w.portions || {}).length);
-  const guest = who && S.owner && S.owner !== who && agreed(S.owner)?.guest; if (guest === true || (guest && guest === S.updatedAt)) delete S.owner; // made on this phone without an account, and the account tried first never took it: it comes along to this one. Without a planned week only if nothing was changed since: that is the first person's
+  // Made on this phone without an account, and the account tried first never took it: it comes along to this one. Without a planned week only if nothing was changed since: that is the first person's.
+  // Changed while signed in to the first account, it could be either person's, so it asks. "No" puts it aside for the first account (startEmpty), like any other plan of somebody else's.
+  const guest = who && S.owner && S.owner !== who && agreed(S.owner)?.guest; let comes = guest === true || (guest && guest === S.updatedAt);
+  if (guest === 'mixed' && planned(S)) {
+    comes = await askChoice('There is a plan on this phone that is not in any account yet. Is it yours?', [{ value: 'mine', label: 'Yes, it is mine', sub: 'It comes with you to this account' }, { value: 'no', label: 'No, it is someone else’s', sub: 'It is put aside on this phone for them', ghost: true }], true) === 'mine';
+    if (cloud.user?.id !== who) return;
+  }
+  if (comes) delete S.owner;
   if (who) startEmpty(who); if (who && !S.owner) { newHere(S, who, planned(S) || S.updatedAt); saveHere(); }
   const ourOwn = (had = agreed(S.owner)) => S.owner === cloud.user?.id && !S.signedOutEdits && had?.at !== ''; // the plan on this phone is this account's
   const notYet = () => { if (who && cloud.user?.id === who && !cloud.tries && !ourOwn()) toast('Your saved plan has not loaded yet. Nothing is lost: FU£L keeps trying.', 5000); }, slow = setTimeout(notYet, 6000); // an answer can also just stay away

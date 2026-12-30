@@ -55,6 +55,7 @@ function phone(sv, stored, { signedIn = true, clock = 0, uid = 'me' } = {}) {
   ph.back = async (ms = 3000) => { now += 31000; ph.app.rollWeeks(); ph.app.syncOnFocus(); await wait(ms); }; // away for a while, then back to the front
   ph.tick = (k, on = true) => { ph.S.weeks[WEEK].ticks[k] = on; ph.app.save(true); };
   ph.budget = (n) => { ph.S.settings.budget = n; ph.app.save(); };
+  ph.whose = () => !ph.sheet.sheet.hidden && /not in any account yet/.test(ph.sheet['sheet-inner'].innerHTML);
   ph.asks = () => !ph.sheet.sheet.hidden && /both have a plan/.test(ph.sheet['sheet-inner'].innerHTML);
   ph.pick = async (v) => { ph.sheet['sheet-inner'].onclick({ target: { closest: () => ({ dataset: { dlg: v } }) } }); await wait(3000); };
   ph.has = (k) => !!ph.S.weeks[WEEK]?.ticks[k]; ph.stored = () => JSON.parse(store.get('fuel:v1')); ph.store = store; return ph;
@@ -510,8 +511,17 @@ test('a plan made without an account: tried in one account, not taken by it, and
     const name = `${how}, ${next}, ${changed}`, old = server(plan({ settings: avoids({ budget: 35 }) })), right = server(next === 'empty' ? null : plan({ owner: 'you', updatedAt: at(-90), weeks: { [WEEK]: { portions: { stew: 2 }, ticks: {}, cookDay: 6, days: Array(7).fill(true) } }, settings: avoids({ budget: 33 }) }));
     const n = phone(old, plan({ owner: undefined, weeks: { [WEEK]: { portions: { curry: 5 }, ticks: { rice: true }, cookDay: 6, days: Array(7).fill(true) } }, customRecipes: [recipe('curry')], settings: avoids({ budget: 20, avoid: ['fish'], avoidText: ['peanuts'] }) }), { signedIn: false }); await n.open(); if (how !== 'Cancel') old.refuse = true;
     n.signIn(); await wait(3000); if (how === 'Cancel') { assert.ok(n.asks(), name); await n.pick(''); } if (changed) edit(n, (S) => { S.settings.allergens = ['nuts']; }); await wait(3000); n.signOut(); await wait(1000); if (how.endsWith('closed')) await n.open();
-    if (changed) edit(n, (S) => { S.settings.avoidText.push('kiwi'); }); signInTo(n, right, 'you'); await wait(9000); assert.equal(n.asks(), next !== 'empty', name); if (n.asks()) await n.pick('phone'); await wait(9000);
+    if (changed) edit(n, (S) => { S.settings.avoidText.push('kiwi'); }); signInTo(n, right, 'you'); await wait(9000); assert.equal(n.whose(), changed, name); if (changed) { assert.ok(!right.writes); await n.pick('mine'); await wait(6000); } assert.equal(n.asks(), next !== 'empty', name); if (n.asks()) await n.pick('phone'); await wait(9000);
     for (const st of [n.S, n.stored(), right.row.data]) { assert.deepEqual(st.weeks[WEEK].portions, { curry: 5 }, name); assert.ok(st.weeks[WEEK].ticks.rice); assert.equal(which(st.customRecipes), 'curry'); assert.equal(eats(st), changed ? 'fish,kiwi,nuts,peanuts' : 'fish,peanuts', name); assert.equal(st.settings.budget, 20); } assert.equal(n.S.owner, 'you'); assert.equal(old.writes, 0, 'nothing of it went into the first account'); }
+});
+test('changed while signed in to the first account, and the next person says it is not theirs (or taps it away): none of it reaches them, and it is back when the first one signs in', async () => {
+  for (const how of ['no', '', 'closed']) for (const next of ['empty', 'has a plan']) {
+    const name = `${how} ${next}`, first = server(null), right = server(next === 'empty' ? null : plan({ owner: 'you', updatedAt: at(-90), settings: avoids({ budget: 33 }) }));
+    const n = phone(first, plan({ owner: undefined, weeks: { [WEEK]: { portions: { curry: 5 }, ticks: {}, cookDay: 6, days: Array(7).fill(true) } }, settings: avoids({ avoidText: ['peanuts'] }) }), { signedIn: false }); await n.open(); first.refuse = true;
+    n.signIn(); await wait(3000); edit(n, (S) => { S.customRecipes = [recipe('hers')]; }); await wait(3000); n.signOut(); await wait(1000); signInTo(n, right, 'you'); await wait(9000); assert.ok(n.whose(), name); assert.ok(!right.writes, name);
+    if (how === 'closed') n.app.dismissSheet(); else await n.pick(how); await wait(9000); edit(n, (S) => { S.look = 'pine'; S.settings.onboarded = true; }); await wait(9000); assert.equal(n.S.owner, 'you', name);
+    for (const st of [n.S, n.stored(), right.row.data]) { assert.equal(which(st.customRecipes), '', name); assert.equal(eats(st), '', name); assert.ok(!st.weeks[WEEK].portions.curry, name); } assert.ok(aside(n)?.waits, 'kept for the first one');
+    first.refuse = false; n.signOut(); await wait(1000); signInTo(n, first, 'me'); await wait(9000); assert.ok(!n.whose()); assert.equal(which(n.S.customRecipes), 'hers', name); assert.equal(eats(n.S), 'peanuts'); assert.equal(n.S.weeks[WEEK].portions.curry, 5); }
 });
 test('set up without an account but not planned yet, and the first account could not be read: the set-up comes along to the next one', async () => {
   const old = server(plan()), right = server(null), n = phone(old, plan({ owner: undefined, weeks: {}, settings: avoids({ budget: 20, avoidText: ['peanuts'] }) }), { signedIn: false }); await n.open(); old.refuse = true; n.signIn(); await wait(3000); n.signOut(); await wait(1000); signInTo(n, right, 'you'); await wait(9000);
