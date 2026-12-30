@@ -14,6 +14,7 @@ const WHATS_NEW = [
   ['v104', '28 Dec 2026', 'Buying FU£L: if paying takes you a few minutes, the app now keeps checking for your payment and opens by itself. It used to stop after a minute and a half.'],
   ['v104', '28 Dec 2026', '“Plan my week for me” and “Try another” are quicker, so there is less of a wait, and an older phone now finds the same week a new one does.'],
   ['v104', '28 Dec 2026', 'Quicker with a lot of recipes. If you have hundreds of your own recipes or changed ones, adding and removing meals no longer makes the app stop and think. Nothing else changes.'],
+  ['v104', '28 Dec 2026', 'The first photos in the meal list are now fetched while the app sits still, so they are there when you open it. A photo your phone already has is not fetched again, and nothing is fetched if your browser says you are saving data.'],
   ['v103', '27 Nov 2026', 'Help and contact has its own page, under More and in Settings. Getting ready for the iPhone app: a proper share sheet, a tap you can feel, a cooking timer that still goes off when the phone is locked, and reminders to shop and cook.'],
   ['v102', '26 Nov 2026', 'A safety pass. A paid plan now opens with no signal. Forgot password lets you set a new one. Signing in as someone else on the same phone never shows or mixes the last person\'s plan, and Sign out can clear the phone. Two phones on one account pick up each other\'s changes. You can delete your account in Settings. Fields have sensible limits and the keyboard no longer covers a sheet.'],
   ['v101', '26 Nov 2026', 'Cook is rebuilt: how long is left, the next recipe as one big photo with Start cooking on it, and a page for each recipe where you tick ingredients off as you get them out. Finish a recipe and it is marked cooked. Settings now looks like your phone settings: tap a row and it opens from the bottom. Shop is tidier underneath the list. And it feels more like an app: swipe right to go back, flick a sheet down to close it, a small tap you can feel on buttons, the right keyboard for numbers and email, and tap the tab you are on to jump to the top.'],
@@ -447,6 +448,7 @@ async function boot() {
   }, 4000);
   if (isNative()) applyReminders(false);
   if ('serviceWorker' in navigator && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
+  photosAhead();
 }
 // A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks) and whenever the app is brought back.
 function rollWeeks() { const before = S.thisMon; setupWeeks(); if (S.thisMon !== before) { if (!S.weeks[S.activeWeek]) S.activeWeek = S.thisMon; planAdd = null; save(); render({ top: true }); toast('New week: your plan has moved along.'); } }
@@ -791,6 +793,44 @@ function useUpCard(w, top = false) {
   return `<div class="card" id="useup-card"><h3>${due.length ? 'Use these first' : `Use up what you've got`}</h3>${due.length ? useByInner('plan') : ''}${marked.length ? `<p class="small muted">You marked ${marked.map((u) => esc((ingById(u)?.name || u).toLowerCase())).join(', ')} to use up (Pantry).</p>` : ''}${upIds.length ? `<p class="small muted">${!upList.length ? 'None of your recipes use those yet.' : upList.some((x) => w.portions[x.r.id]) ? 'The ticked meals are already in your week. Tap another to add it.' : 'Tap a meal to add it to the week.'}</p>` : ''}${upList.length ? `<div class="chip-row">${upList.map(({ r, u }) => `<button class="chip ${w.portions[r.id] ? 'on' : ''}" data-action="quick-pick" data-id="${r.id}">${w.portions[r.id] ? '✓' : '+'} ${esc(shortName(r))} <span class="muted">· ${u.map((x) => esc((ingById(x)?.name || x).toLowerCase().split(' ')[0])).join(', ')}</span></button>`).join('')}</div>` : ''}</div>`;
 }
 function planSug(w) { return !planAdd && dueOnPlan().length ? '' : useUpCard(w); } // Quick picks went (21 Sep: "go straight to the meals"); use-up suggestions stay
+// The meal list: which of its three tabs is showing, and the meals under one, those in the week first. photosAhead() goes by these two as well, so what it fetches is what the list shows.
+const slotOf = (r) => (r.slots.includes('snack') ? 'snack' : r.slots[0] === 'breakfast' ? 'breakfast' : 'mains');
+const isMine = (r) => inLibrary(r.id) && !justAdded.has(r.id);
+const mealTab = (w) => (['breakfast', 'mains', 'snack'].includes(S.planFilter) ? S.planFilter : Object.entries(w.portions).some(([id, n]) => n > 0 && recById(id)?.slots[0] === 'breakfast') ? 'mains' : 'breakfast');
+function mealList(w, tab, pool = REC().filter((r) => !isAvoided(r))) { const inWeek = (r) => ((slotOf(r) === 'snack' ? w.snacks[r.id] : w.portions[r.id]) || 0) > 0; return pool.filter((r) => slotOf(r) === tab && isMine(r)).sort((x, y) => inWeek(y) - inWeek(x)); }
+// Its first photos, fetched ahead: once the screen has been still for a moment, one at a time, low priority, and only those this phone has not got. Any tap, scroll or key stops it.
+// Nothing on screen depends on it: if any of it fails, the list fetches its photos when it opens, as it always has.
+const FIRST_SCREEN = 6; // photos on screen when the list opens on a 390 x 844 phone
+const gotPhoto = new Set(); let stillT = 0, wanted = [], coming = null, noMore = false; // photos known to be on this phone; the wait for a still screen; the list's first photos, worked out once each time it goes still; the photo on its way; one failed, so no more until the app is next opened
+const waiting = () => [...document.querySelectorAll('img')].filter((i) => { const r = i.getBoundingClientRect(); return !i.complete && r.width > 0 && r.top < innerHeight && r.bottom > 0; }); // on screen, and not in yet
+function photosAhead() {
+  if (isNative()) return; // the iPhone app has every photo with it
+  for (const k of ['pointerdown', 'click', 'keydown', 'input', 'scroll', 'load', 'visibilitychange']) document.addEventListener(k, still, { capture: true, passive: true }); // load: a photo on the screen itself just came in
+  still();
+}
+function still(e) {
+  clearTimeout(stillT); stillT = setTimeout(() => { stillT = 0; wanted = null; nextPhoto(); }, 1500);
+  if (coming && e?.type === 'click') setTimeout(() => { const w = waiting(); if (coming && w.length && !w.some((i) => i.src === coming.src)) dropPhoto(); }); // the screen that opened is waiting for photos of its own: out of their way
+}
+function dropPhoto() { const i = coming; coming = null; i.onload = i.onerror = null; i.removeAttribute('src'); }
+async function nextPhoto() {
+  try {
+    const net = navigator.connection, closed = (id) => document.getElementById(id).hidden;
+    if (noMore || document.hidden || !navigator.onLine || net?.saveData || /2g/.test(net?.effectiveType) || !closed('intro') || !closed('gate') || waiting().length) return;
+    if (cloud.status === 'loading') { still(); return; } // signing in comes first
+    wanted ||= mealList(W(), document.getElementById('pick-tabs') ? 'mains' : mealTab(W())).slice(0, FIRST_SCREEN).map(photoOf); // the list is already open: Lunch & dinner is where people go next
+    for (const u of wanted) {
+      if (!u || gotPhoto.has(u)) continue;
+      const got = await caches.match(u); if (coming || stillT) return; // one is on its way, or somebody did something
+      if (got) { gotPhoto.add(u); continue; }
+      const i = coming = new Image(); i.fetchPriority = 'low';
+      i.onload = () => { coming = null; gotPhoto.add(u); nextPhoto(); };
+      i.onerror = () => { coming = null; noMore = true; };
+      setTimeout(() => { if (coming === i) { dropPhoto(); noMore = true; } }, 20000); // no answer: a dead signal
+      i.src = u; return;
+    }
+  } catch { noMore = true; }
+}
 function renderPlan() {
   const w = W(); const recipes = REC();
   if (planAdd === null) planAdd = !(Object.values(w.portions).some((n) => n > 0) || Object.values(S.tubs || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length); // same test as the grid: an empty week opens on the meal list
@@ -798,15 +838,11 @@ function renderPlan() {
   let pick = '';
   if (listOpen) {
     const free = P.freeSlots(w.grid, w.days); const colours = weekColours(w);
-    const slotOf = (r) => (r.slots.includes('snack') ? 'snack' : r.slots[0] === 'breakfast' ? 'breakfast' : 'mains');
     const pool = recipes.filter((r) => !isAvoided(r));
-    const isMine = (r) => inLibrary(r.id) && !justAdded.has(r.id);
     const hidden = recipes.filter((r) => isMine(r) && isAvoided(r)).length;
-    let tab = S.planFilter;
-    if (!['breakfast', 'mains', 'snack'].includes(tab)) tab = Object.entries(w.portions).some(([id, n]) => n > 0 && recById(id)?.slots[0] === 'breakfast') ? 'mains' : 'breakfast';
+    const tab = mealTab(w);
     const count = (k) => pool.filter((r) => slotOf(r) === k && isMine(r)).length;
-    const inWeek = (r) => ((slotOf(r) === 'snack' ? w.snacks[r.id] : w.portions[r.id]) || 0) > 0;
-    const mine = pool.filter((r) => slotOf(r) === tab && isMine(r)).sort((x, y) => inWeek(y) - inWeek(x));
+    const mine = mealList(w, tab, pool);
     const extraAll = pool.filter((r) => slotOf(r) === tab && !isMine(r));
     const tag = S.ideaTag || ''; const extra = extraAll.filter((r) => !tag || tagsOf(r).has(tag));
     const tiles = (list) => `<div class="mtiles">${list.map((r) => mealTile(r, w, free, colours)).join('')}</div>`;
