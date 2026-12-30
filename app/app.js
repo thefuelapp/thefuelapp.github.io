@@ -1105,11 +1105,18 @@ function extrasSheet(q = '') {
   <div id="extra-list" style="margin-top:8px">${hits.map((it) => `<button class="line" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f3ecdc" data-action="extra-pick" data-id="${it.id}"><span class="grow"><span class="name">${esc(it.name)}</span><span class="sub">${(it.packs || []).length ? 'priced' : 'no price on file'} · sold by ${it.unit === 'each' ? 'the piece' : it.unit}</span></span></button>`).join('')}${s.length >= 2 ? `<button class="btn ghost block" style="margin-top:10px" data-action="extra-custom" data-name="${esc(q.trim())}">${hits.length ? 'Not there? ' : 'Not in the list. '}Add “${esc(q.trim())}” as my own item</button>` : ''}</div>
   <button class="btn ghost block" data-action="close-sheet" style="margin-top:10px">Done</button>`;
 }
+// "1,50" is 1.50 on a phone set to most of Europe; "1,500" is fifteen hundred
+const typedNumber = (v) => parseFloat(String(v).replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/[^0-9.]/g, ''));
+// The id for an own item: the one it had before, or a new one. Ids keep only a-z and 0-9, so a second name that comes out the same gets a number.
+function ownItemId(name) {
+  const same = S.customIngredients.find((i) => i.name.toLowerCase() === name.toLowerCase()); if (same) return same.id;
+  const id = 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); let n = 1; while (ingById(n > 1 ? `${id}_${n}` : id)) n++; return n > 1 ? `${id}_${n}` : id;
+}
 async function askExtraQty(it, current) {
   const unitWord = it.unit === 'each' ? 'how many' : `how much (${it.unit})`;
   const v = await askNumber(`${it.name}: ${unitWord} each week?`, it.unit === 'each' ? '2' : it.unit === 'ml' ? '2000' : '500', it.unit === 'each' ? '' : it.unit);
   if (v === null) return null;
-  const n = parseFloat(String(v).replace(/[^0-9.]/g, ''));
+  const n = typedNumber(v);
   if (!(n > 0)) { toast('Type a number'); return null; }
   return n;
 }
@@ -2376,13 +2383,14 @@ function onAction(e) {
   
   else if (a === 'need') { delete w.pantry[id]; delete (w.useUp || {})[id]; dropUseBy(id); save(); render(); }
   else if (a === 'extra-add') { openSheet(extrasSheet('')); document.querySelector('[data-extra-search]')?.focus(); }
-  else if (a === 'extra-custom') { const name = el.dataset.name; closeSheet(); (async () => {
-    const price = await askNumber(`${name}: what does one cost?`, '1.50', '£'); if (price === null) return; const pr = parseFloat(String(price).replace(/[^0-9.]/g, '')); if (!(pr >= 0)) { toast('Type a price'); return; }
-    const id = 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    if (!ingById(id)) { S.customIngredients.push({ id, name, unit: 'each', protein: 0, kcal: 0, category: 'cupboard', packs: [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }] }); bustCaches(); }
+  else if (a === 'extra-custom') { const typed = el.dataset.name, name = typed.replace(/\([^)]*\)/g, '').trim() ? typed : typed.replace(/[()]/g, '').trim() || 'My item'; closeSheet(); (async () => { // the list leaves out what is in brackets, so a name that is all brackets loses them
+    const price = await askNumber(`${name}: what does one cost?`, '1.50', '£'); if (price === null) return; const pr = typedNumber(price); if (!(pr >= 0)) { toast('Type a price'); return; }
+    const id = ownItemId(name);
+    const own = S.customIngredients.find((i) => i.id === id && i.unit === 'each'); if (own) { own.packs = [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }]; bustCaches(); } // added again: the price typed now is the price
+    else if (!ingById(id)) { S.customIngredients.push({ id, name, unit: 'each', protein: 0, kcal: 0, category: 'cupboard', packs: [{ shop: 'any', name, size: 1, price: pr, checked: iso(new Date()) }] }); bustCaches(); }
     const n = await askExtraQty(ingById(id)); if (n === null) return;
     const scope = await askChoice(`Add ${name}…`, [{ value: 'week', label: 'Just this week', sub: `${weekLabel(S.activeWeek)} only` }, { value: 'always', label: 'Every week', sub: 'Stays on the list until you remove it', ghost: true }]); if (!scope) return;
-    extraList(scope).push({ id, qty: n }); shopDone(W()); save(); render(); toast(`${name} added at ${P.gbp(pr)} each (your price)`);
+    const have = extraList(scope).find((x) => x.id === id); if (have) have.qty += n; else extraList(scope).push({ id, qty: n }); shopDone(W()); save(); render(); toast(`${name} added at ${P.gbp(pr)} each (your price)`);
   })(); }
   else if (a === 'extra-pick') { const it = ingById(id); closeSheet(); askExtraQty(it).then(async (n) => { if (n === null) return; const scope = await askChoice(`Add ${it.name}…`, [{ value: 'week', label: 'Just this week', sub: `${weekLabel(S.activeWeek)} only` }, { value: 'always', label: 'Every week', sub: 'Stays on the list until you remove it', ghost: true }]); if (!scope) return; extraList(scope).push({ id, qty: n }); shopDone(W()); save(); render(); toast(scope === 'week' ? `${it.name} added to this week's shop` : `${it.name} added to every week`); }); }
   else if (a === 'extra-qty') { const it = ingById(id); askExtraQty(it).then((n) => { if (n === null) return; const e = extraList(el.dataset.scope).find((x) => x.id === id); if (e) e.qty = n; shopDone(W()); save(); render(); }); }
