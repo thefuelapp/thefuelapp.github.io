@@ -2549,7 +2549,11 @@ function onAction(e) {
   else if (a === 'ideas-toggle') { S.ideasOpen = !S.ideasOpen; save(); render(); }
   else if (a === 'idea-tag') { S.ideaTag = el.dataset.tag; save(); holdPlace('#more-meals, #ideas', () => render()); }
   else if (a === 'lib-add') { if (!S.library.includes(id)) S.library.push(id); save(); closeSheet(); render(); toast('Added to your recipes'); }
-  else if (a === 'lib-remove') { S.library = S.library.filter((x) => x !== id); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; delete wk.snacks?.[id]; relayout(wk); } save(); closeSheet(); render(); toast('Removed from your recipes'); }
+  else if (a === 'lib-remove') {
+    const go = () => { S.library = S.library.filter((x) => x !== id); for (const wk of Object.values(S.weeks)) { delete wk.portions[id]; delete wk.snacks?.[id]; relayout(wk); } save(); closeSheet(); render(); toast('Removed from your recipes'); };
+    const inPlan = [S.thisMon, S.nextMon].map((k) => [k, (S.weeks[k]?.portions[id] || 0) + (S.weeks[k]?.snacks?.[id] || 0)]).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${weekLabel(k).toLowerCase()}`);
+    if (inPlan.length) ask(`Remove ${recById(id)?.name || 'this'} from your recipes? It also comes out of your plan: ${inPlan.join(', ')}.`, 'Remove', true).then((ok) => { if (ok) go(); }); else go(); // it takes planned meals with it, so ask
+  }
   else if (a === 'clear-pantry') { ask(`Untick everything for ${weekLabel(S.activeWeek).toLowerCase()}? Everything your meals need goes back on the shop list.`, 'Untick all').then((ok) => { if (ok) { const had = Object.keys(w.pantry); w.pantry = {}; w.useUp = {}; had.forEach(dropUseBy); useByOpen.clear(); save(); render(); toast('Pantry cleared'); } }); }
   else if (a === 'clear-week') { ask(`Clear every meal from ${weekLabel(S.activeWeek).toLowerCase()}?`, 'Clear week', true).then((ok) => { if (ok) { w.portions = {}; w.ticks = {}; relayout(); planAdd = null; render({ top: true }); } }); }
   else if (a === 'close-sheet') dismissSheet();
