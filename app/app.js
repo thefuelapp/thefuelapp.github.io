@@ -7,6 +7,7 @@ import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from 
 import { iapWanted, iapReady, iapMock, iapSync, iapBuy, iapRestore, codesHidden, matesHidden, iapPlans, iapTrialDays, iapManageURL, storePremium, mockAction, planFacts, PRODUCTS } from './iap.js';
 import { applyLivePrices, cachedRows, fetchPrices, isStale, reportsOn, reportPrice, readPrice, shopChecked } from './prices-live.js';
 import { shopSwitcher } from './shop-switcher.js';
+import { paidUntil } from './cloud.js';
 import * as M from './memory.js';
 import { planScreens, drawCard } from './share-plan.js';
 import { lockIn } from './community.js';
@@ -1788,7 +1789,7 @@ function buySheet() {
   paywall('upgrade');
 }
 function trialSheet() {
-  if (paidUp() && cloud.planExpires) { openSheet(`<h3>Premium is on</h3><p class="small muted">Until ${dayName(new Date(cloud.planExpires))}, on ${esc(cloud.user?.email || 'your account')}.</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
+  if (paidUp() && cloud.planExpires) { openSheet(`<h3>Premium is on</h3><p class="small muted">${paidUntil(cloud) ? `Until ${dayName(paidUntil(cloud))}, on` : 'On'} ${esc(cloud.user?.email || 'your account')}.</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
   if (paidUp() || matesUnlocked()) { openSheet(`<h3>FU£L is yours for life</h3><p class="small muted">${paidUp() ? esc(cloud.user?.email || '') : 'Three mates planned a week with your link.'}</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
   const left = trialLeft();
   const e = trialEnd(), days = S.trial?.days || TRIAL_DAYS;
@@ -2001,7 +2002,7 @@ const MILKS = [['milk', 'Dairy (semi-skimmed)'], ['oat_milk', 'Oat'], ['almond_m
 function renderSettings() {
   const st = S.settings; const wt = weightTrend(S.weights); const open = (k) => `data-action="set-sheet" data-sheet="${k}"`;
   const sub = tiered() ? storePremium() : null;
-  const access = !cloud.enabled ? '' : tiered() ? (sub ? (sub.trial ? `Premium · free trial until ${dayName(new Date(sub.until))}` : `Premium · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}`) : premium() ? (cloud.planExpires ? `Premium · until ${dayName(new Date(cloud.planExpires))}` : 'Premium · yours for life') : 'Free version') : paidUp() ? (cloud.planExpires ? `Premium until ${dayName(new Date(cloud.planExpires))}` : 'Yours for life') : matesUnlocked() ? 'Free for life: 3 mates planned a week' : !trialEnd() ? `Free ${S.trial?.days === 14 ? 'fortnight' : 'week'} · starts when you plan a week` : trialLeft() ? `Free week, day ${trialDay()} of ${trialTotalDays()} · free until ${dayName(trialEnd())}` : 'Free week over';
+  const access = !cloud.enabled ? '' : tiered() ? (sub ? (sub.trial ? `Premium · free trial until ${dayName(new Date(sub.until))}` : `Premium · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}`) : premium() ? (paidUntil(cloud) ? `Premium · until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Premium · yours for life') : 'Free version') : paidUp() ? (paidUntil(cloud) ? `Premium until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Yours for life') : matesUnlocked() ? 'Free for life: 3 mates planned a week' : !trialEnd() ? `Free ${S.trial?.days === 14 ? 'fortnight' : 'week'} · starts when you plan a week` : trialLeft() ? `Free week, day ${trialDay()} of ${trialTotalDays()} · free until ${dayName(trialEnd())}` : 'Free week over';
   const webSub = () => paidUp() && cloud.plan === 'premium'; // a subscription, wherever it was bought
   const canBuy = cloud.enabled && !paidUp() && !matesUnlocked();
   const prof = (av, name, sub) => `<div class="gr prof"><span class="avatar">${av}</span><span class="gr-l">${name}${sub ? `<small>${sub}</small>` : ''}${onTrial() && trialEnd() ? trialSegs() : ''}</span></div>`;
