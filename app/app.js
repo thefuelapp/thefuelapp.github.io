@@ -920,6 +920,8 @@ function refreshPlan(anchor = '.grid2') {
   const top = document.getElementById('plan-top'); const w = W();
   if (!top || S.tab !== 'plan') { render(); return; }
   if (planAdd === false && !(Object.values(w.portions).some((x) => x > 0) || Object.values(S.tubs || {}).some((x) => x > 0) || Object.keys(lockedCells(w)).length)) { planAdd = null; holdPlace(anchor, () => render()); return; } // the last meal just went: "Here's your week" and "Next: Shop" would be wrong now, so fall back to the Add meals view (same test as renderPlan)
+  // The card with "Plan my week for me" is only there while nothing is planned, so it comes when the last meal goes and leaves when the first is added (same test as renderPlan).
+  if (planAdd && everPlanned() && !!document.getElementById('pick-head') === Object.values(w.portions).some((n) => n > 0)) { holdPlace(anchor, () => render()); return; }
   holdPlace(anchor, () => {
     top.innerHTML = planTop(w); showPill(top);
     const sug = document.getElementById('plan-sug'); if (sug) { const h = planSug(w); if (sug._html !== h) { sug.innerHTML = h; sug._html = h; } }
