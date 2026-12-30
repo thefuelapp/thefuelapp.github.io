@@ -5,7 +5,7 @@
 import { CONFIG } from './config.js';
 import { SLOTS, DAYS, SHOP_NAMES, isOut, isTub, tubRecipe, isRecipeCell, gridCounts, gbp } from './planner.js';
 
-export const LINK_BASE = 'https://thefuelapp.github.io/';
+export const LINK_BASE = 'https://thefuelapp.github.io/app/'; // the app itself: by way of the front page (as older links go) a phone starts on 2 MB it never shows
 const ID = /^[A-Za-z0-9_-]{1,90}$/, PLAN_ID = /^[A-Za-z0-9]{7,10}$/, MAX_BYTES = 19000; // the server stops at 20,000
 const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);

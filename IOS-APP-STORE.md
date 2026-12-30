@@ -250,14 +250,14 @@ invented. When there is a real, monitored one: replace the placeholder paragraph
 
 ### Shared weekly plans (v108): links open the website, not the app
 
-"Share a link to this week" sends `https://thefuelapp.github.io/?plan=<id>`. Version 1 opens the **web** preview on every phone, with or
-without the app installed: the front page passes the link to `/app/?plan=<id>`, which works signed out and before the paywall. An
+"Share a link to this week" sends `https://thefuelapp.github.io/app/?plan=<id>`. Version 1 opens the **web** preview on every phone, with or
+without the app installed. It works signed out and before the paywall (older links, without `app/`, are passed on by the front page). An
 import there lands in the browser's copy of FU£L, and reaches the iPhone app through the person's account.
 
 Opening the link straight in the iPhone app is a follow-up (nothing below is built). It needs:
 
 1. **Associated Domains** switched on for `com.thefuelapp.fuel` in the Apple developer account, and `applinks:thefuelapp.github.io` in the app's entitlements.
-2. `/.well-known/apple-app-site-association` at the root of this repo (it answers 404 today), naming the team id and the path `/` with a `plan` query.
+2. `/.well-known/apple-app-site-association` at the root of this repo (it answers 404 today), naming the team id and the paths `/` and `/app/` with a `plan` query.
    `.nojekyll` is already here, so Pages will serve the folder.
 3. `@capacitor/app`, listening for `appUrlOpen` and handing the id to `PLANS.openPlan(id)` in `app.js`. `SceneDelegate.swift` already passes the link on to Capacitor.
 

@@ -42,7 +42,7 @@ may ever be committed: see "Secrets" below.
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 30 Dec 2026 with the public key: `growth-2.sql` and an earlier `hardening.sql` are on the live project. What to run for the launch, and in which order: `LAUNCH-STEPS.md`. |
 | `supabase/growth-3.sql` | Creators on a percentage of what is actually paid (20% by default), for Stripe and Apple sales. Run after `hardening.sql`, and **again after `growth.sql` if that is ever re-run**. **Not run yet** (30 Dec 2026). See "Creator commission" below. |
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
-| `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. **Run `community.sql` straight after it:** the word filter is in there, and without it nothing checks the names, titles and recipes strangers see. |
+| `supabase/shared-plans.sql` | Weeks shared as a link (`/app/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. **Run `community.sql` straight after it:** the word filter is in there, and without it nothing checks the names, titles and recipes strangers see. |
 | `supabase/community.sql` | Lock-In: the feed, the January Challenge, reports, blocks, the word filter and the owner's queue. Run after `shared-plans.sql` (it needs it, and `hardening.sql`). **Not run yet** (27 Dec 2026): until it is, the app shows no sign of Lock-In. To block another word: `insert into blocked_terms (term) values ('word');` |
 | `supabase/functions/price-refresh/` | The weekly price refresh. **Not deployed.** How to switch it on is below. |
 | `supabase/functions/payment-webhook/` | The Stripe webhook: a paid checkout becomes a row in `entitlements`. The copy here handles subscriptions (`lib.mjs` decides what each event means for access, `sales.mjs` for a creator's commission); **the one that is live does not**, see below. |
@@ -133,7 +133,7 @@ If one of the first two changes, change `app/creator-terms.html` too: it promise
 
 ## The January Challenge link
 
-`https://thefuelapp.github.io/?challenge=january` opens the sign-up in the app. `&r=` (where they came from) and `&c=` (a creator's code) are carried over, as on any
+`https://thefuelapp.github.io/app/?challenge=january` opens the sign-up in the app (without `app/` it still works, but goes through the front page first, which is slower). `&r=` (where they came from) and `&c=` (a creator's code) are carried over, as on any
 other link. It says "Not open yet" until `supabase/community.sql` has been run, so run that before posting the link. People can sign up before 1 January.
 
 ## Switching on live prices
