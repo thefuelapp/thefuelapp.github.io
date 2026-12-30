@@ -1490,7 +1490,7 @@ input.switch:checked { background: var(--accent); } input.switch:checked::after 
 .pantryprice, :root[data-theme=dark] .pantryprice { background: var(--panel); border-radius: 12px; color: var(--text); } .pantryprice b { color: var(--text); }
 .tipcard, :root[data-theme=dark] .tipcard { border: 0; }
 /* v102: sheets sit above everything (the new-password sheet can open over the pay screen) and are lifted clear of the keyboard */
-#sheet { z-index: 50; padding-bottom: var(--kb, 0px); } .sheet-inner { max-height: calc(85vh - var(--kb, 0px)); }
+#sheet { z-index: 50; padding-bottom: var(--kb, 0px); } html.kb-up #intro .wrap { padding-bottom: calc(100px + var(--kb, 0px)); } .sheet-inner { max-height: calc(85vh - var(--kb, 0px)); }
 .gr.warnrow .gr-l { color: var(--badtx); }
 /* typed text reads the right way round whatever language it is in, and a long word never pushes a row off the screen */
 input:not([type=checkbox]):not([type=range]):not([type=number]), textarea { unicode-bidi: plaintext; }
