@@ -12,12 +12,12 @@ test('only ?challenge=january opens the sign-up, and the website passes it on wi
   const js = read('../../index.html').match(/<script>(\/\* a shared week[\s\S]*?)<\/script>/)[1], go = (search) => { let to = null; new Function('location', js)({ search, replace: (u) => { to = u; } }); return to; };
   assert.equal(go('?challenge=january'), '/app/?challenge=january'); assert.equal(go('?r=tiktok&c=SAM&challenge=january&x=1'), '/app/?challenge=january&r=tiktok&c=SAM'); assert.equal(go('?plan=Ab3dEf7h&r=x'), '/app/?plan=Ab3dEf7h&r=x'); for (const q of ['', '?r=tiktok', '?challenge=other']) assert.equal(go(q), null); });
 /** Lock-In with a pretend server: what is on Home, and every call made */
-async function lock({ today = '2026-12-29', user = { id: 'u1' }, joined = false, guidelines = 1, me } = {}) {
-  const calls = [], cls = new Set(); let sheet = null; globalThis.document = { body: { classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) } }, querySelector: () => null }; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+async function lock({ today = '2026-12-29', user = { id: 'u1' }, joined = false, guidelines = 1, me, kept = {}, wait = () => {}, button = null, first = (L) => L.refresh() } = {}) {
+  const calls = [], cls = new Set(); let sheet = null; globalThis.document = { body: { classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) } }, querySelector: () => button }; globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } };
   const board = () => ({ ok: true, today, total: 12, rows: [], me: joined ? { rank: 3, name: 'Sam', points: 25, checkins: 2, streak: 1, budget: 0, me: true } : null });
   const server = { community_me: () => (me === undefined ? { ok: true, today, joined, profile: user && { name: 'Sam', guidelines } } : me), community_feed: () => ({ ok: true, posts: [] }), challenge_leaderboard: board, challenge_update: () => ({ ok: true }), challenge_join: () => { joined = true; return { ok: true }; }, community_join: (a) => ({ ok: true, name: a.p_display_name }) };
-  const x = { S: { tab: 'home', settings: {}, checkins: {} }, esc, ic: () => '', cloud: { user, status: 'ready', client: { rpc: async (fn, a) => { calls.push(fn); const data = server[fn](a); return data === null ? { data, error: { code: 'PGRST202' } } : { data }; } } }, openSheet: (t) => { sheet = t; }, closeSheet: () => { sheet = null; }, sheetOpen: () => sheet !== null, accountSheet: () => { sheet = 'ACCOUNT'; }, toast() {}, haptic() {}, render() {}, save() {}, leave() {}, locked: () => false, streak: () => 0, today: () => today, recipe: () => null, photo: () => '' };
-  const L = lockIn(x); await L.refresh(); return { L, calls, sheet: () => sheet, over: () => cls.has('joining'), S: x.S, day: (d) => { today = d; } }; }
+  const x = { S: { tab: 'home', settings: {}, checkins: {} }, esc, ic: () => '', cloud: { user, status: 'ready', client: { rpc: async (fn, a) => { calls.push(fn); const data = server[fn](a); await wait(fn, calls, data); return data === null ? { data, error: { code: 'PGRST202' } } : { data }; } } }, openSheet: (t) => { sheet = t; }, closeSheet: () => { sheet = null; }, sheetOpen: () => sheet !== null, accountSheet: () => { sheet = 'ACCOUNT'; }, toast() {}, haptic() {}, render() {}, save() {}, leave() {}, locked: () => false, streak: () => 0, today: () => today, recipe: () => null, photo: () => '' };
+  const L = lockIn(x); await first(L, x); return { L, calls, sheet: () => sheet, over: () => cls.has('joining'), S: x.S, day: (d) => { today = d; } }; }
 const CTA = 'Sign up for our new January Challenge', settle = () => new Promise((r) => setTimeout(r, 5));
 test('Home invites before and during January, shows the place once signed up, and goes quiet after', async () => {
   let k = await lock(); assert.ok(k.L.homeCard().includes(CTA)); assert.match(k.L.homeCard(), /starts in 3 days/); k = await lock({ user: null }); assert.ok(k.L.homeCard().includes(CTA), 'signed out too');
@@ -32,6 +32,29 @@ test('nobody joins the challenge without agreeing to the guidelines first', asyn
   const k = await lock({ guidelines: 0 }); k.L.action('lk-signup', { dataset: {} }); assert.ok(k.sheet().includes(CTA)); assert.match(k.sheet(), /community-guidelines\.html/); assert.ok(k.over());
   k.L.action('lk-join', { dataset: {} }); await settle(); assert.match(k.sheet(), /zero tolerance/); assert.ok(!k.calls.includes('challenge_join'));
   k.L.submit({ id: 'lk-rules', querySelector: () => ({}) }, new Map([['name', 'Sam']])); await settle(); assert.deepEqual(k.calls.filter((c) => /join/.test(c)), ['community_join', 'challenge_join']); assert.match(k.sheet(), /You’re signed up/); });
+const LINK = () => ({ 'fuel:challenge': String(Date.now()) }), count = (k, fn) => k.calls.filter((c) => c === fn).length; // came by the January link, and has just signed in
+test('the January link: the name is asked for while the feed and the table are still on their way, and those still load', async () => {
+  let go; const slow = new Promise((r) => { go = r; }), k = await lock({ guidelines: 0, kept: LINK(), wait: (fn) => (/feed|board/.test(fn) ? slow : null), first: async (L) => { L.refresh(); await settle(); } });
+  assert.match(k.sheet() || 'nothing yet', /Before you join in/); assert.ok(k.over()); assert.ok(!k.calls.includes('challenge_join'), 'not signed up before they have agreed'); assert.equal(k.L.homeCard(), '');
+  k.L.submit({ id: 'lk-rules', querySelector: () => ({}) }, new Map([['name', 'Sam']])); await settle(); assert.match(k.sheet(), /You’re signed up/); assert.match(k.L.homeCard(), /Signed up/); assert.match(k.L.page(), /lkload/, 'loading, not empty');
+  go(); await settle(); assert.match(k.L.page(), /You’re signed up/); assert.match(k.L.page(), /Nobody has posted yet/); assert.equal(count(k, 'challenge_join'), 1);
+});
+test('the January link: closing the form still leaves a feed, a table and the invitation', async () => {
+  const k = await lock({ guidelines: 0, kept: LINK() }); assert.match(k.sheet(), /Before you join in/); k.L.dismissed(); k.L.closed(); await settle(); assert.match(k.L.page(), /Nobody has posted yet/); assert.ok(k.L.homeCard().includes(CTA)); assert.equal(count(k, 'challenge_join'), 0); });
+test('agreed before: signed up once, and a table from before that does not undo it, also when the next one never comes', async () => {
+  for (const lost of [false, true]) { let go; const slow = new Promise((r) => { go = r; }), board = (calls) => calls.filter((c) => c === 'challenge_leaderboard').length;
+    const k = await lock({ kept: LINK(), wait: (fn, calls, data) => { if (fn !== 'challenge_leaderboard') return null; if (board(calls) === 1) { data.me = null; return slow; } if (lost) throw new Error('lost'); }, first: async (L) => { L.refresh(); await settle(); } });
+    assert.match(k.sheet() || 'nothing yet', /You’re signed up/); go(); await settle(); assert.match(k.L.homeCard(), /Signed up/); assert.equal(count(k, 'challenge_join'), 1); if (!lost) assert.match(k.L.page(), /You’re signed up/); }
+});
+test('the button was waiting for the same answer as the link: one form, one sign-up', async () => {
+  const k = await lock({ kept: LINK(), button: { disabled: true }, first: async (L) => { L.action('lk-signup', { dataset: {} }); await L.refresh(); await settle(); } }); assert.equal(count(k, 'challenge_join'), 1); assert.match(k.sheet(), /You’re signed up/); });
+test('who they are is asked for along with their plan, and used once: a quick no is asked again, somebody else’s is not used', async () => {
+  const ways = async (o, first) => count(await lock({ ...o, first }), 'community_me');
+  assert.equal(await ways({}, async (L) => { L.askAhead(); await L.refresh(); assert.ok(L.homeCard().includes(CTA)); L.askAhead(); }), 1);
+  let n = 0; assert.equal(await ways({ wait: (fn) => { if (fn === 'community_me' && !n++) throw new Error('lost'); } }, async (L) => { L.askAhead(); await L.refresh(); assert.ok(L.homeCard().includes(CTA)); }), 2);
+  assert.equal(await ways({}, async (L, x) => { L.askAhead(); x.cloud.user = { id: 'u2' }; await L.refresh(); }), 2); assert.equal(await ways({ user: null }, async (L) => { L.askAhead(); await L.refresh(); }), 1);
+  assert.match(app, /LOCK\.askAhead\(\); await syncOnSignIn\(\);[^\n]*LOCK\.refresh\(\)/, 'the challenge is told their numbers only once their plan is here');
+});
 test('signed out, the sign-up asks for an account; before the database is ready it says so', async () => {
   let k = await lock({ user: null }); k.L.action('lk-join', { dataset: {} }); await settle(); assert.equal(k.sheet(), 'ACCOUNT'); assert.ok(!k.calls.includes('challenge_join'));
   k = await lock({ me: null }); k.L.action('lk-signup', { dataset: {} }); assert.match(k.sheet(), /Not open yet/); });

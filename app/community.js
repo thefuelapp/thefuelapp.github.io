@@ -58,21 +58,26 @@ export function lockIn(x) {
   const intended = () => { try { const t = +localStorage.getItem(INTENT); return t > 0 && Date.now() - t < 86400000; } catch { return false; } };
 
   // ----- loading -----
+  // Who they are in here, asked for while the account's plan is still on its way (app.js), and used once. A quick no is asked again; one that is old by then is not used.
+  let ahead = null; const quick = (a) => Date.now() - a.at < 10000;
+  function askAhead() { const uid = x.cloud.user?.id; if (!uid || (on !== null && uid === who)) return; ahead = { uid, at: Date.now(), me: call('community_me') }; ahead.me.catch(() => {}); }
+  function askMe(uid) { const a = ahead, ask = () => call('community_me'); ahead = null; return a?.uid === uid && quick(a) ? a.me.catch((e) => { if (quick(a)) return ask(); throw e; }) : ask(); }
   /** asked when the app opens, and again whenever somebody signs in or out */
   async function refresh() {
     if (!x.cloud.client) { if (['off', 'error'].includes(x.cloud.status)) { if (here()) { state = 'failed'; draw(); } pitchAgain('offline'); } return; }
     const uid = x.cloud.user?.id || ''; if (asking === uid || (on !== null && uid === who)) return; asking = uid; if (uid !== who) { feed = []; board = null; more = false; sent = ''; state = 'idle'; } who = uid;
-    try { const r = await call('community_me'); if ((x.cloud.user?.id || '') !== uid) return; on = !!r?.ok; me = r?.profile || null; today = r?.today || ''; if (me) me.joined = !!r.joined; }
+    try { const r = await askMe(uid); if ((x.cloud.user?.id || '') !== uid) return; on = !!r?.ok; me = r?.profile || null; today = r?.today || ''; if (me) me.joined = !!r.joined; }
     catch (e) { if (notInstalled(e)) on = false; else { on = null; who = undefined; if (here()) { state = 'failed'; draw(); } pitchAgain('offline'); return; } }
     finally { if (asking === uid) asking = null; }
     pitchAgain();
     if (on === false) { if (here()) x.leave(); return; }
+    if (uid && intended()) { intend(false); if (!joined() && ['before', 'on'].includes(phase(now()))) enter(join); } // before the feed and the table: they load behind it
     if (uid && (phase(today) !== 'over' || here())) await load(); else if (['home', 'more', 'settings', 'lockin'].includes(S.tab)) x.render();
     if (waiting && uid) { const f = waiting; waiting = null; if (here()) f(); }
-    if (uid && intended()) { intend(false); if (!joined() && ['before', 'on'].includes(phase(now()))) enter(join); }
   }
   const joined = () => !!me?.joined;
-  async function loadBoard() { board = await call('challenge_leaderboard', { p_challenge: CHALLENGE.id, p_limit: 50 }); if (board?.today) today = board.today; if (me) me.joined = !!board?.me; }
+  let joins = 0; // a table asked for before signing up does not have them on it: it must not undo that
+  async function loadBoard() { const n = joins, b = await call('challenge_leaderboard', { p_challenge: CHALLENGE.id, p_limit: 50 }); if (n !== joins) return; board = b; if (board?.today) today = board.today; if (me) me.joined = !!board?.me; }
   async function load() {
     if (!x.cloud.user || on !== true) return; const t = ++turn; state = feed.length ? 'ready' : 'loading'; if (state === 'loading') draw();
     try { await sync(); const [f] = await Promise.all([call('community_feed', { p_before: null, p_limit: PAGE }), phase(today) === 'over' ? null : loadBoard()]); if (t !== turn) return; feed = f?.posts || []; more = !!f?.more; state = 'ready'; }
@@ -138,7 +143,7 @@ export function lockIn(x) {
   }
   /** the server has answered while the invitation is open */
   function pitchAgain(why) { if (!pitching || !x.sheetOpen()) return; if (why) { const b = document.querySelector('#sheet-inner [data-action=lk-join]'); if (b?.disabled) signup('No connection. Check your signal and try again.'); return; }
-    const b = document.querySelector('#sheet-inner [data-action=lk-join]'), go = b?.disabled; if (on === false || joined()) signup(); else if (go) enter(join); }
+    const b = document.querySelector('#sheet-inner [data-action=lk-join]'), go = b?.disabled; if (on === false || joined()) signup(); else if (go) { intend(false); enter(join); } }
   async function startJoin(btn) {
     if (btn) { btn.disabled = true; btn.textContent = 'One moment…'; }
     if (on === true) { enter(join); return; }
@@ -208,10 +213,10 @@ export function lockIn(x) {
   }
   async function remove(id) { if (!(await x.ask(feed.find((p) => p.id === id)?.plan ? 'Delete this post? It goes from Lock-In, but the link to this week still works for anyone who has it.' : 'Delete this post? It goes for everyone.', 'Delete', true))) return; try { await call('community_delete_post', { p_post_id: id }); feed = feed.filter((p) => p.id !== id); draw(); x.toast('Post deleted'); } catch (e) { x.toast(e.message, 3500); } }
   async function like(p) { const was = [p.liked, p.likes]; p.liked = !p.liked; p.likes = Math.max(0, (+p.likes || 0) + (p.liked ? 1 : -1)); draw(); try { const r = await call('community_like', { p_post_id: p.id, p_on: p.liked }); if (!r?.ok) throw new Error(r?.error); p.likes = r.likes; } catch (e) { [p.liked, p.likes] = was; x.toast(e.message, 3000); } draw(); }
-  async function join() { try { const r = await call('challenge_join', { p_challenge: CHALLENGE.id }); if (!r?.ok) throw new Error(r?.error || 'That did not work.'); me = { ...(me || {}), joined: true }; sent = ''; intend(false); x.haptic('save'); done(); await load(); if (pitching && x.sheetOpen()) done(); } catch (e) { if (pitching) signup(e.message); else x.toast(e.message, 3500); } }
+  async function join() { try { const r = await call('challenge_join', { p_challenge: CHALLENGE.id }); if (!r?.ok) throw new Error(r?.error || 'That did not work.'); me = { ...(me || {}), joined: true }; joins++; sent = ''; intend(false); x.haptic('save'); done(); await load(); if (pitching && x.sheetOpen()) done(); } catch (e) { if (pitching) signup(e.message); else x.toast(e.message, 3500); } }
   async function leave() { if (!(await x.ask('Leave the January Challenge? Your name comes off the table. You can join again.', 'Leave'))) return; try { await call('challenge_leave', { p_challenge: CHALLENGE.id }); me.joined = false; board = board && { ...board, me: null }; sent = ''; await load(); } catch (e) { x.toast(e.message, 3500); } }
 
-  return { refresh, page, homeCard,
+  return { refresh, askAhead, page, homeCard,
     fromAddress() { if (!wantsChallenge(location.search)) return; try { const u = new URL(location.href); u.searchParams.delete('challenge'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch {} signup(); },
     closed() { pitching = false; document.body.classList.remove('joining'); }, dismissed() { intend(false); waiting = null; }, on: () => on === true, signedIn: () => !!x.cloud.user,
     opened() { if (on === true && x.cloud.user) load(); else refresh(); },
