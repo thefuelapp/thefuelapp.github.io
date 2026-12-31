@@ -56,15 +56,27 @@ async function other(request) {
   if (!kept) return site.catch(() => (request.mode === 'navigate' ? openApp(request) : fetch(request)));
   return Promise.race([site.catch(() => kept), wait(own && !request.url.startsWith(APP + 'fonts/') ? PATIENCE : 0).then(() => kept)]);
 }
-// A photo: the one on the phone at once, and a look for a newer one behind it. So a changed photo is seen the time after, with nothing to remember.
+// A photo: the one on the phone at once, and a look for a newer one behind it. So a changed photo is seen the time after.
 function photo(e) {
   const kept = Promise.race([caches.open(PHOTOS).then((c) => c.match(e.request)), wait(1000)]).catch(() => {}); // storage broken, or not answering: use the network
-  const fresh = kept.then(() => fetch(e.request)).then((res) => ({ res, copy: res.clone() }));
+  const fresh = kept.then(async (k) => (k && await unchanged(e.request, k) ? null : fetch(e.request).then((res) => ({ res, copy: res.clone() }))));
   e.respondWith(kept.then((k) => k || fresh.then((f) => f.res, () => caches.match(e.request).then((r) => r || Response.error()))));
-  e.waitUntil(Promise.race([Promise.all([kept, fresh]).then(([k, f]) => keep(e.request, k, f.copy)), wait(10000)]).catch(() => {})); // no longer than that: an app update waits for this to end
+  e.waitUntil(Promise.race([Promise.all([kept, fresh]).then(([k, f]) => f && keep(e.request, k, f.copy)), wait(10000)]).catch(() => {})); // no longer than that: an app update waits for this to end
+}
+// Every release gives every file on the site a new etag, so fetching a photo again brings the whole of it, even when no photo has changed. So the site is first asked how big it is now (HEAD: an answer with no photo in it). As big as the one here: the same photo.
+// One that came more than 30 days ago is fetched all the same. That is how a new photo of exactly the same size gets here, and how anything else that went wrong puts itself right.
+// The browser asks nobody about a file it fetched in the last ten minutes. A HEAD does not count as fetching, so the photos asked about in the last ten minutes are noted in ASKED. (no-store: otherwise a HEAD that is refused makes the browser drop its own copy.)
+const TEN = 6e5, MONTH = 30 * 864e5, ASKED = './photos-asked', size = (r) => r.headers.get('content-length'), age = (r) => Math.abs(Date.now() - Date.parse(r.headers.get('date'))); let asked;
+async function unchanged(req, kept) {
+  if (!size(kept) || !(age(kept) < MONTH)) return false; // it does not say how big or how old it is: fetch it
+  const c = await caches.open(PHOTOS), at = await (asked ||= c.match(ASKED).then((r) => r.json()).catch(() => ({}))), recent = (t) => Math.abs(Date.now() - t) < TEN; if (age(kept) < TEN || recent(at[req.url])) return true;
+  const now = await fetch(req.url, { method: 'HEAD', cache: 'no-store' }); if (now.status === 429 || now.status >= 500) return true; // the site is poorly: it is not asked twice
+  if (!now.ok || size(now) !== size(kept)) return false;
+  at[req.url] = Date.now(); for (const u in at) if (!recent(at[u])) delete at[u];
+  await c.put(ASKED, new Response(JSON.stringify(at))); return true;
 }
 async function keep(req, kept, res) {
-  const etag = tag(res); if (kept && res.ok && etag && etag === tag(kept)) return; // the same photo: nothing to write
+  const etag = tag(res); if (kept && res.ok && etag && etag === tag(kept) && !(age(kept) > MONTH)) return; // the same photo: nothing to write, but once a month its new date
   const c = await caches.open(PHOTOS); if (!res.ok) { if (res.status === 404) await c.delete(req); return; } // taken off the site: off the phone too
   const whole = await res.blob(); // stopped half way: this throws, and what was kept stays
   try { await c.put(req, new Response(whole, { headers: res.headers })); } catch { await c.delete(req); return; } // no room: let the old one go, or it would be shown for ever
