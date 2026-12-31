@@ -183,6 +183,7 @@ export function planScreens(x) {
     saveName();
     if (!x.cloud.user) { waiting = sheet; x.accountSheet('signup', 'The link is saved to your account, so you need one to make it. The picture works without.'); return; }
     if (busy) return; busy = true; const label = btn.textContent; btn.disabled = true; btn.textContent = 'Making your link…'; const w = x.W();
+    x.matesCode(); // for the end of the link: asked for alongside the week, not after it. address() waits for it, as before
     try { await makeLink(w); const url = await address(w), card = await x.card(w, url); const src = card && URL.createObjectURL(card.blob);
       x.openSheet(`<h3>Your link is ready</h3>${src ? `<img class="shcard" src="${src}" alt="Your week in FU£L, with the link on it">` : ''}<p class="shurl">${esc(url.replace('https://', ''))}</p><button class="btn block" data-action="sp-send">Share the link</button><div class="row shrow"><button class="btn ghost grow" data-action="copy-link" data-url="${esc(url)}">Copy it</button><button class="btn ghost grow" data-action="sp-picture">Share the picture</button></div>`, () => { if (src) URL.revokeObjectURL(src); }); x.haptic('save'); }
     catch (e) { btn.disabled = false; btn.textContent = label; x.toast(e.message, 4000); } finally { busy = false; }
