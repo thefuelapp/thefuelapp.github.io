@@ -1296,8 +1296,13 @@ h1.stack { font-size: 68px; line-height: .86; letter-spacing: -.06em; margin: 0;
 .mtile .mph { position: absolute; inset: 0; } .mtile.on::after { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--accent); border-radius: 12px; pointer-events: none; }
 .mtile.on .mt-txt { bottom: 62px; } .mtile.full:not(.on) .mph { opacity: .4; }
 .mtile .mt-add { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
-.mtile .mt-add i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .64); border: 1.5px solid rgba(255, 255, 255, .55); color: #fff; font: normal 800 21px/1 var(--display); }
-.mtile .mt-add:disabled, .mtile .mt-add:disabled i { background: none; } .mtile .mt-add:disabled i { font-size: 12.5px; background: rgba(0, 0, 0, .64); }
+.mtile .mt-add i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .46); border: 1.5px solid rgba(255, 255, 255, .55); color: #fff; font: normal 800 21px/1 var(--display); }
+.mtile .mt-add:disabled, .mtile .mt-add:disabled i { background: none; } .mtile .mt-add:disabled i { font-size: 12.5px; background: color-mix(in srgb, var(--panel-2) 51.8%, #000); }
+/* the photo behind a badge, blurred: a copy in the photo's own place (drawn at a quarter of the size, which is far less to blur), cut off by the badge. The brightness is the badge's dark tint and .mt-scrim's 4% */
+.mtile, .cktile, .ckhero-open { container-type: size; } .mt-add i, .ck-n { isolation: isolate; overflow: hidden; }
+.behind { position: absolute; z-index: -1; top: -9.5px; right: -9.5px; width: 44px; height: 58px; /* before iOS 16: near enough */ width: 25cqw; height: 25cqh; object-fit: cover; transform: scale(4); transform-origin: 100% 0; filter: blur(1.5px) brightness(.518); }
+.ck-n .behind { top: -8px; right: auto; left: -8px; transform-origin: 0 0; filter: blur(1.5px) brightness(.48); } .mtile.full .behind { opacity: .4; }
+.behind::after { content: ""; position: absolute; inset: 0; background: var(--panel-2); } /* only drawn when the photo never came: it covers Chrome's sign for a broken picture */
 .mtile .mt-step { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; min-height: 44px; margin: 0; background: var(--accent); color: var(--onac); border-radius: 9px; }
 .mtile .mt-step button { flex: none; width: 46px; height: 44px; background: none; border: 0; color: var(--onac); font: 800 22px/1 var(--display); } .mtile .mt-step span { flex: 1; text-align: center; color: var(--onac); } .mtile .mt-step span b { font-size: 17px; font-weight: 800; margin: 0; }
 /* Plan: the week grid in the look's tones */
@@ -1454,7 +1459,7 @@ input.switch:checked { background: var(--accent); } input.switch:checked::after 
 .ckhero .mt-txt { left: 14px; right: 14px; bottom: 76px; gap: 4px; } .ckhero .mt-txt small { font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, .86); }
 .ckhero .mt-txt .mt-name { font-size: 28px; letter-spacing: -.045em; line-height: 1.04; } .ckhero .mt-txt span { font-size: 13.5px; }
 .ckhero > .btn { position: absolute; left: 8px; right: 8px; bottom: 8px; width: auto; min-height: 54px; margin: 0; border-radius: 9px; }
-.ck-n { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; height: 28px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .63); color: #fff; font-size: 12.5px; font-weight: 800; }
+.ck-n { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; height: 28px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .5); color: #fff; font-size: 12.5px; font-weight: 800; }
 .ckgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
 .cktile { position: relative; height: 200px; margin: 0; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--panel-2); font: inherit; } .cktile .mph { position: absolute; inset: 0; }
 .cktile.cooked .mph { opacity: .34; } .cktile.cooked .ck-n { background: var(--accent); color: var(--onac); }
