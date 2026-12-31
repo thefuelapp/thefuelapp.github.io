@@ -26,3 +26,7 @@ test('an urgent release does not wait for the app to be put away, only for what 
   a.run('cookView = null'); next(); assert.equal(a.seen.reloads, 1); assert.equal(a.kept.get('fuel:at'), '420'); assert.equal(waits.length, 0);
   a.run('moving = false'); a.newer('fuel-next', true); assert.deepEqual([a.seen.reloads, waits.length], [1, 0], 'once for a version, whatever happens');
 });
+test('a tap in the moment before it moves stops it: the tap counts, and it moves when the app is put away', async () => {
+  const a = await openedApp(); a.run("cloud.status = 'off'"); a.newer('fuel-next'); assert.deepEqual([a.seen.reloads, a.seen.stops], [1, 0], 'nobody had touched it'); a.run('touch')(); assert.deepEqual([a.seen.stops, a.kept.size], [1, 0]);
+  a.newer('fuel-next'); assert.equal(a.seen.reloads, 1); a.put(true); assert.equal(a.seen.reloads, 2); const b = await openedApp(); b.run('touch')(); assert.equal(b.seen.stops, 0, 'nothing to stop');
+});

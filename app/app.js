@@ -512,10 +512,12 @@ function move() {
 function moveHere() { const y = document.getElementById('view').scrollTop; move(); if (moving) try { sessionStorage.setItem('fuel:at', y); } catch {} } // to the same place on the page
 function putAway() { // the app goes to the background, or comes back
   if (document.hidden) { if (later && !moving && !inUse() && cloud.status !== 'loading') moveHere(); return; }
-  if (moving) { moving = false; window.stop(); try { sessionStorage.removeItem('fuel:newer'); sessionStorage.removeItem('fuel:at'); } catch {} } // back before it had moved: not now, then
+  if (moving) stay(); // back before it had moved
 }
+function stay() { moving = false; window.stop(); try { sessionStorage.removeItem('fuel:newer'); sessionStorage.removeItem('fuel:at'); } catch {} } // on a slow line moving takes a moment, and somebody wants the app in it: not now, then. The next time it is put away
+const touch = () => { touched = true; if (moving) stay(); };
 async function boot() {
-  if (worker) { for (const k of ['pointerdown', 'click', 'keydown', 'wheel']) window.addEventListener(k, () => { touched = true; }, { capture: true, passive: true, once: true }); worker.addEventListener('message', (e) => newer(e.data?.version, e.data?.urgent)); worker.startMessages(); document.addEventListener('visibilitychange', putAway); }
+  if (worker) { for (const k of ['pointerdown', 'click', 'keydown', 'wheel']) window.addEventListener(k, touch, { capture: true, passive: true, once: true }); worker.addEventListener('message', (e) => newer(e.data?.version, e.data?.urgent)); worker.startMessages(); document.addEventListener('visibilitychange', putAway); }
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
   captureAttribution(); carryCodeToHomeScreen(); setOptOut(() => S.settings?.countSteps === false); trialStart();
   { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, 5].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again
