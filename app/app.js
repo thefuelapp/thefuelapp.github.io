@@ -1495,7 +1495,10 @@ async function autoPlanSheet(r, seed, extra = {}) {
 // ----- Share my week (v108): a picture for a Story, and a link that opens the week in anyone's FU£L. Both live in share-plan.js. -----
 // The whole week, not only the days still to come, so the picture, the link and the page the link opens all say the same thing.
 function weekNumbers(w) { const st = P.gridStats(w.grid, REC(), ING(), snackExtra(w), w.days), T = shopTotals(w, { whole: true }), c = st.filled ? T.chosen : null; return { meals: st.filled, protein: st.avg, kcal: st.avgKcal, cost: c ? c.weekly : 0, shop: c?.shop || '', checked: c ? dateRange(listDates(T, c)) : '' }; }
-async function matesCode() { if (S.mate?.code || !cloud.enabled) return S.mate?.code || ''; try { const m = await mateCode(); S.mate = { ...(S.mate || {}), ...m }; save(); return m.code; } catch { return ''; } }
+// The code a shared link carries, so mates can be counted. Where that offer is hidden (the iPhone app) it does nothing for the person sharing: a line that does not answer holds
+// them up for one second, once, not for twenty. A code that comes later is kept, and is on the next link.
+let codeWait = null;
+async function matesCode() { if (S.mate?.code || !cloud.enabled) return S.mate?.code || ''; try { const asked = mateCode(); if (matesHidden()) { codeWait ||= Promise.race([asked, new Promise((r) => setTimeout(r, 1000))]); asked.catch(() => {}).then(() => { codeWait = null; }); } const m = await (codeWait || asked); if (!m) return ''; S.mate = { ...(S.mate || {}), ...m }; save(); return m.code; } catch { return ''; } }
 async function shareCard(w, link = '') {
   const n = weekNumbers(w); if (!n.meals || !n.shop) return null;
   const code = await matesCode(), url = link || `${shareBase()}${code ? `?c=${code}` : ''}`, shop = P.SHOP_NAMES[n.shop];

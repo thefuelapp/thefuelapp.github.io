@@ -28,6 +28,15 @@ test('"Send my link" the first time: words at once, one request for two taps, an
 test('"Send my link" when the code is already on the phone: straight on, no words in between', async () => {
   const { run, said } = await app({ mateCode: async () => ({ code: 'ABC', secret: 's' }), nativeShare: async () => 'shared', track: () => {} }); run('S.mate = { code: "ABC", secret: "s" }'); await run('shareMates()'); assert.ok(!said.some((t) => /Making/.test(t)));
 });
+test('sharing where the mates offer is hidden (the iPhone app): a code that does not come holds it up for a second, once, and is on the next link; elsewhere the code is waited for', async () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'] }); try { const cloud = { enabled: true, user: null, status: 'signed-out' }, state = async (p) => { let v = 'waiting'; p.then((x) => { v = x; }); await turn(); return v; };
+    for (const hidden of [true, false]) { const ask = later(); let there = null; const { run } = await app({ cloud, matesHidden: () => hidden, mateCode: async () => there || ask.p });
+      const a = run('matesCode()'); assert.equal(await state(a), 'waiting'); mock.timers.tick(1001); assert.equal(await state(a), hidden ? '' : 'waiting'); const b = run('matesCode()'); assert.equal(await state(b), hidden ? '' : 'waiting', 'the picture asks too');
+      there = { code: 'LATE', secret: 's' }; ask.ok(there); await turn(); assert.equal(await run('matesCode()'), 'LATE'); if (!hidden) assert.equal(await a, 'LATE'); }
+    const { run } = await app({ cloud, matesHidden: () => true, mateCode: async () => ({ code: 'QUICK', secret: 's' }) }); assert.equal(await run('matesCode()'), 'QUICK');
+    const gone = await app({ cloud, matesHidden: () => true, mateCode: async () => { throw new Error('no signal'); } }); assert.equal(await gone.run('matesCode()'), ''); assert.equal(await gone.run('matesCode()'), '');
+  } finally { mock.timers.reset(); }
+});
 // The two forms need a page: read from the source that each says something before it asks the server.
 test('forgot password and a code: the words come before the request', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../app.js', import.meta.url), 'utf8');
