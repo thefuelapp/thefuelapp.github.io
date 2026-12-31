@@ -145,7 +145,7 @@ function askPlan(uid) { const q = cloud.client.from('entitlements').select(FACTS
 async function loadEntitlement() {
   const uid = cloud.user.id, look = ++looks; let t; // only the newest look asks again
   const again = new Promise((r) => { t = setInterval(() => { if (look !== looks) clearInterval(t); else if (out < 6) askPlan(uid).then((a) => { if (!a.error) r(a); }, () => {}); }, 10000); });
-  const { data, error } = await Promise.race([askPlan(uid), again]); clearInterval(t);
+  const { data, error } = await Promise.race([askPlan(uid), again]).finally(() => clearInterval(t));
   if (cloud.user?.id !== uid) return; // signed out while it was asking
   if (error) { const c = cachedPlan(uid); cloud.plan = c ? c.plan : null; cloud.planExpires = c ? c.expires || null : null; return; } // no signal, or the server is down: keep what this phone last knew
   cloud.plan = data && (!data.expires_at || new Date(data.expires_at) > new Date()) ? data.plan : null;
