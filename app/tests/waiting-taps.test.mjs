@@ -53,3 +53,14 @@ test('a photo that never comes does not hold up the picture: ten seconds, then i
   const src = (await import('node:fs')).readFileSync(new URL('../share-plan.js', import.meta.url), 'utf8'), made = src.match(/^const pic = .*$/m)[0]; mock.timers.enable({ apis: ['setTimeout'] });
   try { let img; const pic = new Function('Image', `${made}\nreturn pic;`)(class { constructor() { img = this; } }); const never = pic('a.webp'); mock.timers.tick(10000); assert.equal(await never, null); const comes = pic('b.webp'); img.onload(); assert.equal(await comes, img); } finally { mock.timers.reset(); }
 });
+test('signed in, and the account does not answer: after 20 seconds the form says so, and says nothing about paying', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] }); try { for (const [mode, said] of [['signin', 'Signed in.'], ['signup', 'Account created.']]) for (const left of [false, true]) {
+    const { run } = await app({ signIn: async () => {}, signUp: async () => {}, FormData: class { get(k) { return k === 'email' ? 'ann@example.com' : 'password-1'; } } }), msg = { isConnected: true }, b = { textContent: 'Go' };
+    run('onSubmit')({ preventDefault() {}, target: { id: 'signin-form', dataset: { mode }, querySelector: (q) => (/msg/.test(q) ? msg : b) } }); await turn(); assert.equal(msg.textContent, `${said} Loading…`); if (left) msg.isConnected = false; mock.timers.tick(20001);
+    if (left) assert.equal(msg.textContent, `${said} Loading…`, 'the form has gone: they are in'); else { assert.match(msg.textContent, new RegExp(`^${said} FU£L has not answered yet`)); assert.equal(msg.className, 'signin-msg ok'); assert.doesNotMatch(msg.textContent, /paid|pay|premium|free|plan/i); } }
+  } finally { mock.timers.reset(); }
+});
+test('back to the app while the sign-in is still waiting: the account is asked, and nobody is thanked for paying or loses the question on screen', async () => {
+  for (const status of ['signed-out', 'signed-in']) { let has = false, shut = 0; const counted = [], cloud = { enabled: true, user: { id: 'me' }, plan: null, status }, { run, said } = await app({ cloud, hasAccess: () => has, track: (x) => counted.push(x), refreshAccess: async () => { has = true; cloud.status = 'signed-in'; } });
+    run('(f) => { closeSheet = f; render = gateScreen = closePaywall = () => {}; }')(() => { shut++; }); run('recheckAccess(false)'); await turn(); const paying = status === 'signed-in'; assert.deepEqual(counted, paying ? ['paid'] : []); assert.equal(shut, paying ? 1 : 0); assert.equal(said.length, paying ? 1 : 0); }
+});
