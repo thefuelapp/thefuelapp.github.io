@@ -70,3 +70,12 @@ test('the front page keeps a creator or friend code from its first moment, by th
   assert.equal(click('?c=SAMFIT&r=tt', 'https://x/app/'), 'https://x/app/?r=tt&c=SAMFIT'); assert.equal(click('?c=SAMFIT', 'https://x/app/terms.html'), 'https://x/app/terms.html'); assert.equal(click('?c=SAMFIT', 'https://x/app/?c=SAMFIT'), 'https://x/app/?c=SAMFIT'); assert.equal(click('', 'https://x/app/'), 'https://x/app/');
   assert.equal(click('?c=SAMFIT', 'https://x/app/', { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }), 'https://x/app/?c=SAMFIT', 'the link still carries it when the phone keeps nothing');
 });
+test('the week in the address is asked for as soon as the file is here, once; a failed answer is an error, and "Try again" asks again', async (t) => {
+  const had = [globalThis.location, globalThis.fetch]; t.after(() => { Object.defineProperty(globalThis, 'location', { value: had[0], configurable: true, writable: true }); globalThis.fetch = had[1]; }); let asked = [], up = true;
+  globalThis.fetch = async (u, o) => { asked.push(JSON.parse(o.body).p_id); if (!up) throw new TypeError('no signal'); return { ok: true, text: async () => JSON.stringify(served(build())) }; };
+  const open = async (search, k) => { asked = []; Object.defineProperty(globalThis, 'location', { value: { search, href: 'https://x/app/' + search }, configurable: true, writable: true }); return import(`../share-plan.js?${k}`); };
+  const a = await open('?plan=Ab3dEf7h', 'a'); assert.deepEqual(asked, ['Ab3dEf7h'], 'before the app asks'); assert.ok(await a.fetchPlan('Ab3dEf7h')); assert.equal(asked.length, 1); assert.ok(await a.fetchPlan('Ab3dEf7h')); assert.equal(asked.length, 2, 'the early answer is used once');
+  const b = await open('?plan=Ab3dEf7h', 'b'); await b.fetchPlan('Zz9yXw8v'); assert.deepEqual(asked, ['Ab3dEf7h', 'Zz9yXw8v'], 'another week is never answered with this one');
+  up = false; const c = await open('?plan=Ab3dEf7h', 'c'); await assert.rejects(c.fetchPlan('Ab3dEf7h')); up = true; assert.ok(await c.fetchPlan('Ab3dEf7h'));
+  for (const [q, k] of [['', 'd'], ['?plan=%3Cb%3E', 'e'], ['?c=JESS', 'f']]) { await open(q, k); assert.deepEqual(asked, [], q); }
+});

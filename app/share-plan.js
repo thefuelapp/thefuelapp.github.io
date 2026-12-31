@@ -82,7 +82,9 @@ export function inTime(call, ms = 12000) { let t; return Promise.race([call, new
 let asked = null;
 /** is supabase/shared-plans.sql in? Asked once a visit; a "no" from a bad signal is asked again next time */
 export function sharingOn() { if (!on()) return Promise.resolve(false); asked ||= rpc('get_shared_plan', { p_id: 'probe' }).then(() => true, (e) => { if (!e.status) asked = null; return false; }); return asked; }
-export async function fetchPlan(id) { return id && on() ? readPlan(await rpc('get_shared_plan', { p_id: id })) : null; }
+// The week in the address of a link is asked for the moment this file is here, while the rest of the app is still on its way. Used once: "Try again" asks again.
+const linked = typeof location === 'undefined' ? '' : planIdFrom(location.search); let ahead = linked && on() ? rpc('get_shared_plan', { p_id: linked }) : null; ahead?.catch(() => {});
+export async function fetchPlan(id) { if (!id || !on()) return null; const first = id === linked && ahead; ahead = null; return readPlan(await (first || rpc('get_shared_plan', { p_id: id }))); }
 
 // ---------- the picture, for a Story ----------
 const pic = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; setTimeout(() => res(null), 10000); }); // on a line that hangs the picture is made without it
@@ -144,10 +146,13 @@ export function planScreens(x) {
   async function openPlan(id) {
     open = { id, plan: null }; show(`${bar}<div class="pvhero load"></div><div class="pvload"><i></i><i></i><i></i></div><p class="pvnote" role="status">Opening the week…</p>`);
     let plan = null, failed = false; try { plan = await fetchPlan(id); } catch (e) { failed = !e.status || e.status >= 500; } // 404 = not switched on, so the link cannot work; anything else is a bad moment
-    if (open?.id !== id) return; if (!plan) { show(failed ? note('That did not load', 'Check your signal, then try again. The link is fine.', true) : note('This plan link doesn’t work any more', 'It may have been taken down, or part of the address is missing.')); return; }
+    if (open?.id !== id) return; if (!plan) { inTurn(); show(failed ? note('That did not load', 'Check your signal, then try again. The link is fine.', true) : note('This plan link doesn’t work any more', 'It may have been taken down, or part of the address is missing.')); return; }
     open.plan = plan; show(preview(plan));
+    // opened from a link: the photos of the app behind it wait (styles.css) until the ones on this page are in, or ten seconds
+    const mine = [...(el().querySelectorAll?.('.pvhero img') || [])].map((i) => i.decode().catch(() => {})); Promise.race([Promise.all(mine), new Promise((r) => setTimeout(r, 10000))]).then(inTurn);
   }
-  function close() { open = null; const e = el(); e.hidden = true; e.innerHTML = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch {} }
+  const inTurn = () => { delete el().dataset?.link; };
+  function close() { inTurn(); open = null; const e = el(); e.hidden = true; e.innerHTML = ''; try { const u = new URL(location.href); if (u.searchParams.has('plan')) { u.searchParams.delete('plan'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch {} }
   async function bringIn() {
     const { plan } = open; if (x.blocked(plan)) return; const weeks = x.weeks(); if (!weeks.length) return;
     const key = weeks.length === 1 ? weeks[0].key : await x.askChoice('Which week is it for?', weeks.map((w, i) => ({ value: w.key, label: w.label, sub: w.meals ? `${w.dates} · replaces ${w.meals} meal${w.meals === 1 ? '' : 's'}` : `${w.dates} · nothing planned yet`, ghost: i > 0 }))); if (!key) return;
@@ -194,7 +199,7 @@ export function planScreens(x) {
     try { await navigator.clipboard.writeText(`${text} ${url}`); x.toast('Link copied. Paste it anywhere.'); x.track('shared'); } catch { x.showText('Your link', url); }
   }
   return { openPlan, sheet, makeLink, address, isOpen: () => !!open, ready: () => ready,
-    fromAddress() { const id = planIdFrom(location.search); if (id === '') return; if (id) openPlan(id); else { open = { id: '' }; show(note('This plan link doesn’t work any more', 'Part of the address is missing. Ask for it again.')); } },
+    fromAddress() { const id = planIdFrom(location.search); if (id === '') return; if (id) { const e = el(); if (e.dataset) e.dataset.link = '1'; openPlan(id); } else { open = { id: '' }; show(note('This plan link doesn’t work any more', 'Part of the address is missing. Ask for it again.')); } },
     signedIn() { const f = waiting; waiting = null; f?.(); },
     action(a, btn) { if (a === 'pv-close') close(); else if (a === 'pv-retry') openPlan(open.id); else if (a === 'pv-import') bringIn(); else if (a === 'sp-link') shareLink(btn); else if (a === 'sp-picture') { saveName(); x.sharePicture(); } else if (a === 'sp-send') send(); } };
 }
