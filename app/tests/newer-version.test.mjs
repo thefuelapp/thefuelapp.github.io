@@ -20,3 +20,9 @@ test('put away in the middle of something, the app stays as it was', async () =>
 test('back before it had moved: it stays, and tries again the next time it is put away', async () => {
   const a = await openedApp(); a.run('touched = true'); a.newer('fuel-next'); a.put(true); a.put(false); assert.deepEqual([a.seen.reloads, a.seen.stops, a.kept.size], [1, 1, 0]); a.put(true); assert.equal(a.seen.reloads, 2); assert.equal(a.kept.get('fuel:newer'), 'fuel-next');
 });
+test('an urgent release does not wait for the app to be put away, only for what somebody is in the middle of', async () => {
+  const waits = [], a = await openedApp({ setTimeout: (f, ms, ...x) => { waits.push([ms, () => f(...x)]); } }), next = () => waits.splice(0).forEach(([, go]) => go()); a.run('touched = true'); a.seen.at = 60000; waits.length = 0;
+  a.run('cookView = "x"'); a.newer('fuel-next', true); assert.equal(a.seen.reloads, 0); assert.deepEqual(waits.map(([ms]) => ms), [2000]); next(); assert.equal(a.seen.reloads, 0, 'still cooking');
+  a.run('cookView = null'); next(); assert.equal(a.seen.reloads, 1); assert.equal(a.kept.get('fuel:at'), '420'); assert.equal(waits.length, 0);
+  a.run('moving = false'); a.newer('fuel-next', true); assert.deepEqual([a.seen.reloads, waits.length], [1, 0], 'once for a version, whatever happens');
+});

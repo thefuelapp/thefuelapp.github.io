@@ -496,9 +496,10 @@ const file = (f) => { const early = window.early?.[f]; if (!(early instanceof Pr
 const worker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !isNative() ? navigator.serviceWorker : null; let touched = false, later = null, moving = false; // later: a newer version that has not taken over yet
 const started = () => { worker.ready.then((r) => r.active.postMessage(`started fuel-${APP_VERSION}`)).catch(() => {}); }; // this version works on this phone: the next open need not wait
 const inUse = () => ['sheet', 'paywall', 'planview', 'gate', 'intro', 'cookmode'].some(isUp) || !!(cookView || CM.timer || planAdd || picked || halfRecipe || saveUndo || linking || resetting || sharing) || !!document.querySelector('#undo.on') || !!document.activeElement?.matches?.('input:not([type=checkbox], [type=radio]), textarea, select'); // what a fresh start would lose
-function newer(v) {
+function newer(v, urgent) {
   if (v === `fuel-${APP_VERSION}`) { started(); return; }
   if (!v) return; later = v;
+  if (urgent) { if (inUse() || cloud.status === 'loading') setTimeout(newer, 2000, v, urgent); else moveHere(); return; } // URGENT in sw.js: it does not wait for the app to be put away, only for what somebody is in the middle of
   if (touched || ['sheet', 'paywall', 'planview'].some(isUp) || performance.now() > 20000) return;
   if (cloud.status === 'loading') { setTimeout(newer, 200, v); return; } // the sign-in may just be being renewed: that ends first
   move();
@@ -508,12 +509,13 @@ function move() {
   try { if (sessionStorage.getItem('fuel:newer') === later) return; sessionStorage.setItem('fuel:newer', later); } catch { return; } // once for a version, whatever happens
   moving = true; location.reload();
 }
+function moveHere() { const y = document.getElementById('view').scrollTop; move(); if (moving) try { sessionStorage.setItem('fuel:at', y); } catch {} } // to the same place on the page
 function putAway() { // the app goes to the background, or comes back
-  if (document.hidden) { if (!later || moving || inUse() || cloud.status === 'loading') return; const y = document.getElementById('view').scrollTop; move(); if (moving) try { sessionStorage.setItem('fuel:at', y); } catch {} return; }
+  if (document.hidden) { if (later && !moving && !inUse() && cloud.status !== 'loading') moveHere(); return; }
   if (moving) { moving = false; window.stop(); try { sessionStorage.removeItem('fuel:newer'); sessionStorage.removeItem('fuel:at'); } catch {} } // back before it had moved: not now, then
 }
 async function boot() {
-  if (worker) { for (const k of ['pointerdown', 'click', 'keydown', 'wheel']) window.addEventListener(k, () => { touched = true; }, { capture: true, passive: true, once: true }); worker.addEventListener('message', (e) => newer(e.data?.version)); worker.startMessages(); document.addEventListener('visibilitychange', putAway); }
+  if (worker) { for (const k of ['pointerdown', 'click', 'keydown', 'wheel']) window.addEventListener(k, () => { touched = true; }, { capture: true, passive: true, once: true }); worker.addEventListener('message', (e) => newer(e.data?.version, e.data?.urgent)); worker.startMessages(); document.addEventListener('visibilitychange', putAway); }
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
   captureAttribution(); carryCodeToHomeScreen(); setOptOut(() => S.settings?.countSteps === false); trialStart();
   { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, 5].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again

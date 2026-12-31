@@ -2,6 +2,7 @@
 // copy together. Any of them does not (signal lost halfway, the site down): the app runs from the copy it had. Half of each is a blank app.
 // Bump VERSION on every deploy.
 const VERSION = 'fuel-v111';
+const URGENT = false; // true for a release that repairs something bad, false again in the one after: an open app then moves to it as soon as it is here, also while it is being used (app.js, newer)
 const PHOTOS = 'fuel-photos', MOST = 150; // the meal photos a phone keeps, across updates
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js', './prices-live.js', './shop-switcher.js', './memory.js', './share-plan.js', './community.js', './config.js', './cloud.js', './growth.js', './autoplan.js', './insights.js', './ios-fit.js', './native.js', './iap.js', './terms.html', './privacy.html', './support.html', './community-guidelines.html', './credits.html', './credits.js', './img/meals/credits.json', './data/ingredients.json', './data/allergens.json', './data/recipes.json', './fonts/manrope-latin.woff2', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sw.js'];
 // The only things kept: the app's own folder, plus the one library and the font it loads from outside.
@@ -79,7 +80,7 @@ async function keep(req, kept, res) {
   try { await c.put(req, new Response(whole, { headers: res.headers })); } catch { await c.delete(req); return; } // no room: let the old one go, or it would be shown for ever
   await Promise.all((await c.keys()).slice(0, -MOST).map((k) => c.delete(k))); // oldest first
 }
-const tell = async () => (await self.clients.matchAll({ type: 'window' })).forEach((w) => w.postMessage({ version: VERSION })); // to an app that is open: this version is here now
+const tell = async () => (await self.clients.matchAll({ type: 'window' })).forEach((w) => w.postMessage({ version: VERSION, urgent: URGENT })); // to an app that is open: this version is here now
 self.addEventListener('install', (e) => { e.waitUntil(askSite('no-cache').then(keepAll).then(() => { nothingNewer = true; return self.skipWaiting(); })); });
 self.addEventListener('activate', (e) => { e.waitUntil(Promise.all([others(), lastKept()]).then(([all, last]) => Promise.all(all.filter((k) => k !== last).map((k) => caches.delete(k)))).then(() => caches.open(VERSION)).then((c) => c.keys().then((all) => Promise.all(all.filter((r) => !keeps(r)).map((r) => c.delete(r))))).then(() => self.clients.claim()).then(() => { tell().catch(() => {}); })); }); // the page's files wait until this is done, so telling it is not waited for
 self.addEventListener('fetch', (e) => {

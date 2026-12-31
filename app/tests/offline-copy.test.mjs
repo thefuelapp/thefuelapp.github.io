@@ -13,7 +13,7 @@ function phone(site, src = SW) {
     addAll: async (list) => { const got = await Promise.all(list.map(async (u) => { const r = await get(u); if (!r.ok) throw new TypeError('bad answer'); return [u, r]; })); for (const [u, r] of got) await c.put(u, r); } }; return c; };
   const caches = { open, keys: async () => [...boxes.keys()], delete: async (n) => { lost.clear(); return boxes.delete(n); }, match: async (r, o) => { for (const b of boxes.values()) { const hit = find(b, r, o); if (hit) return hit; } } };
   const get = async (r, o) => { asked.push(abs(r)); return site(abs(r), o); };
-  const self = { location: new URL('sw.js', APP), addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, registration: { installing: null, waiting: null, update: async () => { asked.push('update'); if (coming.now) self.registration.installing = {}; } }, clients: { claim() {}, matchAll: async () => [{ postMessage: (m) => told.push(m.version) }] } };
+  const self = { location: new URL('sw.js', APP), addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, registration: { installing: null, waiting: null, update: async () => { asked.push('update'); if (coming.now) self.registration.installing = {}; } }, clients: { claim() {}, matchAll: async () => [{ postMessage: (m) => told.push(m.version + (m.urgent ? ' urgent' : '')) }] } };
   const start = (code = src) => vm.runInNewContext(code, { self, caches, fetch: get, URL, Response, console, setTimeout: (f, ms) => { clock.push({ f, ms }); } }); start(); // the browser may stop the worker and start it again at any moment: what is kept stays, its memory does not
   const run = (k) => { let p; on[k]({ waitUntil: (x) => { p = x; } }); return p; };
   const pass = (ms) => { for (const c of clock.splice(0)) if (c.ms <= ms) c.f(); else clock.push({ ...c, ms: c.ms - ms }); };
@@ -190,6 +190,10 @@ test('a newer version that takes over says so to the open app, which goes on wit
   const { p, now } = await regular(SW.replace(`VERSION = '${NAME}'`, "VERSION = 'fuel-last'")); now.site = siteAt('v2'); p.told.length = 0; assert.equal(await first(p), 'v1');
   p.restart(SW); await p.install(); assert.deepEqual(p.told, [NAME]); assert.match(await (await p.ask('planner.js')).text(), /v1$/); assert.equal(await openApp(p), 'v2');
   await p.started(NAME); now.site = never; assert.equal(await first(p), 'v2', 'and from then on it opens at once too');
+});
+test('a release marked urgent says so to the open app, and this one is not', async () => {
+  assert.match(SW, /^const URGENT = false;/m, 'only for a release that repairs something bad, and false again in the one after');
+  const { p } = await regular(SW.replace(`VERSION = '${NAME}'`, "VERSION = 'fuel-last'")); p.told.length = 0; p.restart(SW.replace('URGENT = false', 'URGENT = true')); await p.install(); assert.deepEqual(p.told, [NAME + ' urgent']);
 });
 test('a version that comes back after a rollback fills its old copy again, and the worker in charge does not clear that away as the last one used', async () => {
   const { p } = phoneOn(siteAt('v1')), note = AT.replace(/started$/, 'runs-on'); await p.install(); await openApp(p); assert.equal(await p.boxes.get(NAME).get(note).clone().text(), 'kept');
