@@ -887,7 +887,7 @@ img.sharecard { display: block; width: 100%; border-radius: 14px; margin: 8px 0 
 :root[data-theme=dark] .numcard, :root[data-theme=dark] .homehero { background: var(--panel); border-color: var(--edge); } :root[data-theme=dark] .numcard .bar { background: rgba(255, 255, 255, .06); }
 :root[data-theme=dark] .tipcard { background: var(--panel); color: var(--text); border-color: var(--edge); }
 :root[data-theme=dark] #tabs { background: var(--panel); border-top: 1px solid var(--edge); } :root[data-theme=dark] #tabs button i { background: rgba(255, 255, 255, .12); }
-:root[data-theme=dark] .plandock { background: var(--panel); color: var(--text); border-color: var(--edge); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); } :root[data-theme=dark] .plandock .btn.ghost { background: var(--panel-2); color: var(--text); }
+:root[data-theme=dark] .plandock { background: var(--panel); color: var(--text); border-color: var(--edge); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); -webkit-backdrop-filter: none; backdrop-filter: none; } :root[data-theme=dark] .plandock .btn.ghost { background: var(--panel-2); color: var(--text); }
 :root[data-theme=dark] .sheet-inner { background: var(--panel); color: var(--text); } :root[data-theme=dark] .sheet-inner::before { background: var(--edge2); } :root[data-theme=dark] #sheet { background: rgba(0, 0, 0, .6); }
 :root[data-theme=dark] .sheet-inner input:not([type=checkbox]):not([type=range]), :root[data-theme=dark] .sheet-inner select, :root[data-theme=dark] .card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]), :root[data-theme=dark] .search, :root[data-theme=dark] label.field input, :root[data-theme=dark] label.field select, :root[data-theme=dark] label.field textarea, :root[data-theme=dark] .ing-row select, :root[data-theme=dark] .ing-row input, :root[data-theme=dark] input.big, :root[data-theme=dark] #gate input.big, :root[data-theme=dark] #intro input.big, :root[data-theme=dark] .pickhead .search { background: var(--panel-2); color: var(--text); border-color: var(--edge); }
 :root[data-theme=dark] input[type=date] { color-scheme: dark; }
@@ -1296,8 +1296,8 @@ h1.stack { font-size: 68px; line-height: .86; letter-spacing: -.06em; margin: 0;
 .mtile .mph { position: absolute; inset: 0; } .mtile.on::after { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--accent); border-radius: 12px; pointer-events: none; }
 .mtile.on .mt-txt { bottom: 62px; } .mtile.full:not(.on) .mph { opacity: .4; }
 .mtile .mt-add { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
-.mtile .mt-add i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .46); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1.5px solid rgba(255, 255, 255, .55); color: #fff; font: normal 800 21px/1 var(--display); }
-.mtile .mt-add:disabled, .mtile .mt-add:disabled i { background: none; } .mtile .mt-add:disabled i { font-size: 12.5px; background: rgba(0, 0, 0, .46); }
+.mtile .mt-add i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .64); border: 1.5px solid rgba(255, 255, 255, .55); color: #fff; font: normal 800 21px/1 var(--display); }
+.mtile .mt-add:disabled, .mtile .mt-add:disabled i { background: none; } .mtile .mt-add:disabled i { font-size: 12.5px; background: rgba(0, 0, 0, .64); }
 .mtile .mt-step { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; min-height: 44px; margin: 0; background: var(--accent); color: var(--onac); border-radius: 9px; }
 .mtile .mt-step button { flex: none; width: 46px; height: 44px; background: none; border: 0; color: var(--onac); font: 800 22px/1 var(--display); } .mtile .mt-step span { flex: 1; text-align: center; color: var(--onac); } .mtile .mt-step span b { font-size: 17px; font-weight: 800; margin: 0; }
 /* Plan: the week grid in the look's tones */
@@ -1454,7 +1454,7 @@ input.switch:checked { background: var(--accent); } input.switch:checked::after 
 .ckhero .mt-txt { left: 14px; right: 14px; bottom: 76px; gap: 4px; } .ckhero .mt-txt small { font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, .86); }
 .ckhero .mt-txt .mt-name { font-size: 28px; letter-spacing: -.045em; line-height: 1.04; } .ckhero .mt-txt span { font-size: 13.5px; }
 .ckhero > .btn { position: absolute; left: 8px; right: 8px; bottom: 8px; width: auto; min-height: 54px; margin: 0; border-radius: 9px; }
-.ck-n { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; height: 28px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font-size: 12.5px; font-weight: 800; }
+.ck-n { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; height: 28px; padding: 0 9px; border-radius: 8px; background: rgba(0, 0, 0, .63); color: #fff; font-size: 12.5px; font-weight: 800; }
 .ckgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
 .cktile { position: relative; height: 200px; margin: 0; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--panel-2); font: inherit; } .cktile .mph { position: absolute; inset: 0; }
 .cktile.cooked .mph { opacity: .34; } .cktile.cooked .ck-n { background: var(--accent); color: var(--onac); }
