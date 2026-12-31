@@ -1634,12 +1634,13 @@ function renderShop() {
   // v99: one short line per item (what it is, then the pack to pick up), the whole row is the tick, and a ticked line leaves the list for
   // "In the trolley" at the end, so the list gets shorter as you shop. Basics sit in their aisles with everything else.
   const tickKey = (l) => `${chosen.shop}:${l.id}`; const left = Object.fromEntries(leftovers(T).map((x) => [x.id, x]));
+  const canReport = reportsOn(); // reads the whole saved price list: once for the page, not once for every line on it
   const lineHtml = (line) => {
     const l = line.more || line, k = tickKey(l), done = line.got;
     const shelfName = l.pack.name.replace(/\s*\((?!\d+\s?(g|ml|kg|l)\b)[^)]*\)/g, '').trim(); // drop notes like "(Aldi has no natural skyr)" but keep sizes like "(580g)"
     const what = (ingById(l.id)?.name || shelfName).replace(/\s*\([^)]*\)/g, '').trim();
     const size = (shelfName.match(/\d+(?:\.\d+)?\s?(?:kg|g|ml|l|cl)\b|\d+\s?(?:pack|pk)\b/gi) || []).pop() || ''; // the pack size leads the second line, where a long shelf name would otherwise cut it off
-    return `<label class="line ${done ? 'done' : ''}"><input type="checkbox" data-tick="${k}" data-what="${esc(what)}" ${done ? 'checked' : ''}><span class="grow"><span class="name">${l.n > 1 ? `<b class="n">${l.n} ×</b> ` : ''}${esc(what)}</span><span class="sub">${esc(size ? `${size} · ${shelfName.replace(size, '').replace(/\s{2,}/g, ' ').trim()}` : shelfName)}</span>${line.more ? '<span class="sub leaves">More, on top of what you ticked</span>' : left[l.id] && !done ? `<span class="sub leaves">Leaves about ${P.about(left[l.id].leftover, l.unit)}</span>` : ''}</span>${reportsOn() ? `<button type="button" class="cost pricebtn" data-action="price-wrong" data-id="${l.id}" aria-label="${P.gbp(l.cost)}. Price wrong?">${P.gbp(l.cost)}</button>` : `<span class="cost">${P.gbp(l.cost)}</span>`}</label>`;
+    return `<label class="line ${done ? 'done' : ''}"><input type="checkbox" data-tick="${k}" data-what="${esc(what)}" ${done ? 'checked' : ''}><span class="grow"><span class="name">${l.n > 1 ? `<b class="n">${l.n} ×</b> ` : ''}${esc(what)}</span><span class="sub">${esc(size ? `${size} · ${shelfName.replace(size, '').replace(/\s{2,}/g, ' ').trim()}` : shelfName)}</span>${line.more ? '<span class="sub leaves">More, on top of what you ticked</span>' : left[l.id] && !done ? `<span class="sub leaves">Leaves about ${P.about(left[l.id].leftover, l.unit)}</span>` : ''}</span>${canReport ? `<button type="button" class="cost pricebtn" data-action="price-wrong" data-id="${l.id}" aria-label="${P.gbp(l.cost)}. Price wrong?">${P.gbp(l.cost)}</button>` : `<span class="cost">${P.gbp(l.cost)}</span>`}</label>`;
   };
   // grouped by aisle so the list reads top to bottom as you walk the shop
   const aisleHtml = (ls) => { const groups = {}; for (const l of ls) (groups[aisleOf(ingById(l.id))] ||= []).push(l); return AISLES.filter(([k]) => groups[k]).map(([k, label]) => `<h4 class="aisle">${label}<span>${groups[k].length}</span></h4>${groups[k].map(lineHtml).join('')}`).join(''); };
@@ -1727,7 +1728,7 @@ function renderShop() {
   </details>
   ${missing}
   <div class="card list main onp"><div class="listhead"><h3>${P.SHOP_NAMES[chosen.shop]} shopping list</h3><span>${toGet.length ? `${toGet.length} to get` : 'All done'}</span></div>${lines || (got.length ? '<p class="muted" style="margin:6px 0">Everything is in the trolley.</p>' : '<p class="muted">Nothing priced at this shop.</p>')}${trolleyHtml}</div>
-  ${chosen.lines.length ? `<p class="gl-foot listfoot">Prices checked ${dateRange([DATA.checked[chosen.shop]])}${isStale(DATA.checked[chosen.shop], todayISO()) ? ' · may be out of date' : ''}.${reportsOn() ? ' Price wrong? Tap it to tell us.' : ''}</p>` : ''}
+  ${chosen.lines.length ? `<p class="gl-foot listfoot">Prices checked ${dateRange([DATA.checked[chosen.shop]])}${isStale(DATA.checked[chosen.shop], todayISO()) ? ' · may be out of date' : ''}.${canReport ? ' Price wrong? Tap it to tell us.' : ''}</p>` : ''}
   ${w.done ? '' : useUpRest(w, T)}
   ${extrasCard}
   ${toolRows}
