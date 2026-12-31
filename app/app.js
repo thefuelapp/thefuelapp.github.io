@@ -536,7 +536,7 @@ async function boot() {
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
     if (cloud.recovery) { const r = cloud.recovery; cloud.recovery = false; if (r === 'opening') resetLinkSheet(r); else passUp = new Promise((done) => (r === 'choose' ? newPassSheet(done) : resetLinkSheet(r, done))); } // came from a "reset my password" email
     if (passUp) await passUp; // the account's plan is fetched after it, so the "which plan" question and the paywall never cover it
-    if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); LOCK.refresh(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
+    if (cloud.user && cloud.user.id !== syncedFor) { syncedFor = cloud.user.id; lastPull = Date.now(); LOCK.askAhead(); await syncOnSignIn(); afterSignIn(); PLANS.signedIn(); LOCK.refresh(); hardeningReady().then((ok) => { HARD_OK = ok; if (ok && S.tab === 'settings') render(); }); }
     if (iapWanted()) iapSyncSoon();
     if (!cloud.user) LOCK.refresh();
     if (!cloud.user) syncedFor = null; // signing out and back in (or in as someone else) runs the sync again
