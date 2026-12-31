@@ -86,7 +86,7 @@ export async function fetchPlan(id) { return id && on() ? readPlan(await rpc('ge
 
 // ---------- the picture, for a Story ----------
 const pic = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; setTimeout(() => res(null), 10000); }); // on a line that hangs the picture is made without it
-/** d: { look, title, cost, shop, meals, protein, kcal, list: [{ name, n, photo }], url, foot }. Resolves to a 1080×1920 PNG blob */
+/** d: { look, title, cost, shop, meals, protein, kcal, list: [{ name, n, photo }], url, foot }. Resolves to a 1080×1920 picture: JPEG when there are meal photos on it (3 to 5 times smaller than PNG), PNG when there are none (small anyway) and from a browser that cannot make JPEG. Its type says which */
 export async function drawCard(d) {
   try { await Promise.all([document.fonts.load('800 80px Manrope'), document.fonts.load('600 40px Manrope')]); } catch {}
   const pics = (await Promise.all(d.list.slice(0, 8).map((m) => pic(m.photo)))).filter(Boolean);
@@ -109,7 +109,7 @@ export async function drawCard(d) {
   if (d.list.length > rows.length) { font(600, 38); g.fillStyle = muted; g.fillText(`and ${d.list.length - rows.length} more`, 72, y); }
   g.fillStyle = L.p; g.fillRect(0, 1640, 1080, 280); g.fillStyle = L.pt; font(800, 50); g.fillText(d.foot, 72, 1732); { const u = d.url.replace('https://', ''); let s = 42; do font(700, s--); while (s > 24 && g.measureText(u).width > 936); g.fillText(u, 72, 1800); } // shrunk to fit, never cut: people type it in
   g.fillStyle = `rgba(${L.ptc}, .64)`; font(500, 31); g.fillText(d.priced, 72, 1860);
-  return new Promise((res) => cv.toBlob(res, 'image/png'));
+  return new Promise((res) => cv.toBlob(res, boxes.length ? 'image/jpeg' : 'image/png', .9));
 }
 
 // ---------- the screens ----------
