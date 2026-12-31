@@ -491,7 +491,19 @@ function takeOver() {
   if (!introOpen()) closeIntro(); else if (early) document.querySelector(`#intro [data-action="${early}"]`)?.click();
 }
 const file = (f) => { const early = window.early?.[f]; if (!(early instanceof Promise)) return fetch(f); delete window.early[f]; return early.catch(() => fetch(f)); }; // for somebody new ios-fit.js has asked for it already
+// The app opens at once from the copy on the phone, and the site is asked behind it (sw.js). A newer version then takes over by itself if nobody has touched the app since it was opened and nothing is open over it.
+// If somebody has, or it takes long, nothing moves under their hands: it is there the next time.
+const worker = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !isNative() ? navigator.serviceWorker : null; let touched = false;
+const started = () => { worker.ready.then((r) => r.active.postMessage(`started fuel-${APP_VERSION}`)).catch(() => {}); }; // this version works on this phone: the next open need not wait
+function newer(v) {
+  if (v === `fuel-${APP_VERSION}`) { started(); return; }
+  if (!v || touched || ['sheet', 'paywall', 'planview'].some(isUp) || performance.now() > 20000 || /[?&](?![rc]=)/.test(location.search) || location.hash) return;
+  if (cloud.status === 'loading') { setTimeout(newer, 200, v); return; } // the sign-in may just be being renewed: that ends first
+  try { if (sessionStorage.getItem('fuel:newer') === v) return; sessionStorage.setItem('fuel:newer', v); } catch { return; } // once for a version, whatever happens
+  location.reload();
+}
 async function boot() {
+  if (worker) { for (const k of ['pointerdown', 'click', 'keydown', 'wheel']) window.addEventListener(k, () => { touched = true; }, { capture: true, passive: true, once: true }); worker.addEventListener('message', (e) => newer(e.data?.version)); worker.startMessages(); }
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
   captureAttribution(); carryCodeToHomeScreen(); setOptOut(() => S.settings?.countSteps === false); trialStart();
   { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, 5].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again
@@ -563,7 +575,7 @@ async function boot() {
   setInterval(newMonday, 60000);
   if (isNative()) applyReminders(false);
   if (isNative()) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyReminders(false); }); // a cook may have gone since the app was last open
-  if ('serviceWorker' in navigator && !isNative()) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (worker) { worker.register('sw.js').catch(() => {}); started(); }
   photosAhead();
 }
 // A new Monday: next week becomes this week and a fresh next week appears. Runs at boot (setupWeeks), whenever the app is brought back, and by itself if it is

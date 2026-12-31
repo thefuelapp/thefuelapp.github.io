@@ -5,7 +5,7 @@ const SW = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), APP = 
 const abs = (r) => new URL(typeof r === 'string' ? r : r.url, APP).href, bare = (u) => u.split('?')[0];
 // site(url) -> a Response, or an error thrown for no signal
 function phone(site, src = SW) {
-  const boxes = new Map(), on = {}, asked = [], clock = [], lost = new Set(); // clock: what the worker is waiting for. lost: files the phone lists but no longer has, until that whole copy is deleted
+  const boxes = new Map(), on = {}, asked = [], told = [], clock = [], lost = new Set(), coming = { now: false }; // clock: what the worker is waiting for. lost: files the phone lists but no longer has, until that whole copy is deleted
   const find = (box, r, o) => { for (const [u, res] of box) if (!lost.has(u) && (o?.ignoreSearch ? bare(u) === bare(abs(r)) : u === abs(r))) return res.clone(); };
   const open = async (name) => { if (!boxes.has(name)) boxes.set(name, new Map()); const box = boxes.get(name); const c = {
     match: async (r, o) => find(box, r, o), keys: async () => [...box.keys()].map((url) => ({ url })), delete: async (r) => box.delete(abs(r)),
@@ -13,13 +13,14 @@ function phone(site, src = SW) {
     addAll: async (list) => { const got = await Promise.all(list.map(async (u) => { const r = await get(u); if (!r.ok) throw new TypeError('bad answer'); return [u, r]; })); for (const [u, r] of got) await c.put(u, r); } }; return c; };
   const caches = { open, keys: async () => [...boxes.keys()], delete: async (n) => { lost.clear(); return boxes.delete(n); }, match: async (r, o) => { for (const b of boxes.values()) { const hit = find(b, r, o); if (hit) return hit; } } };
   const get = async (r, o) => { asked.push(abs(r)); return site(abs(r), o); };
-  const self = { location: new URL('sw.js', APP), addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, clients: { claim() {} } };
+  const self = { location: new URL('sw.js', APP), addEventListener: (k, f) => { on[k] = f; }, skipWaiting() {}, registration: { installing: null, waiting: null, update: async () => { asked.push('update'); if (coming.now) self.registration.installing = {}; } }, clients: { claim() {}, matchAll: async () => [{ postMessage: (m) => told.push(m.version) }] } };
   const start = (code = src) => vm.runInNewContext(code, { self, caches, fetch: get, URL, Response, console, setTimeout: (f, ms) => { clock.push({ f, ms }); } }); start(); // the browser may stop the worker and start it again at any moment: what is kept stays, its memory does not
   const run = (k) => { let p; on[k]({ waitUntil: (x) => { p = x; } }); return p; };
   const pass = (ms) => { for (const c of clock.splice(0)) if (c.ms <= ms) c.f(); else clock.push({ ...c, ms: c.ms - ms }); };
-  return { boxes, asked, lost, restart: start, pass, install: async () => { await run('install'); await run('activate'); },
-    ask: async (url, o = {}) => { let p; on.fetch({ request: { url: abs(url), method: 'GET', mode: 'cors', ...o }, respondWith: (x) => { p = x; }, waitUntil() {} }); const r = p ? await p : await get(url); await new Promise((d) => setTimeout(d, 5)); return r; } };
+  return { boxes, asked, coming, told, lost, restart: start, pass, started: async (v = VERSION_OF(src)) => { let p; on.message({ data: `started ${v}`, waitUntil: (x) => { p = x; } }); await Promise.race([p, new Promise((d) => setTimeout(d, 20))]); }, install: async () => { await run('install'); await run('activate'); },
+    ask: async (url, o = {}, until = []) => { let p; on.fetch({ request: { url: abs(url), method: 'GET', mode: 'cors', ...o }, respondWith: (x) => { p = x; }, waitUntil: (x) => until.push(x) }); const r = p ? await p : await get(url); await new Promise((d) => setTimeout(d, 5)); return r; } };
 }
+const VERSION_OF = (src) => src.match(/VERSION = '([^']+)'/)[1];
 const page = (v) => (u) => new Response(`${bare(u).slice(APP.length) || 'page'} ${v}`); // every file says which version it is from
 
 test('one error answer from the website: the kept copy is used, and the error is never kept', async () => {
@@ -149,4 +150,56 @@ test('files that arrive after the wait never replace the copy the app is running
 test('a first visit on a slow line is never cut short: there is no copy to fall back on', { timeout: 5000 }, async () => {
   let go; const p = phone((u) => new Promise((r) => { go = () => r(siteAt('v1')(u)); })); let page = null; p.ask('about-this.html', nav).then(async (r) => { page = await r.text(); });
   await tick(); p.pass(60000); await tick(); assert.equal(page, null); go(); await tick(); assert.match(page, /v1$/);
+});
+
+// ---------- opening at once ----------
+const AT = abs('./started'), gone = () => { throw new TypeError('no signal'); }, first = async (p, url = './') => { const r = await Promise.race([p.ask(url, nav), tick()]); return r ? (await r.text()).split(' ').pop() : 'waits'; };
+// Somebody who has used the app before: it is on the phone, and it has said that it works.
+async function regular(src) { const { p, now } = phoneOn(siteAt('v1'), src); await p.install(); await openApp(p); await p.started(); return { p, now }; }
+test('an app that has worked on this phone opens without waiting for the site, and the site is asked behind it', { timeout: 5000 }, async () => {
+  const { p, now } = await regular(); assert.ok(p.boxes.get(NAME).has(AT)); now.site = never; p.asked.length = 0;
+  assert.equal(await first(p), 'v1'); assert.equal(p.asked[0], 'update'); assert.equal(p.asked.length, 1 + LIST.length); assert.match(await (await p.ask('app.js')).text(), /v1$/);
+});
+test('it waits for the site, as before, when the app has not said it works, when that was long ago, or when the address asks for something', { timeout: 5000 }, async () => {
+  const fresh = phoneOn(siteAt('v1')); await fresh.p.install(); fresh.now.site = never; assert.equal(await first(fresh.p), 'waits');
+  const { p, now } = await regular(); now.site = never; for (const q of ['?plan=abc', '?c=MATE&plan=abc', '?challenge=january', '?debug']) assert.equal(await first(p, './' + q), 'waits', q);
+  for (const q of ['?r=tt', '?c=MATE', '?r=tt&c=MATE']) assert.equal(await first(p, './' + q), 'v1', `${q}: the icon of somebody who came from a creator`);
+  for (const at of [Date.now() - 9 * 864e5, Date.now() + 9 * 864e5, 'x']) { p.boxes.get(NAME).set(AT, new Response(String(at))); assert.equal(await first(p), 'waits', String(at)); }
+});
+test('only the version in charge can be said to work, and only once the site has answered that there is nothing newer', { timeout: 5000 }, async () => {
+  const { p, now } = phoneOn(siteAt('v1')); await p.install(); p.restart(); await p.started(); assert.ok(!p.boxes.get(NAME).has(AT), 'the worker has not asked the site');
+  await openApp(p); await p.started('fuel-other'); assert.ok(!p.boxes.get(NAME).has(AT), 'another version'); await p.started(); assert.ok(p.boxes.get(NAME).has(AT));
+  const old = Date.now() - 3 * 864e5; for (const line of [gone, never]) { p.boxes.get(NAME).set(AT, new Response(String(old))); now.site = line; await first(p); await p.started(); assert.equal(await p.boxes.get(NAME).get(AT).clone().text(), String(old), 'no answer: the eight days go on counting'); }
+  now.site = siteAt('v1'); await first(p); await p.started(); assert.ok(Number(await p.boxes.get(NAME).get(AT).clone().text()) > old);
+});
+test('a line that never answers does not keep the worker busy: a new version could not take over', { timeout: 5000 }, async () => {
+  const { p, now } = await regular(); now.site = never; const until = []; await p.ask('./', nav, until); let done = false; Promise.all(until).then(() => { done = true; });
+  assert.equal(until.length, 1); await tick(); assert.equal(done, false); p.pass(10000); await tick(); assert.equal(done, true);
+});
+test('something new on the site: this open is whole and old, the next one waits for the site and is new', async () => {
+  for (const name of [NAME, 'fuel-next']) { const { p, now } = await regular(); now.site = siteAt('v2', { name }); assert.equal(await openApp(p), 'v1'); await p.started(); await tick(); assert.ok(!p.boxes.get(NAME).has(AT)); assert.equal(await openApp(p), 'v2', name); }
+});
+test('a newer version that is on its way is not fetched twice, and if it never takes over (no room on the phone) the next open gets it from the site', async () => {
+  const { p, now } = await regular(); p.asked.length = 0; p.coming.now = true; now.site = siteAt('v2', { name: 'fuel-next' }); assert.equal(await openApp(p), 'v1'); await tick(); assert.deepEqual(p.asked, ['update']);
+  await p.started(); assert.equal(await openApp(p), 'v2');
+});
+test('a version that does not start is never opened at once, so its repair shows straight away', async () => {
+  const { p, now } = await regular(); now.site = siteAt('broken'); await openApp(p); await tick(); assert.equal(await openApp(p), 'broken'); /* it crashes: nothing is said */ now.site = siteAt('v3'); assert.equal(await openApp(p), 'v3');
+});
+test('a newer version that takes over says so to the open app, which goes on with its own files until it moves', async () => {
+  const { p, now } = await regular(SW.replace(`VERSION = '${NAME}'`, "VERSION = 'fuel-last'")); now.site = siteAt('v2'); p.told.length = 0; assert.equal(await first(p), 'v1');
+  p.restart(SW); await p.install(); assert.deepEqual(p.told, [NAME]); assert.match(await (await p.ask('planner.js')).text(), /v1$/); assert.equal(await openApp(p), 'v2');
+  await p.started(NAME); now.site = never; assert.equal(await first(p), 'v2', 'and from then on it opens at once too');
+});
+test('a version that comes back after a rollback fills its old copy again, and the worker in charge does not clear that away as the last one used', async () => {
+  const { p } = phoneOn(siteAt('v1')), note = AT.replace(/started$/, 'runs-on'); await p.install(); await openApp(p); assert.equal(await p.boxes.get(NAME).get(note).clone().text(), 'kept');
+  p.restart(); await p.install(); assert.ok(!p.boxes.get(NAME).has(note)); assert.equal(await openApp(p), 'v1');
+});
+test('a copy cleared away by another worker while it was being written is not taken for a whole one', async () => { // two releases close together: the first one tidies up while the second one is still writing, whose handle goes on working
+  const p = phone(siteAt('v1')), set = p.boxes.set.bind(p.boxes); let cleared = 0;
+  p.boxes.set = (k, box) => { const put = box.set.bind(box); if (!cleared) box.set = (u, r) => { put(u, r); if (/planner/.test(u)) { cleared++; p.boxes.delete(k); } return box; }; return set(k, box); };
+  await assert.rejects(p.install(), /not kept/); assert.equal(cleared, 1); await p.install(); assert.equal(p.boxes.get(NAME).size >= LIST.length, true); // so the version before stays in charge, and the next try is whole
+});
+test('the app and its worker name the same version, or the app would never open at once', () => {
+  assert.equal('fuel-' + fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8').match(/^const APP_VERSION = '([^']+)'/m)[1], NAME);
 });
