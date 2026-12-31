@@ -1,7 +1,8 @@
-// The app always runs as one whole version. Each time it is opened the site is asked for every file in ASSETS. All of them arrive: they replace the kept
+// The app always runs as one whole version. Each time it is opened the site is asked for every file in ASSETS, behind the open app if it can be (see STARTED). All of them arrive: they replace the kept
 // copy together. Any of them does not (signal lost halfway, the site down): the app runs from the copy it had. Half of each is a blank app.
 // Bump VERSION on every deploy.
 const VERSION = 'fuel-v111';
+const URGENT = false; // true for a release that repairs something bad, false again in the one after: an open app then moves to it as soon as it is here, also while it is being used (app.js, newer)
 const PHOTOS = 'fuel-photos', MOST = 150; // the meal photos a phone keeps, across updates
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js', './prices-live.js', './shop-switcher.js', './memory.js', './share-plan.js', './community.js', './config.js', './cloud.js', './growth.js', './autoplan.js', './insights.js', './ios-fit.js', './native.js', './iap.js', './terms.html', './privacy.html', './support.html', './community-guidelines.html', './credits.html', './credits.js', './img/meals/credits.json', './data/ingredients.json', './data/allergens.json', './data/recipes.json', './fonts/manrope-latin.woff2', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sw.js'];
 // The only things kept: the app's own folder, plus the one library and the font it loads from outside.
@@ -24,24 +25,33 @@ const askSite = (cache) => Promise.all(ASSETS.map(async (a) => {
 const tag = (r) => r && r.headers.get('etag');
 // The kept files, or null unless every one is there. Asked each time: after a worker was stopped while it was writing (the app closed during an update), iPhone Safari can list files it no longer has.
 const keptSet = async (c) => { const all = await Promise.all(ASSETS.map((a) => c.match(a))); return all.every(Boolean) ? all : null; };
-// The page goes first and comes back last, so a copy that was cut short while being written is never taken for a whole one. A copy that did not take is thrown away, so that the next try starts clean.
+// The page goes first and comes back last, so a copy that was cut short while being written is never taken for a whole one. NOTE goes too: a version that comes back (a rollback) still has the one from last time, and the worker in charge would clear it away. A copy that did not take, or that another version's worker cleared away meanwhile, is thrown away, so that the next try starts clean.
 async function keepAll(files) {
   if (!files.every((f) => f.ok)) throw new Error('not whole');
-  const c = await caches.open(VERSION); await c.delete('./'); await Promise.all(files.map((f, i) => i && c.put(ASSETS[i], f.clone()))); await c.put('./', files[0].clone());
-  const set = await keptSet(c); if (!set || !set.every((r, i) => tag(r) === tag(files[i]))) { await caches.delete(VERSION); throw new Error('not kept'); }
+  const c = await caches.open(VERSION); for (const k of [STARTED, NOTE, './']) await c.delete(k); await Promise.all(files.map((f, i) => i && c.put(ASSETS[i], f.clone()))); await c.put('./', files[0].clone());
+  const set = await keptSet(await caches.open(VERSION)); if (!set || !set.every((r, i) => tag(r) === tag(files[i]))) { await caches.delete(VERSION); throw new Error('not kept'); }
 }
 // The site's files if any of them is new, null if none is. The browser's own copies may be up to 10 minutes old, some older than others, so once one file is new all of them are checked with the site.
-async function news(had) {
-  const files = await askSite('default');
-  return had && files.every((f, i) => tag(f) && tag(f) === tag(had[i])) ? null : askSite('no-cache');
-}
-async function openApp(request) {
-  const had = await keptSet(await caches.open(VERSION)), kept = had && had[0];
-  const files = await (kept ? Promise.race([news(had), wait(PATIENCE)]) : news(had)).catch(() => null); // too slow counts as nothing new: a new version's own worker keeps downloading behind this
-  if (!files) { await runsOn(kept ? null : []); return kept || fetch(request); }
+const sameAs = (had, files) => had && files.every((f, i) => tag(f) && tag(f) === tag(had[i]));
+async function news(had) { return sameAs(had, await askSite('default')) ? null : askSite('no-cache'); }
+// Opening at once. This copy has started on this phone before (app.js says so), and in the last eight days the site had nothing newer: the app opens from it without waiting, and the site is asked behind it.
+// A newer version: its own worker fetches it whole, takes over and says so, and app.js moves over to it. If that does not work out (no room, signal lost), or anything else on the site is new: the next open waits for the site, as it does without all this.
+const STARTED = './started', DAYS = 8 * 864e5, trusted = async (c) => Math.abs(Date.now() - Number(await (await c.match(STARTED))?.text())) < DAYS;
+let nothingNewer = false; // what the site said for the app that is open. A promise while it has not answered, ten seconds at the most: a new version cannot take over while this one is waiting for something.
+self.addEventListener('message', (e) => { if (e.data === `started ${VERSION}`) e.waitUntil(Promise.resolve(nothingNewer).then(async (sure) => { if (sure) await (await caches.open(VERSION)).put(STARTED, new Response(String(Date.now()))); }).catch(() => {})); });
+async function openApp(request, stayUp = () => {}) {
+  const c = await caches.open(VERSION), had = await keptSet(c), kept = had && had[0];
+  if (kept && !/[?&](?![rc]=)/.test(request.url) && await trusted(c)) { // ?r= and ?c= say where somebody came from, and are in the icon of whoever came from a creator. Any other address, a shared week say, waits
+    await runsOn(null); const next = self.registration, look = next.update().catch(() => {}).then(async () => { // first whether there is a newer version, now: by itself the browser looks a second or more later. If there is, its worker is already fetching the files
+      const same = !(next.installing || next.waiting) && sameAs(had, await askSite('default')); if (!same) await c.delete(STARTED); return same; });
+    nothingNewer = Promise.race([look, wait(10000)]).catch(() => false); stayUp(nothingNewer); return kept;
+  }
+  nothingNewer = false; let same = false; const site = news(had).then((files) => { same = !files; return files; });
+  const files = await (kept ? Promise.race([site, wait(PATIENCE)]) : site).catch(() => null); // too slow counts as nothing new: a new version's own worker keeps downloading behind this
+  if (!files) { nothingNewer = same; await runsOn(kept ? null : []); return kept || fetch(request); }
   if (files[0].type === 'opaqueredirect') { await runsOn([]); return fetch(request); } // the site has moved: let the browser follow
-  const same = (await files[ASSETS.indexOf('./sw.js')].clone().text()).includes(`'${VERSION}'`); // if not, that version's own worker, which knows all its files, does the keeping
-  await runsOn(same && await keepAll(files).then(() => true, () => false) ? null : files); // not kept: no room on the phone, or a file is missing
+  const mine = (await files[ASSETS.indexOf('./sw.js')].clone().text()).includes(`'${VERSION}'`); // if not, that version's own worker, which knows all its files, does the keeping
+  nothingNewer = mine && await keepAll(files).then(() => true, () => false); await runsOn(nothingNewer ? null : files); // not kept: no room on the phone, or a file is missing
   return files[0].clone();
 }
 async function appFile(request) {
@@ -70,11 +80,12 @@ async function keep(req, kept, res) {
   try { await c.put(req, new Response(whole, { headers: res.headers })); } catch { await c.delete(req); return; } // no room: let the old one go, or it would be shown for ever
   await Promise.all((await c.keys()).slice(0, -MOST).map((k) => c.delete(k))); // oldest first
 }
-self.addEventListener('install', (e) => { e.waitUntil(askSite('no-cache').then(keepAll).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(Promise.all([others(), lastKept()]).then(([all, last]) => Promise.all(all.filter((k) => k !== last).map((k) => caches.delete(k)))).then(() => caches.open(VERSION)).then((c) => c.keys().then((all) => Promise.all(all.filter((r) => !keeps(r)).map((r) => c.delete(r))))).then(() => self.clients.claim())); });
+const tell = async () => (await self.clients.matchAll({ type: 'window' })).forEach((w) => w.postMessage({ version: VERSION, urgent: URGENT })); // to an app that is open: this version is here now
+self.addEventListener('install', (e) => { e.waitUntil(askSite('no-cache').then(keepAll).then(() => { nothingNewer = true; return self.skipWaiting(); })); });
+self.addEventListener('activate', (e) => { e.waitUntil(Promise.all([others(), lastKept()]).then(([all, last]) => Promise.all(all.filter((k) => k !== last).map((k) => caches.delete(k)))).then(() => caches.open(VERSION)).then((c) => c.keys().then((all) => Promise.all(all.filter((r) => !keeps(r)).map((r) => c.delete(r))))).then(() => self.clients.claim()).then(() => { tell().catch(() => {}); })); }); // the page's files wait until this is done, so telling it is not waited for
 self.addEventListener('fetch', (e) => {
   const r = e.request; if (r.method !== 'GET' || !keeps(r)) return;
   if (r.url.startsWith(APP + 'img/') && place(r) < 0) return photo(e);
-  const answer = isPage(r) ? openApp(r) : place(r) >= 0 && r.mode !== 'navigate' ? appFile(r) : other(r);
+  const answer = isPage(r) ? openApp(r, (p) => e.waitUntil(p)) : place(r) >= 0 && r.mode !== 'navigate' ? appFile(r) : other(r);
   e.respondWith(answer.then((res) => res || fetch(r), () => fetch(r))); // whatever goes wrong in here, the site is still tried
 });
