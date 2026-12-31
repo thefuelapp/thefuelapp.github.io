@@ -26,7 +26,10 @@ function open({ saved = null, search = '', hash = '', native = false, noStorage 
 }
 test('only for somebody new, and not when the address opens something else first', () => {
   for (const o of [{}, { search: '?c=TOM' }, { search: '?r=tt' }]) assert.ok(open(o).isNew(), JSON.stringify(o));
-  for (const o of [{ saved: '{}' }, { search: '?plan=abcdefg' }, { search: '?r=tt&challenge=january' }, { hash: '#type=recovery' }, { native: true }, { noStorage: true }]) { const w = open(o); assert.ok(!w.isNew(), JSON.stringify(o)); assert.deepEqual([w.links, w.asked, w.waits, w.d.style.cssText], [[], [], [], '']); }
+  for (const o of [{ saved: '{}' }, { search: '?plan=abcdefg', saved: '{}' }, { hash: '#type=recovery' }, { native: true }, { noStorage: true }]) { const w = open(o); assert.ok(!w.isNew(), JSON.stringify(o)); assert.deepEqual([w.links, w.asked, w.waits, w.d.style.cssText], [[], [], [], '']); }
+});
+test('a link to a shared week or the challenge: no welcome screen, but the files are asked for early all the same', () => {
+  const plain = open(); for (const search of ['?plan=abcdefg', '?r=tt&challenge=january']) { const w = open({ search }); assert.ok(!w.isNew(), search); assert.deepEqual([w.links.length, w.asked], [plain.links.length, plain.asked]); assert.equal(tapOn(w, 'intro-start').went, true); w.waits[0][0](); assert.equal(w.under.style.visibility, undefined); }
 });
 const tapOn = (w, action) => { let went = true; const b = { dataset: { action }, textContent: '' }; w.heard.click.f({ target: { closest: (s) => (s === '#intro[hidden] button' && action ? b : null) }, stopPropagation: () => { went = false; } }); return { b, went }; };
 test('a tap before app.js has come is kept, says so, and goes no further; any other tap is left alone', () => {

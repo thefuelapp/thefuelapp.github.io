@@ -2631,7 +2631,7 @@ function introStep(n) {
   const moved = n !== INTRO.step; INTRO.step = n;
   const el = document.getElementById('intro');
   const dots = n ? `<p class="istep">Step ${n} of 5${n < 5 ? ` · ${5 - n} to go` : ''}</p><div class="pline"><i style="width:${n * 20}%"></i></div>` : '';
-  const arc = ['curry', 'chilli', 'fajitas', 'bolognese', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
+  const arc = ['curry', 'chilli', 'fajitas', 'bolognese', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""${/[?&]plan=/.test(location.search) ? ' loading="lazy"' : ''}></div>`).join(''); // behind a shared week they wait their turn (styles.css, data-link)
   const freeDays = cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
   const goals = [['build', 'Build muscle', 'Rugby, lifting, bulking. 2g protein per kilo, calories up.'], ['lean', 'Stay lean and strong', 'Training most days, not bulking.'], ['lose', 'Lose fat, keep muscle', 'Calories down, protein high so you stay full.'], ['eatwell', 'Just eat well', 'Healthy, cheap, sorted. No targets to chase.']];
   const wt = S.settings.weight || 85; const g = INTRO.goal || 'build'; const picked = INTRO.goal; // nothing looks chosen until they choose

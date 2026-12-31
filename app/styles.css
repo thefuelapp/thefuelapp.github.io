@@ -1682,3 +1682,5 @@ body.joining #sheet { z-index: 45; } body.joining #hint { z-index: 50; }
 .card.list.onp .line .name .n { display: inline-block; margin-right: 3px; padding: 1px 6px 2px; border-radius: 6px; background: var(--pt); color: var(--p); font-size: 13.5px; font-variant-numeric: tabular-nums; } .card.list.onp .line.done .name .n { background: none; color: inherit; padding-inline: 0; }
 .pickseg button small { color: var(--muted); opacity: 1; }
 #intro .wl > .wlmark + h1 { margin-top: 30px; }
+/* A shared week opened from its link: photos of the app behind it are not fetched until its own are in (share-plan.js). A browser that does not know :has() fetches them as before */
+body:has(#planview[data-link]:not([hidden])) :is(#intro, #view) img { display: none; }
