@@ -137,9 +137,15 @@ export function paymentsCarryOn({ planSource }, store = null) {
     apple && 'Your subscription is with Apple, and Apple keeps charging until you cancel. If you have not cancelled yet, do that first: iPhone Settings → your name → Subscriptions.'].filter(Boolean).join(' ');
 }
 
+// This question can hang, on a line that died under it. Then it is asked again every 10 seconds, and the first answer counts, also a late one. It is not
+// given up: without an answer, somebody who has paid would look as if they had not. Chrome holds back a second request for an address until the first
+// one has ended, so while any are still out the next names the same three things in another order. Never more than six at once.
+const FACTS = ['plan, expires_at, source', 'plan, source, expires_at', 'source, plan, expires_at', 'source, expires_at, plan', 'expires_at, plan, source', 'expires_at, source, plan']; let out = 0, looks = 0;
+function askPlan(uid) { const q = cloud.client.from('entitlements').select(FACTS[out++ % 6]).eq('user_id', uid).maybeSingle(); return Promise.resolve(q).finally(() => { out--; }); }
 async function loadEntitlement() {
-  const uid = cloud.user.id;
-  const { data, error } = await cloud.client.from('entitlements').select('plan, expires_at, source').eq('user_id', uid).maybeSingle();
+  const uid = cloud.user.id, look = ++looks; let t; // only the newest look asks again
+  const again = new Promise((r) => { t = setInterval(() => { if (look !== looks) clearInterval(t); else if (out < 6) askPlan(uid).then((a) => { if (!a.error) r(a); }, () => {}); }, 10000); });
+  const { data, error } = await Promise.race([askPlan(uid), again]); clearInterval(t);
   if (cloud.user?.id !== uid) return; // signed out while it was asking
   if (error) { const c = cachedPlan(uid); cloud.plan = c ? c.plan : null; cloud.planExpires = c ? c.expires || null : null; return; } // no signal, or the server is down: keep what this phone last knew
   cloud.plan = data && (!data.expires_at || new Date(data.expires_at) > new Date()) ? data.plan : null;

@@ -613,8 +613,9 @@ const payCheckDue = ({ now, buyAt, shownAt, lastAt, waiting, hidden }) => !hidde
 let recheckBusy = null, recheckAt = 0; // the look at the account that is under way, and since when
 function lookPaid() {
   if (recheckBusy && Date.now() - recheckAt < 30000) return recheckBusy; // one that hangs is not waited for
-  recheckAt = Date.now(); const mine = recheckBusy = refreshAccess().catch(() => {}).then(() => {
+  recheckAt = Date.now(); const early = cloud.status === 'signed-out', mine = recheckBusy = refreshAccess().catch(() => {}).then(() => {
     if (recheckBusy !== mine) return; recheckBusy = null; // said and counted once
+    if (early) return; // they came back to a sign-in that was still waiting: it goes on by itself, and it is no payment
     if (hasAccess()) { S.buyStarted = 0; save(); track('paid'); closeSheet(); closePaywall(); gateScreen(); toast(cloud.planExpires ? 'Payment received. Premium is on. Thank you.' : 'You are in. FU£L is yours for life.'); if (!S.settings.onboarded) ensureIntro(); else render({ top: true }); }
   }); return mine;
 }
@@ -3255,7 +3256,8 @@ function onSubmit(e) {
     if (!password || password.length > 72) { show('bad', password ? 'That password is too long (72 characters at most).' : 'Type your password.'); return; }
     b.disabled = true; b.textContent = mode === 'signup' ? 'Creating…' : 'Signing in…';
     (mode === 'signup' ? signUp(email, password) : signIn(email, password))
-      .then(() => { show('ok', mode === 'signup' ? 'Account created. Loading…' : 'Signed in. Loading…'); })
+      .then(() => { const said = mode === 'signup' ? 'Account created.' : 'Signed in.'; show('ok', `${said} Loading…`);
+        setTimeout(() => { if (msg?.isConnected && msg.textContent === `${said} Loading…`) show('ok', `${said} FU£L has not answered yet, so check your signal. It opens by itself as soon as there is an answer.`); }, 20000); }) // cloud.js keeps asking
       .catch((err) => {
         b.disabled = false; b.textContent = label; const m = String(err.message || '');
         const friendly = /invalid login/i.test(m) ? 'Wrong email or password. New here? Tap "Create an account".'
