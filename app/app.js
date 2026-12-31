@@ -1534,8 +1534,8 @@ async function shareWeek() {
   const t = said ? 0 : setTimeout(() => { said = true; toast('Making your picture…', 45000); }, 300); // mostly it is there before that
   let card; try { card = await shareCard(W(), await PLANS.address(W())); } finally { sharing = false; clearTimeout(t); if (said) hideHint(); }
   if (!card) { toast('Plan some meals first'); return; }
-  const { blob, url, text } = card; const file = new File([blob], 'my-fuel-week.png', { type: 'image/png' });
-  const ns = await nativeShare({ text, url, blob, fileName: 'my-fuel-week.png' }); if (ns) { if (ns === 'shared') track('shared'); return; }
+  const { blob, url, text } = card, fileName = `my-fuel-week.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`, file = new File([blob], fileName, { type: blob.type });
+  const ns = await nativeShare({ text, url, blob, fileName }); if (ns) { if (ns === 'shared') track('shared'); return; }
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text, url }); track('shared'); return; } } catch (e) { if (e?.name === 'AbortError') return; }
   const src = URL.createObjectURL(blob);
   openSheet(`<h3>Your week, ready to post</h3><p class="small muted">Press and hold the picture to save it, then add it to your Story with your link.</p><img src="${src}" alt="My week in FU£L" style="width:100%;border-radius:14px;margin:8px 0;box-shadow:0 4px 18px rgba(27,26,46,.15)"><button class="btn block" data-action="copy-link" data-url="${esc(url)}">Copy my link</button><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Done</button>`);
