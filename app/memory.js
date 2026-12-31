@@ -66,7 +66,8 @@ export function streakFor(state, thisMon) {
   const last = back(thisMon, 7); let from = counts(thisMon) ? thisMon : last, due = false;
   if (from === last && !counts(last) && !checkins[last] && planned(last)) { due = true; from = back(last, 7); }
   const n = run(from), all = Object.keys(checkins).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= thisMon && counts(k)).sort();
-  return { weeks: n, best: Math.max(n, +state.streak?.best || 0, ...all.map(run)), lastWeek: all.at(-1) || null, due: due && n > 0 };
+  const upTo = {}; for (const k of all) upTo[k] = (upTo[back(k, 7)] || 0) + 1; // the run ending in each week, from the one ending the week before: counting each from its start took longer every week
+  return { weeks: n, best: Math.max(n, +state.streak?.best || 0, ...Object.values(upTo)), lastWeek: all.at(-1) || null, due: due && n > 0 };
 }
 
 // ---------- money saved ----------

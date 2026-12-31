@@ -358,7 +358,8 @@ function dateRange(dates) { const v = [...new Set(dates.filter(Boolean))].sort()
   const [a, z] = [v[0], v[v.length - 1]].map((x) => x.split('-').map(Number)); return a.join() === z.join() ? `${a[2]} ${M[a[1] - 1]} ${a[0]}` : `${a[2]}${a[1] !== z[1] ? ' ' + M[a[1] - 1] : ''}${a[0] !== z[0] ? ' ' + a[0] : ''}–${z[2]} ${M[z[1] - 1]} ${z[0]}`; }
 // When the prices on one shop's list were read: its own packs, plus the other shops' packs for anything it doesn't sell.
 function listDates(T, b) { return [...b.lines.map((l) => l.pack?.checked), ...b.notSold.map((m) => { let best = null; for (const o of T.ranked) { if (o === b) continue; const l = o.lines.find((x) => x.id === m.id); if (l && (!best || l.cost < best.cost)) best = l; } return best?.pack?.checked; })]; }
-function fmtDate(isoDate) { const d = new Date(isoDate + 'T00:00:00Z'); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); }
+const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); // made once: Home writes 34 dates
+function fmtDate(isoDate) { const d = new Date(isoDate + 'T00:00:00Z'); return isNaN(d) ? 'Invalid Date' : DAY_MONTH.format(d); }
 // Today as a local calendar day (same trick as mondayOf; iso(new Date()) is a day behind just after midnight in BST).
 const todayISO = () => { const d = new Date(); return iso(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))); };
 // Optional use-by dates: S.useBy = { ingredientId: 'YYYY-MM-DD' }. Lives outside the weeks because the food does. Absent = none, so old saved data just works.
