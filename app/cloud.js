@@ -16,6 +16,8 @@ function cachePlan(c) { try { if (c) localStorage.setItem(PLAN_KEY, JSON.stringi
 function savedUid() { try { return JSON.parse(localStorage.getItem(`sb-${new URL(CONFIG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`))?.user?.id || null; } catch { return null; } }
 // The server cannot be asked: the plan is the one this phone remembers for that person, up to its own end date. Whatever the server says later replaces it.
 function useSavedPlan() { const c = cachedPlan(); if (!savedUid()) cachePlan(null); cloud.plan = c ? c.plan : null; cloud.planExpires = c ? c.expires || null : null; }
+// Paid, and the sign-in, the plan and the meals (owner) on this phone are all the same person's: no "One moment…" while the server is asked. It still is, and the door comes down if it says no.
+export function openOnSavedPlan(owner) { if (!cloud.enabled || !owner || savedUid() !== owner) return false; useSavedPlan(); return !!cloud.plan; }
 
 let onChange = () => {};
 export function onCloudChange(fn) { onChange = fn; }

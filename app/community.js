@@ -9,7 +9,7 @@ const PAGE = 20, MAX = 200, gbp = (n) => `£${(+n || 0).toFixed(2)}`, plural = (
 
 /** before | on | final (the table stays up for 7 days) | over */
 export function phase(today, c = CHALLENGE) { return today < c.starts ? 'before' : today <= c.ends ? 'on' : days(c.ends, today) <= 7 ? 'final' : 'over'; }
-/** /?challenge=january opens the sign-up over whatever the app was showing */
+/** /app/?challenge=january opens the sign-up over whatever the app was showing */
 export const wantsChallenge = (search) => (new URLSearchParams(search).get('challenge') || '').trim().toLowerCase() === 'january';
 /** this person's January, from their own check-ins: what the leaderboard is told, and nothing else */
 export function challengeStats(state, streak = 0, c = CHALLENGE) {
@@ -122,7 +122,7 @@ export function lockIn(x) {
     return `<section class="lkhome lkinvite onp"><span class="lbl">January Challenge · ${when}</span><p>31 days of planning, cooking and sticking to a budget, on one table. Free to join.</p><button class="btn block" data-action="lk-signup">${CTA}</button></section>`;
   }
 
-  // ----- signing up: from Home, from Lock-In, or from the address /?challenge=january -----
+  // ----- signing up: from Home, from Lock-In, or from the address /app/?challenge=january -----
   let pitching = false; // the invitation is the sheet on screen
   const lift = () => document.body.classList.add('joining'); // over the set-up screens and the door, which sit above ordinary sheets
   function signup(why = '') {

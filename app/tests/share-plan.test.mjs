@@ -10,7 +10,7 @@ const build = (w = week()) => planPayload(w, { recipes: [stew, { ...stew, id: 'c
 const known = new Set(['skyr_bowl', 'chilli', 'curry', 'nuts', 'c_stew']);
 
 test('the id in the address', () => { assert.equal(planIdFrom('?r=tt'), ''); assert.equal(planIdFrom('?plan=Ab3dEf7h&c=SAM'), 'Ab3dEf7h'); assert.equal(planIdFrom('?plan=abc'), null); assert.equal(planIdFrom('?plan=<script>'), null); });
-test('the link, with a mate code when there is one', () => { assert.equal(planLink('Ab3dEf7h'), 'https://thefuelapp.github.io/?plan=Ab3dEf7h'); assert.equal(planLink('Ab3dEf7h', 'SAM123'), 'https://thefuelapp.github.io/?plan=Ab3dEf7h&c=SAM123'); });
+test('the link, with a mate code when there is one', () => { assert.equal(planLink('Ab3dEf7h'), 'https://thefuelapp.github.io/app/?plan=Ab3dEf7h'); assert.equal(planLink('Ab3dEf7h', 'SAM123'), 'https://thefuelapp.github.io/app/?plan=Ab3dEf7h&c=SAM123'); });
 test('the payload is the meals and nothing personal', () => {
   const p = build(), text = JSON.stringify(p);
   assert.deepEqual(Object.keys(p).sort(), ['cookDay', 'customIngredients', 'customRecipes', 'days', 'grid', 'portions', 'shop', 'snacks', 'v']);

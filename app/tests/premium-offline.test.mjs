@@ -52,3 +52,11 @@ test('a server that does not answer: open on what the phone knows after three se
   t.mock.timers.tick(2900); assert.equal(C.hasAccess(), false, 'a good line is left to answer first'); t.mock.timers.tick(200); assert.equal(C.hasAccess(), true);
   reply({ data: { session: session('ann') } }); assert.equal(await opening, false, 'the server says no'); assert.equal(store.has('fuel:plan'), false);
 });
+test('opening: the plan this phone remembers counts at once, only for the person whose sign-in and meals are on it', () => {
+  const at = (owner, o) => { phone(o); Object.assign(C.cloud, { user: null, plan: null, planExpires: null, status: 'loading' }); return [C.openOnSavedPlan(owner), C.hasAccess()]; };
+  assert.deepEqual(at('ann'), [true, true]); assert.deepEqual(at('ann', { plan: { uid: 'ann', plan: 'lifetime', expires: null } }), [true, true]);
+  for (const [owner, o, why] of [['ben', {}, 'the meals are someone else’s'], [undefined, {}, 'nobody’s meals'], ['ann', { who: null }, 'signed out'], ['ann', { who: 'ben' }, 'someone else signed in'], ['ann', { plan: null }, 'never paid'], ['ann', { plan: { uid: 'ben', plan: 'year', expires: null } }, 'someone else’s plan'], ['ann', { plan: { uid: 'ann', plan: 'year', expires: days(-1) } }, 'past its end date']]) assert.deepEqual(at(owner, o), [false, false], why);
+});
+test('let in on the phone’s word, and the server says the plan has ended: shut, and forgotten', async () => {
+  phone(); C.openOnSavedPlan('ann'); assert.equal(C.hasAccess(), true); assert.equal(await open({ answer: row(null) }), false); assert.equal(C.openOnSavedPlan('ann'), false, 'and the next open waits');
+});
