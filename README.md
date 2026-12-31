@@ -41,6 +41,7 @@ may ever be committed: see "Secrets" below.
 | `ios/`, `capacitor.config.json`, `package.json`, `scripts/build-ios-web.mjs` | The iPhone wrapper (Capacitor 8). See `IOS-APP-STORE.md`. |
 | `supabase/schema.sql`, `owner-dashboard.sql`, `growth.sql`, `growth-2.sql`, `hardening.sql` | The database, in the order they are run. Each is safe to run again. Checked 30 Dec 2026 with the public key: `growth-2.sql` and an earlier `hardening.sql` are on the live project. What to run for the launch, and in which order: `LAUNCH-STEPS.md`. |
 | `supabase/growth-3.sql` | Creators on a percentage of what is actually paid (20% by default), for Stripe and Apple sales. Run after `hardening.sql`, and **again after `growth.sql` if that is ever re-run**. **Not run yet** (30 Dec 2026). See "Creator commission" below. |
+| `supabase/owner-pages-faster.sql` | OPTIONAL. The same numbers on the owner's and creators' pages, up to 24x sooner once there are tens of thousands of visitors. Run after `growth-3.sql`, and again after any later run of `owner-dashboard.sql`, `growth.sql` or `growth-3.sql`. It checks what is in the database first and changes nothing if that is not what it was written for. **Not run yet** (31 Dec 2026). |
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
 | `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. **Run `community.sql` straight after it:** the word filter is in there, and without it nothing checks the names, titles and recipes strangers see. |
 | `supabase/community.sql` | Lock-In: the feed, the January Challenge, reports, blocks, the word filter and the owner's queue. Run after `shared-plans.sql` (it needs it, and `hardening.sql`). **Not run yet** (27 Dec 2026): until it is, the app shows no sign of Lock-In. To block another word: `insert into blocked_terms (term) values ('word');` |
@@ -72,6 +73,7 @@ export PGLITE=/tmp/pg/node_modules/@electric-sql/pglite/dist/index.js
 node supabase/tests/growth.test.mjs      # expect: 42 passed, 0 failed
 node supabase/tests/hardening.test.mjs   # expect: 29 passed, 0 failed
 node supabase/tests/commission.test.mjs  # expect: 100 passed, 0 failed
+node supabase/tests/owner-pages-faster.test.mjs # expect: 298 passed, 0 failed
 node supabase/tests/prices.test.mjs      # expect: 38 passed, 0 failed
 node supabase/tests/shared-plans.test.mjs # expect: 30 passed, 0 failed
 node supabase/tests/community.test.mjs   # expect: 269 passed, 0 failed
