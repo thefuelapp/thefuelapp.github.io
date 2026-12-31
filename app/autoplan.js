@@ -1,4 +1,4 @@
-// "Plan my week for me": finds a sensible, cheap week for one person in a second or two, on the phone.
+// "Plan my week for me": finds a sensible, cheap week for one person in a moment, on the phone.
 // A lighter port of marketing/content2/v5-budget/lib/search.mjs (the budget-video tool), sized and priced the way app.js does it
 // (P.sizeAll, shopNeeds, shopTotals), so the week it picks costs what the app then shows.
 //
@@ -14,6 +14,9 @@ const TIE = 0.25; // pounds: between weeks that cost about the same, meals that 
 const FAMILY = { chicken_breast: 'chicken', chicken_thigh: 'chicken', chicken_mince: 'chicken' };
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// A recipe in a week as one number, for the search (see quickly): its place in the A to Z of ids, 4,096 × (7 − portions), and 32,768 for a lunch or dinner. There are never 4,096 recipes: 300 of your own is the limit.
+const ONE = 4096, NONE = 7 * ONE, MAIN = 8 * ONE, portions = (x) => 7 - ((x >> 12) & 7);
 
 const isBreakfast = (r) => r.slots.length === 1 && r.slots[0] === 'breakfast';
 const isMain = (r) => !r.slots.includes('snack') && !r.slots.includes('breakfast') && (r.slots.includes('lunch') || r.slots.includes('dinner'));
@@ -72,8 +75,8 @@ export function weekScorer(o) {
 
   const portionsOf = (c) => { const o2 = {}; const sort = (xs) => [...xs].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); for (const [id, n] of sort(c.b)) o2[id] = n; for (const [id, n] of sort(c.m)) o2[id] = n; return o2; };
   const cap = Math.round(protein * 1.25);
-  function evaluate(c, portions = portionsOf(c), r = priceSlowly(portions)) {
-    const problems = [];
+  function evaluate(c) {
+    const portions = portionsOf(c), r = priceSlowly(portions), problems = [];
     if (r.st.filled !== r.st.slots - (noBreakfast ? D : 0)) problems.push('not full');
     if (r.late) problems.push('too old by then');
     if (!r.priced) problems.push('something has no price');
@@ -81,83 +84,141 @@ export function weekScorer(o) {
     for (const tag of CUISINES) if (c.m.filter(([id]) => (recById[id].tags || []).includes(tag)).length > 3) problems.push('cuisine');
     if (r.grid.some((d, i) => days[i] && d.lunch && d.lunch === d.dinner)) problems.push('same lunch and dinner');
     const fam = {}; for (const [id] of c.m) fam[mainProtein[id]] = (fam[mainProtein[id]] || 0) + 1; if (Object.values(fam).some((n) => n > 3)) problems.push('protein family');
-    const short = Math.max(0, protein - r.st.avg), kShort = kcal ? Math.max(0, Math.round(kcal * 0.93 - r.st.avgKcal)) : 0; // calories under 93% of the target cost about 2p per kcal in the score: fuller days win when the price is close
+    const short = Math.max(0, protein - r.st.avg), over = Math.max(0, P.round2(r.weekly - budget)), kShort = kcal ? Math.max(0, Math.round(kcal * 0.93 - r.st.avgKcal)) : 0; // calories under 93% of the target cost about 2p per kcal in the score: fuller days win when the price is close
     const classics = [...c.b, ...c.m].reduce((t, [id, n]) => t + (core.has(id) ? n : 0), 0) + c.m.reduce((t, [id, n]) => t + (liked.has(id) ? n * 0.7 : 0), 0); // a liked main counts like a core one (0.6 × 0.7 ≈ £0.42 a portion)
     const shared = differentFrom ? c.m.filter(([id]) => differentFrom[id]).length : 0; // mains kept from the week just shown (breakfast can stay)
     const uses = {}; const ids = [...c.b, ...c.m].map(([id]) => id); for (const id of ids) for (const x of new Set(recById[id].ingredients.map((y) => y.id))) if (!isStock(x)) uses[x] = (uses[x] || 0) + 1;
     const others = Object.fromEntries(Object.entries(uses).map(([x, n]) => [x, n - 1])), overlap = ids.reduce((t, id) => t + P.overlapScore(recById[id], others), 0) / ids.length; // how much the meals share fresh food with each other
-    return withPrice({ st: r.st, problems, short, kShort, classics, shared, overlap, portions }, r);
+    const e = { shop: r.shop, total: r.total, weekly: r.weekly, stock: r.stock, avg: r.st.avg, avgKcal: r.st.avgKcal, problems, short, over, kShort, classics, shared, overlap, portions, ok: !problems.length && !short && !over };
+    e.score = scoreOf(e, r.total, over, problems.length); return e;
   }
-  function withPrice(e, r) { // the last step of the score, on its own because the search often knows everything else about a week before it knows the price
-    const over = Math.max(0, P.round2(r.weekly - budget));
-    const merit = r.total - TIE * e.overlap - 0.6 * e.classics - 0.3 * Math.max(0, Math.min(e.st.avg, cap) - protein) + 6 * e.shared;
-    e.shop = r.shop; e.total = r.total; e.weekly = r.weekly; e.stock = r.stock; e.over = over;
-    e.score = merit + e.problems.length * 1000 + (over > 0 ? 200 + over * 50 : 0) + e.short * 20 + e.kShort * 0.02;
-    e.ok = !e.problems.length && !e.short && !over; return e;
-  }
+  // The score, in pounds. In one place, because the quick scorer below has to come to exactly the same.
+  const scoreOf = (e, total, over, problems) => total - TIE * e.overlap - 0.6 * e.classics - 0.3 * Math.max(0, Math.min(e.avg, cap) - protein) + 6 * e.shared + problems * 1000 + (over > 0 ? 200 + over * 50 : 0) + e.short * 20 + e.kShort * 0.02;
 
   // ----- the same answer, quickly -----
+  // In the search a week is a list of plain numbers, one for each recipe in it: main or breakfast, how few portions, and the recipe's place in the A to Z of ids.
+  // In order of size they are in the order portionsOf lists them: breakfasts first, then most portions first, then by id.
+  const ids = [...new Set(pool.map((r) => r.id))].sort(), place = new Map(ids.map((id, i) => [id, i]));
+  const code = (id, main, n = 0) => (main ? MAIN : 0) + (7 - n) * ONE + place.get(id), named = (week) => { const c = { b: [], m: [] }; for (const x of week) (x < MAIN ? c.b : c.m).push([ids[x % ONE], portions(x)]); return c; };
+
   function quickly() {
-    // Where the portions land depends on how many there are of each kind of recipe, not on which recipe it is, so a few hundred layouts of stand-ins do for thousands of weeks.
-    const kinds = new Map(), info = new Map(), layouts = new Map(), at = new Map(ING.map((x, i) => [x.id, i]));
-    for (const r of sizedList) {
-      const keeps = !!r.freezer || r.cookMinutes === 0, kind = { slots: r.slots, freezer: keeps, fridgeDays: keeps ? 0 : r.fridgeDays, cookMinutes: 1 }, k = JSON.stringify(kind); if (!kinds.has(k)) kinds.set(k, kinds.size); // keeps: freezes, or is made on the day, so never too old
-      info.set(r.id, { kind, kindNo: kinds.get(k), protein: P.proteinPerPortion(r, ING), kcal: P.kcalPerPortion(r, ING), uses: r.ingredients.map((x) => ({ i: at.get(resolve(x.id)), qty: x.qty })).filter((x) => x.i !== undefined) });
-    }
-    function layoutFor(portions) {
-      let key = ''; const week = []; for (const id in portions) { const x = info.get(id); week.push(x); key += `${portions[id]}x${x.kindNo} `; }
-      let L = layouts.get(key);
-      if (!L) {
-        const stand = week.map((x, i) => ({ id: `r${i}`, ...x.kind })), n = Object.values(portions);
-        const { grid } = P.autoLayout(Object.fromEntries(stand.map((r, i) => [r.id, n[i]])), stand, cookDay, days, {}), { filled, slots } = P.gridStats(grid, [], [], 0, days);
-        L = { grid, filled, slots, counts: Object.entries(P.gridCounts(grid)).map(([id, k]) => [+id.slice(1), k]), late: stand.reduce((t, r) => t + P.tubPlan(r, grid, cookDay, {}).late.length, 0) }; layouts.set(key, L);
-      }
-      let p = 0, k = 0; for (const [i, n] of L.counts) { p += week[i].protein * n; k += week[i].kcal * n; }
-      return { grid: L.grid, late: L.late, counts: L.counts, week, st: { filled: L.filled, slots: L.slots, avg: Math.round(p / D), avgKcal: Math.round(k / D) }, total: 0, weekly: 0, priced: true }; // no price yet: see look()
+    // Everything about a recipe that does not change from week to week, worked out once. What the recipes are made of is kept in long rows of numbers, each recipe with its own stretch of them:
+    // which and qty (what is bought for a portion), and fresh (the ingredients that are not stock-ups, for how much the meals share). Packs too: sizes and prices, a stretch for each shop.
+    const { packsFor, round1, round2 } = P, NS = P.SHOPS.length, at = new Map(ING.map((x, i) => [x.id, i])), number = (map, k) => { let n = map.get(k); if (n === undefined) map.set(k, n = map.size); return n; };
+    const items = [], sizes = [], prices = [], packs = new Int32Array(ING.length * (NS + 1)), item = (id) => {
+      const i = at.get(id); if (i === undefined || items[i]) return i; const it = ING[i]; items[i] = { have: pantry[it.id], stock: isStock(it.id), notSold: P.SHOPS.map((s) => (it.unavailable || []).includes(s)), picks: null };
+      P.SHOPS.forEach((s, k) => { packs[i * (NS + 1) + k] = sizes.length; for (const p of it.packs || []) if (p.shop === s || p.shop === 'any') { sizes.push(+p.size); prices.push(+p.price); } }); packs[i * (NS + 1) + NS] = sizes.length;
+      items[i].picks = choiceOf(it.id)?.map(item) || null; return i;
+    };
+    const facts = [], which = [], qty = [], fresh = [], kinds = new Map(), names = new Map(), families = new Map(); for (const r of sizedList) {
+      const keeps = !!r.freezer || r.cookMinutes === 0; // freezes, or is made on the day, so never too old
+      const own = new Set(recById[r.id].ingredients.map((x) => x.id)), from = which.length, freshFrom = fresh.length;
+      for (const x of r.ingredients) { const i = item(resolve(x.id)); if (i !== undefined) { which.push(i); qty.push(x.qty); } } for (const id of own) if (!isStock(id)) fresh.push(number(names, id));
+      facts[place.get(r.id)] = { from, to: which.length, freshFrom, freshTo: fresh.length, all: own.size, picky: which.slice(from).some((i) => items[i].picks),
+        kind: number(kinds, JSON.stringify([r.slots, keeps || r.fridgeDays])) * 8, slots: r.slots.map((s) => P.SLOTS.indexOf(s)), keeps, fridgeDays: r.fridgeDays, lastDay: keeps ? Infinity : Math.max(0, r.fridgeDays - 1),
+        protein: P.proteinPerPortion(r, ING), kcal: P.kcalPerPortion(r, ING), core: core.has(r.id), liked: liked.has(r.id), lunchOnly: lunchOnly(r.id), shown: !!differentFrom?.[r.id], family: number(families, String(mainProtein[r.id])),
+        cuisines: CUISINES.reduce((t, tag, i) => t + ((r.tags || []).includes(tag) ? 1 << (3 * i) : 0), 0) };
     }
 
-    // What one ingredient costs at each shop once the pantry is taken off, or null when the pantry covers it. Something a shop doesn't sell costs what the
-    // cheapest other shop asks (away); something with no price on file counts as unpriced.
-    const NS = P.SHOPS.length, items = ING.map((it) => ({ have: pantry[it.id], picks: (choiceOf(it.id) || []).map((c) => at.get(c)), lines: new Map() }));
-    function lineFor(i, amount, have, kept) {
-      let l = kept?.get(amount); if (l !== undefined) return l;
-      const it = ING[i], need = P.netPantry({ [it.id]: amount }, { [it.id]: have })[it.id];
-      if (need === undefined) l = null;
-      else {
-        const best = P.SHOPS.map((s) => P.bestPack(it, s, need)), cost = best.map((b) => (b ? P.round2(b.cost) : null));
-        const other = (s) => { let m = null; cost.forEach((c, k) => { if (k !== s && c !== null && (m === null || c < m)) m = c; }); return m || 0; };
-        const notSold = P.SHOPS.map((s, k) => !best[k] && (it.unavailable || []).includes(s));
-        l = { stock: isStock(it.id), exact: best.map((b) => (b ? b.cost : 0)), cost: cost.map((c) => c || 0), missing: best.map((b) => (b ? 0 : 1)), away: notSold.map((x, k) => (x ? other(k) : 0)), unpriced: notSold.map((x, k) => (!best[k] && !x ? 1 : 0)) };
+    // Where the portions land, as P.autoLayout and P.sequence put them. It depends on how many there are of each kind of recipe, not on which recipe it is, so a few hundred layouts do for thousands of weeks.
+    const order = P.DAYS.map((_, k) => (cookDay === 6 ? k : (cookDay + k) % 7)).filter((d) => days[d]), layouts = [];
+    function layoutOf(week) {
+      const left = P.SLOTS.map(() => []), who = P.SLOTS.map(() => []), load = [0, 0, 0], grid = [], rs = week.map((x) => facts[x % ONE]), most = week.map((_, i) => i).sort((a, b) => portions(week[b]) - portions(week[a]));
+      const add = (s, i, n) => { if (!left[s][i]) { left[s][i] = 0; who[s].push(i); } left[s][i] += n; load[s] += n; };
+      for (const i of most) if (rs[i].slots.length === 1) add(rs[i].slots[0], i, portions(week[i])); // one slot only: these claim it first
+      for (const i of most) if (rs[i].slots.length > 1) for (let n = portions(week[i]); n; n--) { // then the rest, one by one, where they break up the most repetition
+        let to = -1, top; for (const s of rs[i].slots) if (load[s] < D) { let score = 0; for (const j of who[s]) if (j !== i && left[s][j] > score) score = left[s][j]; score -= left[s][i] || 0; if (to < 0 || score >= top) { to = s; top = score; } }
+        if (to >= 0) add(to, i, 1);
       }
-      kept?.set(amount, l); return l;
+      for (let s = 0; s < 3; s++) for (let k = 0, was = -1; k < D; k++) { // day by day from the cook: what would spoil first, then not the same as yesterday, then not too late, then the shortest life, then whatever has most left
+        const age = k + (cookDay === 6 ? 1 : 0); let next = -1, top, last, n;
+        for (const i of who[s]) { const l = left[s][i], d = rs[i].lastDay; if (!l) continue; const p = (d !== Infinity && age <= d && l >= d - age + 1 ? 4 : 0) + (i !== was ? 2 : 0) + (age <= d ? 1 : 0); if (next < 0 || p > top || (p === top && ((d - last) || (n - l)) < 0)) { next = i; top = p; last = d; n = l; } }
+        if (next < 0) break; left[s][next]--; was = next; grid[order[k] * 3 + s] = next;
+      }
+      const counts = []; let filled = 0, late = 0, twice = 0; // counts: portions on the grid (place in the week × 8 + how many), in the order the days come across them, which is the order they are added up in
+      for (let d = 0; d < 7; d++) for (let s = 0; s < 3; s++) { const i = grid[d * 3 + s]; if (i === undefined) continue; filled++; const k = counts.findIndex((x) => x >> 3 === i); if (k < 0) counts.push(i * 8 + 1); else counts[k]++; if (!rs[i].keeps && !(P.cookAge(d, cookDay) < rs[i].fridgeDays)) late = 1; if (s === 2 && grid[d * 3 + 1] === i) twice = 1; }
+      return { counts, wrong: (filled !== D * 3 - (noBreakfast ? D : 0) ? 1 : 0) + late + twice };
     }
-    const amount = new Float64Array(ING.length), listed = new Int32Array(ING.length), generic = new Int32Array(ING.length); let order = [], turn = 0;
-    const need = (i, q) => { if (listed[i] === turn) amount[i] += q; else { listed[i] = turn; amount[i] = q; generic[i] = -1; order.push(i); } };
-    function shopFor({ week, counts }) { // the same sums as priceSlowly, in the same order
-      turn++; order = []; const lines = [];
-      for (const [k, n] of counts) for (const u of week[k].uses) need(u.i, u.qty * n);
-      for (let k = 0, end = order.length; k < end; k++) { const i = order[k], picks = items[i].picks; if (!picks.length) continue; listed[i] = 0; order[k] = -1; const q = amount[i] / picks.length; for (const c of picks) if (c !== undefined) { need(c, q); generic[c] = i; } } // "your pick" lines become the picks
-      for (const i of order) {
-        if (i < 0) continue; const it = items[i], g = generic[i], viaPick = it.have === undefined && g >= 0 && items[g].have !== undefined; // ticked in the Pantry as the "your pick" line
-        const l = lineFor(i, amount[i], viaPick ? items[g].have : it.have, viaPick ? null : it.lines); if (l) lines.push(l);
+
+    // What an amount of one ingredient costs: a line of the till receipt, kept as a row of numbers, one for each shop. A recipe's lines for 1 to 7 portions are worked out once (row = place in
+    // which × 8 + portions). An ingredient that several meals of the week use has one line for them all (row = shared + ingredient), worked out again only when the amount leaves the range the
+    // same packs cover (low to high). Something a shop doesn't sell costs what the cheapest other shop asks (away); something with no price on file counts as unpriced: see gaps.
+    const N = ING.length, shared = which.length * 8, rows = new Float64Array((shared + N) * NS), low = new Float64Array(shared + N), high = new Float64Array(shared + N), gaps = [];
+    const state = new Uint8Array(shared + N), COVERED = 1, PLAIN = 2, STOCK = 4, GAPS = 8; // state of a row: 0 = not worked out yet, COVERED = the pantry has it, or PLAIN, with STOCK (a stock-up) and GAPS (some shop doesn't sell it) on top
+    function line(row, i, left) {
+      const need = round1(left); let st = items[i].stock ? PLAIN + STOCK : PLAIN, gap = false, lo = 0, hi = Infinity;
+      for (let s = 0, k = i * (NS + 1); s < NS; s++, k++) { // as P.bestPack
+        let best = 0; const from = packs[k], to = packs[k + 1]; if (from === to) gap = true;
+        for (let p = from; p < to; p++) { const n = packsFor(need, sizes[p]), c = n * prices[p]; if (p === from || c < best - 1e-9) best = c; lo = Math.max(lo, (n - 1) * sizes[p]); hi = Math.min(hi, n * sizes[p]); }
+        rows[row * NS + s] = best;
       }
-      let best = null;
+      if (gap) {
+        const sells = P.SHOPS.map((_, s) => packs[i * (NS + 1) + s] < packs[i * (NS + 1) + s + 1]), least = sells.reduce((m, yes, s) => { const c = round2(rows[row * NS + s]); return yes && (m === null || c < m) ? c : m; }, null) || 0;
+        gaps[row] = sells.map((yes, s) => (yes ? null : { away: items[i].notSold[s] ? least : 0, unpriced: items[i].notSold[s] ? 0 : 1 })); st += GAPS;
+      }
+      low[row] = lo + 0.1; high[row] = hi - 0.1; return (state[row] = st); // 0.1: need is rounded to one decimal, so keep clear of the edges
+    }
+    const amount = new Float64Array(N), [listed, rowOf, generic, list, lines, holes, basics] = Array.from({ length: 7 }, () => new Int32Array(N * 2)); let turn = 0;
+    function price(e) { // the same sums as priceSlowly, in the same order
+      if (e.score !== null) return e;
+      const { week, counts } = e; let size = 0, picky = false, end = 0, open = 0, stocks = 0, stock = 0; turn++;
+      for (let j = 0; j < counts.length; j++) {
+        const n = counts[j] & 7, f = facts[week[counts[j] >> 3] % ONE]; if (f.picky) picky = true;
+        for (let u = f.from; u < f.to; u++) { const i = which[u]; if (listed[i] === turn) { amount[i] += qty[u] * n; rowOf[i] = shared + i; } else { listed[i] = turn; amount[i] = qty[u] * n; rowOf[i] = u * 8 + n; list[size++] = i; } }
+      }
+      if (picky) { // "your pick" lines become the picks
+        for (let k = 0; k < size; k++) generic[list[k]] = -1;
+        for (let k = 0, all = size; k < all; k++) {
+          const i = list[k], picks = items[i].picks; if (!picks) continue; listed[i] = 0; list[k] = -1; const q = amount[i] / picks.length;
+          for (const c of picks) if (c !== undefined) { if (listed[c] === turn) amount[c] += q; else { listed[c] = turn; amount[c] = q; list[size++] = c; } rowOf[c] = shared + c; generic[c] = i; }
+        }
+      }
+      for (let k = 0; k < size; k++) {
+        const i = list[k]; if (i < 0) continue; const row = rowOf[i]; let st = state[row];
+        if (!st || row >= shared) {
+          let { have } = items[i]; if (have === undefined && picky && generic[i] >= 0) have = items[generic[i]].have; // ticked in the Pantry as the "your pick" line
+          const left = have === true ? 0 : typeof have === 'number' ? amount[i] - have : amount[i]; // as P.netPantry
+          if (!(left > 1e-9)) { if (row < shared) state[row] = COVERED; continue; } if (!st || !(left > low[row] && left < high[row])) st = line(row, i, left);
+        }
+        if (st === COVERED) continue; lines[end++] = row * NS; if (st > PLAIN) { if (st & GAPS) holes[open++] = row; if (st & STOCK) basics[stocks++] = row; }
+      }
+      let shop = -1, own = 0, total = 0, missing = 0, unpriced = 0;
       for (let s = 0; s < NS; s++) {
-        let own = 0, away = 0, missing = 0, unpriced = 0; for (const l of lines) { own += l.exact[s]; away += l.away[s]; missing += l.missing[s]; unpriced += l.unpriced[s]; }
-        own = P.round2(own); const total = P.round2(own + away);
-        const by = !best ? -1 : (unpriced - best.unpriced) || (total - best.total) || (missing - best.missing) || (own - best.own); // a tie goes as P.compareShops ranks them
-        if (by < 0) best = { s, unpriced, total, missing, own };
+        let o = 0, away = 0, m = 0, u = 0; for (let k = 0; k < end; k++) o += rows[lines[k] + s]; for (let k = 0; k < open; k++) { const gap = gaps[holes[k]][s]; if (gap) { away += gap.away; m++; u += gap.unpriced; } }
+        o = round2(o); const t = round2(o + away);
+        if (shop < 0 || ((u - unpriced) || (t - total) || (m - missing) || (o - own)) < 0) { shop = s; own = o; total = t; missing = m; unpriced = u; } // a tie goes as P.compareShops ranks them
       }
-      let stock = 0; for (const l of lines) if (l.stock) stock += l.cost[best.s] + l.away[best.s];
-      stock = P.round2(stock); return { shop: P.SHOPS[best.s], total: best.total, weekly: P.round2(best.total - stock), stock, priced: !best.unpriced };
+      for (let k = 0; k < stocks; k++) { const row = basics[k]; stock += round2(rows[row * NS + shop]) || 0; if (state[row] & GAPS) stock += gaps[row][shop]?.away || 0; }
+      e.shop = P.SHOPS[shop]; e.total = total; e.stock = round2(stock); e.weekly = round2(total - e.stock); if (unpriced) e.problems++;
+      e.overlap = overlapOf(e.c); e.over = Math.max(0, round2(e.weekly - budget)); e.score = scoreOf(e, total, e.over, e.problems); return e;
+    }
+    const met = new Int32Array(names.size), alike = new Int32Array(families.size);
+    function overlapOf(c) { // how much the meals share fresh food with each other. met: this turn = one meal has it, minus this turn = two or more
+      let t = 0; for (let j = 0; j < c.length; j++) { const f = facts[c[j] % ONE]; for (let u = f.freshFrom; u < f.freshTo; u++) { const x = fresh[u], was = met[x]; if (was === turn) met[x] = -turn; else if (was !== -turn) met[x] = turn; } }
+      for (let j = 0; j < c.length; j++) { const f = facts[c[j] % ONE]; let n = 0; for (let u = f.freshFrom; u < f.freshTo; u++) if (met[fresh[u]] === -turn) n++; if (n) t += n / f.all; }
+      return t / c.length;
     }
 
-    // A first look scores a week as if its food were free. That is the lowest it can score (floor), and when even that is too high the search turns the week down without pricing it.
-    function look(c, portions = portionsOf(c)) { const r = layoutFor(portions), e = evaluate(c, portions, r); e.r = r; e.floor = e.score; e.score = null; return e; }
-    function price(e) { if (e.score !== null) return e; const r = shopFor(e.r); if (!r.priced) e.problems.push('something has no price'); return withPrice(e, r); }
+    // A first look scores a week as if its food were free and its meals shared everything. That is the lowest it can score (floor), and when even that is too high the search turns the week
+    // down without pricing it. c = the week as the search made it, week = the same in order. Sums run in the order evaluate runs them, so they come out the same to the last digit.
+    function look(c, week) {
+      let L = layouts, p = 0, k = 0; for (let j = 0; j < week.length; j++) { const to = facts[week[j] % ONE].kind + portions(week[j]); L = L[to] ||= []; } const { counts, wrong } = L.is ||= layoutOf(week);
+      for (let j = 0; j < counts.length; j++) { const n = counts[j] & 7, f = facts[week[counts[j] >> 3] % ONE]; p += f.protein * n; k += f.kcal * n; }
+      const avg = Math.round(p / D), avgKcal = Math.round(k / D); let classics = 0, extra = 0, shown = 0, lunches = 0, cuisines = 0, problems = wrong, family = 0;
+      for (let j = 0; j < c.length; j++) {
+        const f = facts[c[j] % ONE], n = portions(c[j]); if (f.core) classics += n; if (c[j] < MAIN) continue;
+        if (f.liked) extra += n * 0.7; if (f.shown) shown++; if (f.lunchOnly) lunches += n; cuisines += f.cuisines; if (++alike[f.family] > 3) family = 1;
+      }
+      for (let j = 0; j < c.length; j++) alike[facts[c[j] % ONE].family] = 0;
+      problems += family; if (lunches > D) problems++; for (let i = cuisines & 0o44444; i; i &= i - 1) problems++; // cuisines: a count of up to 7 for each, side by side, so the top bit of each says four or more
+      const e = { c, week, counts, avg, avgKcal, problems, short: Math.max(0, protein - avg), kShort: kcal ? Math.max(0, Math.round(kcal * 0.93 - avgKcal)) : 0, classics: classics + extra, shared: shown, overlap: 1, floor: 0, score: null, shop: '', total: 0, weekly: 0, stock: 0, over: 0, key: week, next: undefined };
+      e.floor = scoreOf(e, 0, 0, problems); return e;
+    }
     return { look, price };
   }
-  return { recById, portionsOf, evaluate, quickly };
+  // The old way: every week judged in full by evaluate. Its recipes stay in the order they come out of the object, which for ids made only of digits is another one.
+  const slowly = () => ({ look: (c) => { const e = evaluate(named(c)), all = Object.entries(e.portions).map(([id, n]) => code(id, !isBreakfast(recById[id]), n)); e.floor = e.score; e.week = [...all.filter((x) => x < MAIN), ...all.filter((x) => x >= MAIN)]; return e; }, price: (e) => e });
+  return { code, named, evaluate, quickly, slowly };
 }
 
 /**
@@ -186,37 +247,45 @@ function search(o, quick) {
   const { pool, days, seed = 1, budgetMs = quick ? 10000 : 1600 } = o;
   const t0 = Date.now();
   const D = days.filter(Boolean).length;
-  const B = pool.filter(isBreakfast).map((r) => r.id), M = pool.filter(isMain).map((r) => r.id);
-  if (!D || M.length < 2) return null;
-  const { recById, portionsOf, evaluate, quickly } = weekScorer(o), { look, price } = quick ? quickly() : { look: (c, p) => { const e = evaluate(c, p); e.floor = e.score; return e; }, price: (e) => e };
+  if (!D || pool.filter(isMain).length < 2) return null;
+  const { code, named, evaluate, quickly, slowly } = weekScorer(o), { look, price } = quick ? quickly() : slowly();
+  const B = pool.filter(isBreakfast).map((r) => code(r.id, false)), M = pool.filter(isMain).map((r) => code(r.id, true)); // each as a number with no portions yet: take away ONE for every portion
 
   const rand = rng(seed); const pick = (xs) => xs[Math.floor(rand() * xs.length)];
   const SPLITS = splitsFor(2 * D).filter((s) => s.length <= M.length);
   if (!SPLITS.length) return null;
-  const seen = new Map();
-  const ev = (c) => { const p = portionsOf(c), k = JSON.stringify(p); let e = seen.get(k); if (!e) { e = look(c, p); seen.set(k, e); } return e; };
-  const clone = (c) => ({ b: c.b.map((x) => [...x]), m: c.m.map((x) => [...x]) });
-  const bSplit = (b1, b2) => (b2 ? [[b1, Math.ceil(D / 2)], [b2, Math.floor(D / 2)]] : [[b1, D]]);
-  const randomStart = () => {
-    const split = pick(SPLITS); const ms = []; let g = 0; while (ms.length < split.length && g++ < 200) { const id = pick(M); if (!ms.includes(id)) ms.push(id); }
-    const b1 = pick(B); let b2 = null; if (B.length > 1 && D > 1 && rand() < 0.4) { b2 = pick(B); while (b2 === b1) b2 = pick(B); }
-    return { b: b1 ? bSplit(b1, b2) : [], m: ms.map((id, i) => [id, split[i]]) };
+  // The weeks looked at so far, so none is looked at twice: found by a number made from the recipes and portions in it, then compared one by one, as two weeks can have the same number.
+  const seen = new Array(1 << 15).fill(undefined), week = []; let tried = 0;
+  const ev = (c) => {
+    const all = c.length; week.length = all; let h = 0;
+    for (let i = 0; i < all; i++) { const x = c[i]; let j = i; for (; j && week[j - 1] > x; j--) week[j] = week[j - 1]; week[j] = x; } // in order
+    for (let i = 0; i < all; i++) h = Math.imul(h ^ week[i], 0x9E3779B1) ^ (h >>> 15); h = (h ^ (h >>> 16)) & 32767;
+    for (let e = seen[h]; e; e = e.next) { const k = e.key; let i = k.length === all ? 0 : all + 1; while (i < all && k[i] === week[i]) i++; if (i === all) return e; }
+    tried++; const key = week.slice(), e = look(c, key); e.key = key; e.next = seen[h]; return (seen[h] = e);
   };
-  const neighbour = (c0) => {
-    const c = clone(c0); const k = Math.floor(rand() * 5); const inM = new Set(c.m.map(([id]) => id)), inB = new Set(c.b.map(([id]) => id));
-    if (k <= 1 && M.length > c.m.length) { const i = Math.floor(rand() * c.m.length); let id = pick(M); let g = 0; while (inM.has(id) && g++ < 20) id = pick(M); if (!inM.has(id)) c.m[i][0] = id; }
-    else if (k === 2) { const i = Math.floor(rand() * c.m.length), j = Math.floor(rand() * c.m.length); if (i !== j && c.m[i][1] > 2 && c.m[j][1] < 4) { c.m[i][1]--; c.m[j][1]++; } }
-    else if (k === 3 && B.length > 1) { const i = Math.floor(rand() * c.b.length); let id = pick(B); let g = 0; while (inB.has(id) && g++ < 20) id = pick(B); if (!inB.has(id)) c.b[i][0] = id; }
-    else if (B.length > 1 && D > 1) { if (c.b.length === 1) { let id = pick(B); let g = 0; while (inB.has(id) && g++ < 20) id = pick(B); if (!inB.has(id)) c.b = bSplit(c.b[0][0], id); } else c.b = bSplit(c.b[Math.floor(rand() * 2)][0]); }
+  const breakfasts = (c) => { let n = 0; while (n < c.length && c[n] < MAIN) n++; return n; }; // a week in the search: its breakfasts, then its mains
+  const has = (c, r) => { for (let i = 0; i < c.length; i++) if ((c[i] | NONE) === r) return true; return false; }, put = (c, i, r) => { const d = c.slice(); d[i] = r - portions(c[i]) * ONE; return d; }, shift = (c, i, j) => { const d = c.slice(); d[i] += ONE; d[j] -= ONE; return d; };
+  const bSplit = (b1, b2) => (b2 !== undefined ? [b1 - Math.ceil(D / 2) * ONE, b2 - Math.floor(D / 2) * ONE] : [b1 - D * ONE]);
+  const randomStart = () => {
+    const split = SPLITS[Math.floor(rand() * SPLITS.length)]; const ms = []; let g = 0; while (ms.length < split.length && g++ < 200) { const r = pick(M); if (!ms.includes(r)) ms.push(r); }
+    const b1 = pick(B); let b2; if (B.length > 1 && D > 1 && rand() < 0.4) { b2 = pick(B); while (b2 === b1) b2 = pick(B); }
+    return [...(b1 !== undefined ? bSplit(b1, b2) : []), ...ms.map((r, i) => r - split[i] * ONE)];
+  };
+  const neighbour = (c) => {
+    const k = Math.floor(rand() * 5), nb = breakfasts(c), nm = c.length - nb; const other = (from) => { let r = pick(from), g = 0; while (has(c, r) && g++ < 20) r = pick(from); return r; }; // a recipe that is not in the week yet
+    if (k <= 1 && M.length > nm) { const i = nb + Math.floor(rand() * nm), r = other(M); if (!has(c, r)) return put(c, i, r); }
+    else if (k === 2) { const i = nb + Math.floor(rand() * nm), j = nb + Math.floor(rand() * nm); if (i !== j && portions(c[i]) > 2 && portions(c[j]) < 4) return shift(c, i, j); }
+    else if (k === 3 && B.length > 1) { const i = Math.floor(rand() * nb), r = other(B); if (!has(c, r)) return put(c, i, r); }
+    else if (B.length > 1 && D > 1) { if (nb === 1) { const r = other(B); if (!has(c, r)) return [...bSplit(c[0] | NONE, r), ...c.slice(1)]; } else return [...bSplit(c[Math.floor(rand() * 2)] | NONE), ...c.slice(2)]; }
     return c;
   };
   const better = (a, b) => a.score < b.score - 1e-9 || (Math.abs(a.score - b.score) < 1e-9 && a.total < b.total);
-  let best = null; const restarts = 6, iters = 2000;
+  let best = null; const restarts = 6, iters = 2000, temps = Array.from({ length: iters }, (_, i) => 3 * Math.pow(0.004, i / iters));
   for (let r = 0; r < restarts && Date.now() - t0 < budgetMs; r++) {
     let cur = randomStart(); let e = price(ev(cur));
     for (let i = 0; i < iters; i++) {
       if ((i & 63) === 0 && Date.now() - t0 > budgetMs) break;
-      const temp = 3 * Math.pow(0.004, i / iters); const nxt = neighbour(cur); const e2 = ev(nxt);
+      const temp = temps[i]; const nxt = neighbour(cur); const e2 = nxt === cur ? e : ev(nxt);
       const r = e2.floor > e.score || !(price(e2).score <= e.score) ? rand() : 0; // worse than this week: taken now and then all the same, less often as the search goes on
       if (r < Math.exp((e.score - e2.floor) / temp) && r < Math.exp((e.score - price(e2).score) / temp)) { cur = nxt; e = e2; }
       if (!best || better(e, best)) best = e;
@@ -224,20 +293,17 @@ function search(o, quick) {
   }
   // Polish the best one: try every single swap and keep anything better, while time allows.
   if (best) {
-    const asCand = (x) => { const b = [], m = []; for (const [id, n] of Object.entries(x.portions)) (isBreakfast(recById[id]) ? b : m).push([id, n]); return { b, m }; };
-    let cur = asCand(best), e = best, improved = true;
+    let cur = best.week, e = best, improved = true;
     while (improved && Date.now() - t0 < budgetMs * 1.5) {
-      improved = false; const inM = new Set(cur.m.map(([id]) => id));
-      const moves = [];
-      cur.m.forEach((_, i) => { for (const id of M) if (!inM.has(id)) { const d = clone(cur); d.m[i][0] = id; moves.push(d); } });
-      cur.m.forEach((_, i) => cur.m.forEach((__, j) => { if (i !== j && cur.m[i][1] > 2 && cur.m[j][1] < 4) { const d = clone(cur); d.m[i][1]--; d.m[j][1]++; moves.push(d); } }));
-      const inB = new Set(cur.b.map(([id]) => id));
-      cur.b.forEach((_, i) => { for (const id of B) if (!inB.has(id)) { const d = clone(cur); d.b[i][0] = id; moves.push(d); } }); // breakfasts too
-      if (cur.b.length > 1) for (const keep of cur.b) moves.push({ b: bSplit(keep[0]), m: cur.m.map((x) => [...x]) });
+      improved = false; const moves = [], nb = breakfasts(cur), mains = cur.slice(nb);
+      mains.forEach((_, i) => { for (const r of M) if (!has(cur, r)) moves.push(put(cur, nb + i, r)); });
+      mains.forEach((x, i) => mains.forEach((y, j) => { if (i !== j && portions(x) > 2 && portions(y) < 4) moves.push(shift(cur, nb + i, nb + j)); }));
+      for (let i = 0; i < nb; i++) for (const r of B) if (!has(cur, r)) moves.push(put(cur, i, r)); // breakfasts too
+      if (nb > 1) for (let i = 0; i < nb; i++) moves.push([...bSplit(cur[i] | NONE), ...mains]);
       for (const d of moves) { const e2 = ev(d); if (e2.floor < e.score - 1e-9 && price(e2).score < e.score - 1e-9) { cur = d; e = e2; improved = true; } }
     }
-    best = quick ? evaluate(asCand(e)) : e;
+    best = quick ? evaluate(named(e.week)) : e;
     if (quick && !(Math.abs(best.score - e.score) < 1e-6 && best.shop === e.shop && best.total === e.total)) return WRONG;
   }
-  return best && { portions: best.portions, ok: best.ok, total: best.total, weekly: best.weekly, stock: best.stock, shop: best.shop, protein: best.st.avg, kcal: best.st.avgKcal, noBreakfast: !B.length, overBudget: best.over, shortProtein: best.short, problems: best.problems, tried: seen.size, ms: Date.now() - t0 };
+  return best && { portions: best.portions, ok: best.ok, total: best.total, weekly: best.weekly, stock: best.stock, shop: best.shop, protein: best.avg, kcal: best.avgKcal, noBreakfast: !B.length, overBudget: best.over, shortProtein: best.short, problems: best.problems, tried, ms: Date.now() - t0 };
 }
