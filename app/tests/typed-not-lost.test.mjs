@@ -12,11 +12,11 @@ function after(boxId, typed, call, already = []) {
   run(S, document, M, { step: 4 }, () => {}, () => {}, () => [], { closed: () => {} }); return S.settings.avoidText;
 }
 test('set-up: Next, Back and taking another word off all keep what is typed', () => {
-  assert.deepEqual(after('intro-avoid-text', ' Tuna ', 'introStep(5)'), ['tuna'], 'Next'); assert.deepEqual(after('intro-avoid-text', 'gluten', 'introStep(3)', ['tuna']), ['tuna', 'gluten'], 'Back'); assert.deepEqual(after('intro-avoid-text', 'gluten', 'introStep(4)'), ['gluten'], 'the same step again');
+  assert.deepEqual(after('intro-avoid-text', ' Tuna ', 'introStep(7)'), ['tuna'], 'Next'); assert.deepEqual(after('intro-avoid-text', 'gluten', 'introStep(5)', ['tuna']), ['tuna', 'gluten'], 'Back'); assert.deepEqual(after('intro-avoid-text', 'gluten', 'introStep(6)'), ['gluten'], 'the same step again');
 });
 test('Settings: Done, a tap outside and a tick all keep what is typed', () => {
   assert.deepEqual(after('settings-avoid-text', 'Prawns', 'closeSheet()'), ['prawns'], 'closing'); assert.deepEqual(after('settings-avoid-text', 'prawns', 'refreshSet()'), ['prawns'], 'a tick redraws the sheet');
 });
 test('an empty box adds nothing, and nothing goes in twice', () => {
-  assert.deepEqual(after('intro-avoid-text', '  ', 'introStep(5)'), []); assert.deepEqual(after('intro-avoid-text', 'tuna', 'introStep(5)', ['tuna']), ['tuna']); assert.deepEqual(after('no-box', '', 'closeSheet()'), []);
+  assert.deepEqual(after('intro-avoid-text', '  ', 'introStep(7)'), []); assert.deepEqual(after('intro-avoid-text', 'tuna', 'introStep(7)', ['tuna']), ['tuna']); assert.deepEqual(after('no-box', '', 'closeSheet()'), []);
 });

@@ -89,9 +89,16 @@ function load() {
 function isShop(x) { return [...P.SHOPS, ...P.NEW_SHOPS].includes(x); } // a shop that is hidden just now is still a real choice: shopTotals falls back while it is
 function cleanRolled(o) { return Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).filter(([id, v]) => /^[a-z0-9_]{1,90}$/i.test(id) && ['half', 'most'].includes(v)).slice(0, 60)); }
 // v107 settings: the kitchen, the allergens and what a meal is compared with. No kit saved = everything; an empty list is a real answer (no kit at all).
+// What the calorie calculator was told. An answer that cannot be right is dropped, and the targets then follow weight and goal alone.
+function cleanBody(st) {
+  if ('sex' in st && !['m', 'f'].includes(st.sex)) delete st.sex; if ('activity' in st && !(typeof st.activity === 'string' && Object.hasOwn(P.ACTIVITY, st.activity))) delete st.activity;
+  for (const k of ['age', 'height']) if (k in st && !(typeof st[k] === 'number' && st[k] >= P.BODY_LIMITS[k][0] && st[k] <= P.BODY_LIMITS[k][1])) delete st[k];
+  if ('heightUnit' in st && st.heightUnit !== 'ft') delete st.heightUnit; if ('weightUnit' in st && st.weightUnit !== 'st') delete st.weightUnit;
+}
 function cleanMemory(st) {
   if ('kit' in st) { if (Array.isArray(st.kit)) st.kit = M.KIT.filter((k) => st.kit.includes(k)); else delete st.kit; }
   if ('allergens' in st) st.allergens = Array.isArray(st.allergens) ? Object.keys(M.ALLERGENS).filter((k) => st.allergens.includes(k)) : [];
+  cleanBody(st);
   if ('savedVs' in st && !['meal-deal', 'takeaway'].includes(st.savedVs)) delete st.savedVs;
   if ('savedClubcard' in st) st.savedClubcard = st.savedClubcard === true;
   if ('takeawayPrice' in st && !(typeof st.takeawayPrice === 'number' && st.takeawayPrice >= 1 && st.takeawayPrice <= 100)) delete st.takeawayPrice;
@@ -479,7 +486,7 @@ function layPrices(rows) {
 async function boot() {
   // Where this device came from (?r=tt, ?c=CODE) is kept from its first visit; each step is counted once per device, anonymously.
   captureAttribution(); carryCodeToHomeScreen(); setOptOut(() => S.settings?.countSteps === false); trialStart();
-  { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, 5].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again
+  { const a = attribution(); if (a.code && !S.trial?.codeAsked) codeKind(a.code).then((k) => { S.trial = { ...(S.trial || {}), codeAsked: true }; if (k?.kind === 'creator') { S.trial.days = CONFIG.CREATOR_TRIAL_DAYS || TRIAL_DAYS; S.trial.codeName = k.name || ''; } save(); refreshTrialPill(); if (S.trial.days && introOpen() && [0, LAST_STEP].includes(INTRO.step)) introStep(INTRO.step); }).catch(() => {}); } // a creator's code: more free days (config.js), and the set-up screen says whose. The answer often comes after that screen is drawn, so it is drawn again
   { const m = savedMateCode(); if (m && !S.mate) S.mate = { ...m }; else if (S.mate?.code && !m) try { localStorage.setItem('fuel:mate', JSON.stringify({ code: S.mate.code, secret: S.mate.secret })); } catch {} }
   track('open'); if (isStandalone() && !isNative()) track('home');
   try {
@@ -825,7 +832,7 @@ function renderHome() {
   if (wt) {
     const goalName = { build: 'building muscle', lean: 'staying lean', lose: 'losing fat', eatwell: 'eating well' }[st0.goal] || st0.goal;
     const svg = sparkline(wt.points.slice(-8).map((p) => ({ v: p.kg, label: fmtDate(p.date), title: `${fmtDate(p.date)}: ${p.kg} kg`, valLabel: `${p.kg} kg` })));
-    const sug = st0.adjustTargets === false ? null : adjustSuggestion(st0.goal, S.weights, todayISO(), S.adjSnooze);
+    const found = st0.adjustTargets === false ? null : adjustSuggestion(st0.goal, S.weights, todayISO(), S.adjSnooze), sug = found && found.kcal < 0 && P.energyFor(st0) && st0.kcalTarget + found.kcal < P.kcalFloor(st0.sex) ? null : found; // never an offer to go under the lowest the calculator sets
     const verdict = wt.points.length < 3 || wt.days < 21 ? `${wt.points.length} weigh-in${wt.points.length > 1 ? 's' : ''}. After 3 weeks there's enough to read a trend.` : sug ? '' : st0.goal === 'build' && wt.change > 0 ? `Up ${wt.change} kg over ${wt.days} days: moving the right way for ${goalName}.` : st0.goal === 'lose' && wt.change < 0 ? `${wt.change} kg over ${wt.days} days: moving the right way for ${goalName}.` : `${wt.change >= 0 ? '+' : ''}${wt.change} kg over ${wt.days} days.`;
     weight = `<div class="card"><div class="row"><span class="grow lbl">${ic('scale', 15)}Weight · ${goalName}</span><button class="btn ghost small" data-action="weigh-add">Add today</button></div>${svg}<p class="small muted" style="margin:4px 0 0">${esc(verdict)}</p></div>`
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
@@ -1960,7 +1967,8 @@ function macroPreview(kTarget, pTarget) {
   const gapP = Math.round(pTarget - st.avg), gapK = Math.round(kTarget - st.avgKcal);
   const budget = S.settings.budget || 0;
   const capped = gapK > kTarget * 0.07 ? `${gapK.toLocaleString()} kcal short a day: meals stay in line with the recipes (1.5× at most), so add a snack or two.` : gapK < -kTarget * 0.07 ? `${(-gapK).toLocaleString()} kcal over a day: drop a snack or swap in a lighter meal.` : '';
-  return `<div class="macro"><div class="row"><span class="grow">${empty ? 'Nothing picked this week yet' : `Portions: <b>${range('p')}</b> the recipe · carbs <b>${range('c')}</b>`}</span></div>
+  const mc = P.macrosFor(kTarget || 0, pTarget || 0), en = P.energyFor(S.settings);
+  return `<div class="macro"><p class="small" style="margin:0 0 8px">That leaves about <b>${mc.carbs}g carbs</b> and <b>${mc.fat}g fat</b> a day.${en ? ` Your maintenance is about <b>${en.maintenance.toLocaleString()} kcal</b>.` : ''}</p><div class="row"><span class="grow">${empty ? 'Nothing picked this week yet' : `Portions: <b>${range('p')}</b> the recipe · carbs <b>${range('c')}</b>`}</span></div>
     <div class="row" style="margin-top:6px"><span class="lbl">Calories</span><div class="budget grow kcal ${kPct < 90 ? 'low' : ''}" style="margin:0"><i style="width:${kPct}%"></i></div><b class="val">${st.avgKcal.toLocaleString()}</b><span class="small muted">/ ${(kTarget || 0).toLocaleString()}</span></div>
     <div class="row" style="margin-top:6px"><span class="lbl">Protein</span><div class="budget grow ${pPct < 90 ? 'low' : ''}" style="margin:0"><i style="width:${pPct}%"></i></div><b class="val">${st.avg}g</b><span class="small muted">/ ${pTarget}g</span></div>
     ${shop ? `<div class="row" style="margin-top:6px"><span class="lbl">Shop</span><div class="budget grow ${shop.total > budget ? 'over' : ''}" style="margin:0"><i style="width:${Math.min(100, Math.round((shop.total / (budget || 1)) * 100))}%"></i></div><b class="val">${P.gbp(shop.total)}</b><span class="small muted">at ${P.SHOP_NAMES[shop.shop]} / £${budget}</span></div>` : ''}
@@ -2407,7 +2415,7 @@ function renderSettings() {
   return `<div class="navbar"><button class="navback" data-action="settings-back">${ic('left', 18)}Back</button></div><h1>Settings</h1>
   ${gl('', account)}
   ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change your weight or goal and FU£L offers targets to match.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
-  ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')), 'Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.')}
+  ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')), `Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.${P.energyFor(st) ? ` Your maintenance is about ${P.energyFor(st).maintenance.toLocaleString()} kcal a day.` : ''}`)}
   ${gl('Look', gr('Colours', `<i class="lchip mini" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></i>${L.name}`, open('look')))}
   ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Allergens', (st.allergens || []).length > 2 ? `${st.allergens.length} chosen` : (st.allergens || []).map((a) => M.ALLERGENS[a]).join(', ') || 'None', open('allergens')) + gr('My kitchen', !st.kit ? 'Everything' : st.kit.length > 2 ? `${st.kit.length} of ${M.KIT.length}` : st.kit.map((k) => M.KIT_NAMES[k]).join(', ') || 'No cooking', open('kit')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() && !st.preferThigh ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
   ${gl('Weigh-ins', gr('Add a weigh-in', isLocked() ? lockMark() : wt ? `${wt.latest} kg · ${fmtDate(wt.points[wt.points.length - 1].date)}` : 'None yet', 'data-action="weigh-add"' + lockAttr('progress')) + (isLocked() ? gr('Suggest target changes', lockMark(), 'data-action="paywall" data-why="progress"') : gsw('Suggest target changes', 'adjustTargets', st.adjustTargets !== false, 'Offers +200 or −200 kcal from your weigh-ins. Never automatic.')))}
@@ -2433,7 +2441,7 @@ function settingsSheet(kind) {
     <label class="field">Calories <b data-val="kcalTarget">${(st.kcalTarget || 0).toLocaleString()}</b> kcal a day<input class="range" type="range" min="1200" max="4500" step="50" data-setting="kcalTarget" value="${st.kcalTarget || 2500}"></label>
     <label class="field">Protein <b data-val="proteinTarget">${st.proteinTarget}g</b> a day<input class="range" type="range" min="80" max="260" step="5" data-setting="proteinTarget" value="${st.proteinTarget}"></label>
     <div id="macro-preview">${macroPreview(st.kcalTarget, st.proteinTarget)}</div>
-    <button class="btn ghost block" data-action="suggest-targets" style="margin-top:12px">Reset to match my weight and goal</button>${done}`;
+    <button class="btn ghost block" data-action="suggest-targets" style="margin-top:12px">${P.energyFor(st) ? 'Reset to my calculated targets' : 'Reset to match my weight and goal'}</button>${done}`;
   if (kind === 'look') return `<h3>Colours</h3><p class="small muted" style="margin:0 0 12px">Tap one. It changes straight away.</p><div class="looks">${Object.entries(LOOKS).map(([k, L]) => `<button class="look ${lookKey() === k ? 'on' : ''}" data-action="look" data-look="${k}" aria-pressed="${lookKey() === k}"${k !== lookKey() && k !== DEFAULT_LOOK ? lockAttr('looks') : ''}><span class="lchip" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></span><b>${L.name}</b>${lookKey() === k ? ic('check', 16) : k !== DEFAULT_LOOK ? lockMark() : ''}</button>`).join('')}</div>${done}`;
   if (kind === 'avoid') return `<h3>Things you do not eat</h3><p class="small muted" style="margin:0 0 12px">Hidden from every list.</p><div class="chip-row">${Object.entries(AVOID).map(([k, v]) => `<button class="chip ${st.avoid.includes(k) ? 'on' : ''}" data-action="avoid" data-id="${k}">${v.label}</button>`).join('')}</div>
     <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${clashNote()}${done}`;
@@ -2540,40 +2548,135 @@ function askText(title, placeholder) {
     document.getElementById('sheet-inner').onclick = (e) => { const b = e.target.closest('[data-dlg]'); if (!b) return; const v = document.getElementById('ask-text').value; document.getElementById('sheet-inner').onclick = null; closeSheet(); resolve(b.dataset.dlg === '1' ? v : null); };
   });
 }
-// First-open questionnaire, full screen: goal → weight → budget → dislikes → summary.
-const INTRO = { step: 1, goal: null };
+// First-open questionnaire, full screen: goal → about you → activity → your numbers → budget → dislikes → summary.
+const INTRO = { step: 1, goal: null, body: {} }; // body: the calculator's answers, in cm and kg whatever is on screen. Saved with the targets, when they press "Use these targets"
+const LAST_STEP = 7;
+// Answers already given are filled in, never asked for again: a weight only once it is really theirs (everybody starts with 85 saved).
+function savedBody() { const st = S.settings; return { sex: st.sex, age: st.age, height: st.height, activity: st.activity, weight: st.onboarded || st.height ? st.weight : undefined, hu: st.heightUnit || 'cm', wu: st.weightUnit || 'kg' }; }
 function introOpen() { return !document.getElementById('intro').hidden; }
 // Open the questionnaire for a first-time user, but never restart one that's already under way (sync ticks call this too).
 function ensureIntro() { if (!S.settings.onboarded && !introOpen()) { openIntro(); track('setup'); } }
-function openIntro() { INTRO.goal = S.settings.onboarded ? (S.settings.goal || null) : null; introStep(S.settings.onboarded ? 1 : 0); } // v100: a new person sees the welcome screen first
+function openIntro() { INTRO.goal = S.settings.onboarded ? (S.settings.goal || null) : null; INTRO.body = savedBody(); introStep(S.settings.onboarded ? 1 : 0); } // v100: a new person sees the welcome screen first
 function introStep(n) {
   addAvoidText('intro-avoid-text'); // a food typed but not yet added counts: Next and Back used to drop it without a word
-  const moved = n !== INTRO.step; INTRO.step = n;
-  const el = document.getElementById('intro');
-  const dots = n ? `<p class="istep">Step ${n} of 5${n < 5 ? ` · ${5 - n} to go` : ''}</p><div class="pline"><i style="width:${n * 20}%"></i></div>` : '';
+  const was = INTRO.step, moved = n !== was; INTRO.step = n;
+  const el = document.getElementById('intro'), slide = moved || el.hidden ? (n < was ? 'back' : 'fwd') : 'still'; // the same step drawn again does not slide in again
+  const dots = n ? `<p class="istep">Step ${n} of ${LAST_STEP}${n < LAST_STEP ? ` · ${LAST_STEP - n} to go` : ''}</p><div class="pline"><i style="--was:${Math.round((was / LAST_STEP) * 100)}%;width:${Math.round((n / LAST_STEP) * 100)}%"></i></div>` : '';
   const arc = ['curry', 'chilli', 'fajitas', 'bolognese', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
   const freeDays = cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
   const goals = [['build', 'Build muscle', 'Rugby, lifting, bulking. 2g protein per kilo, calories up.'], ['lean', 'Stay lean and strong', 'Training most days, not bulking.'], ['lose', 'Lose fat, keep muscle', 'Calories down, protein high so you stay full.'], ['eatwell', 'Just eat well', 'Healthy, cheap, sorted. No targets to chase.']];
-  const wt = S.settings.weight || 85; const g = INTRO.goal || 'build'; const picked = INTRO.goal; // nothing looks chosen until they choose
+  const picked = INTRO.goal; // nothing looks chosen until they choose
   const budgets = [30, 40, 50, 60];
   const step = {
     0: `<div class="wl" style="position:relative">${cloud.enabled && !cloud.user ? '<button class="back" data-action="account" data-mode="signin" style="position:absolute;top:-6px;right:0;padding:10px 0 10px 14px;text-align:right">Sign in</button>' : ''}<span class="wlmark" aria-label="Fuel">FU<b>£</b>L</span>${freeDays ? `<span class="wl-badge">${S.trial?.codeName ? esc(S.trial.codeName) + '\u2019s code · ' : ''}Free for ${freeDays} days</span>` : ''}<h1>A week of meals, sorted on Sunday.</h1><p>Plan high-protein meals, shop at the cheapest price, cook once.</p><div class="wl-arc">${arc}</div><span class="ring"><button class="go" data-action="intro-start">Build my week</button></span><p class="wl-fine">${freeDays ? 'No account. No card.' : 'Five quick questions.'}</p></div>`,
     1: `${gateInstallHint()}<h1>What's the goal?</h1><p>This sets your daily protein and calorie targets. You can change them any time.</p>${goals.map(([k, t, d]) => `<button class="opt ${picked === k ? 'on' : ''}" data-action="intro-goal" data-goal="${k}">${t}<small>${d}</small></button>`).join('')}`,
-    2: `<h1>How much do you weigh?</h1><p>Kilos, roughly. Your daily protein and calorie targets come from this and your goal. Meals are sized to them, never more than 1.5× the recipe.</p><input class="big" type="number" id="intro-weight" inputmode="decimal" placeholder="kg" value="${S.settings.onboarded ? wt : ''}" min="30" max="200"><div class="stat-row"><div><b id="iw-p">${S.settings.onboarded ? `${P.proteinTargetFor(wt, g)}g` : '—'}</b><span>protein a day</span></div><div><b id="iw-f">${S.settings.onboarded ? P.kcalTargetFor(wt, g).toLocaleString() : '—'}</b><span>kcal a day</span></div></div><button class="go" data-action="intro-weight">Next</button><button class="back" data-action="intro-back">Back</button>`,
-    3: `<h1>Weekly food budget?</h1><p>The shop list always shows what's left against it.</p><div class="chips">${budgets.map((b) => `<button class="opt ${S.settings.budget === b ? 'on' : ''}" data-action="intro-budget" data-budget="${b}">£${b}</button>`).join('')}</div><p style="margin-bottom:6px">Or type your own</p><input class="big" type="number" id="intro-budget" inputmode="numeric" placeholder="£" min="10" max="300"><p style="margin:14px 0 6px">Or work it out from what's left</p><div class="row" style="gap:8px;align-items:flex-start"><label class="grow small">Money left<input class="big" type="number" id="intro-loan-left" inputmode="numeric" placeholder="£ left" value="${S.loan?.left || ''}" style="margin:4px 0 0"></label><label class="grow small">It has to last until<input class="big" type="date" id="intro-loan-until" value="${S.loan?.until || ''}" style="margin:4px 0 0;font-size:16px"></label></div><p class="small" id="intro-loan-out" style="margin:8px 0 0;min-height:1.4em"></p><button class="go" data-action="intro-budget-custom">Next</button><button class="back" data-action="intro-back">Back</button>`,
-    4: `<h1>Anything you don't eat?</h1><p>Recipes with these are hidden. Tap all that apply.</p><div class="chips">${Object.entries(AVOID).map(([k, v]) => `<button class="opt ${S.settings.avoid.includes(k) ? 'on' : ''}" data-action="intro-avoid" data-id="${k}">${v.label}</button>`).join('')}</div><p style="margin:16px 0 6px">Anything else? Allergies, or things you just don't like.</p><div class="row"><input class="big grow" id="intro-avoid-text" data-enter="intro-avoid-add" maxlength="40" placeholder="e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" style="font-size:18px;text-align:left;margin:0"><button class="go" style="width:auto;margin:0;padding:14px 18px;font-size:16px" data-action="intro-avoid-add">Add</button></div>${avoidTextChips('intro-avoid-rm')}<p style="margin:16px 0 6px">Which milk?</p><div class="chips">${[['milk', 'Dairy'], ['oat_milk', 'Oat'], ['almond_milk', 'Almond'], ['soya_milk', 'Soya']].map(([k, l]) => `<button class="opt ${(S.settings.milk || 'milk') === k ? 'on' : ''}" data-action="intro-milk" data-id="${k}">${l}</button>`).join('')}</div><button class="go" data-action="intro-next">Next</button><button class="back" data-action="intro-back">Back</button>`,
-    5: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days > TRIAL_DAYS ? `${S.trial.days} days are` : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
+    2: bodyStep(),
+    3: activityStep(),
+    4: numbersStep(),
+    5: `<h1>Weekly food budget?</h1><p>The shop list always shows what's left against it.</p><div class="chips">${budgets.map((b) => `<button class="opt ${S.settings.budget === b ? 'on' : ''}" data-action="intro-budget" data-budget="${b}">£${b}</button>`).join('')}</div><p style="margin-bottom:6px">Or type your own</p><input class="big" type="number" id="intro-budget" inputmode="numeric" placeholder="£" min="10" max="300"><p style="margin:14px 0 6px">Or work it out from what's left</p><div class="row" style="gap:8px;align-items:flex-start"><label class="grow small">Money left<input class="big" type="number" id="intro-loan-left" inputmode="numeric" placeholder="£ left" value="${S.loan?.left || ''}" style="margin:4px 0 0"></label><label class="grow small">It has to last until<input class="big" type="date" id="intro-loan-until" value="${S.loan?.until || ''}" style="margin:4px 0 0;font-size:16px"></label></div><p class="small" id="intro-loan-out" style="margin:8px 0 0;min-height:1.4em"></p><button class="go" data-action="intro-budget-custom">Next</button><button class="back" data-action="intro-back">Back</button>`,
+    6: `<h1>Anything you don't eat?</h1><p>Recipes with these are hidden. Tap all that apply.</p><div class="chips">${Object.entries(AVOID).map(([k, v]) => `<button class="opt ${S.settings.avoid.includes(k) ? 'on' : ''}" data-action="intro-avoid" data-id="${k}">${v.label}</button>`).join('')}</div><p style="margin:16px 0 6px">Anything else? Allergies, or things you just don't like.</p><div class="row"><input class="big grow" id="intro-avoid-text" data-enter="intro-avoid-add" maxlength="40" placeholder="e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" style="font-size:18px;text-align:left;margin:0"><button class="go" style="width:auto;margin:0;padding:14px 18px;font-size:16px" data-action="intro-avoid-add">Add</button></div>${avoidTextChips('intro-avoid-rm')}<p style="margin:16px 0 6px">Which milk?</p><div class="chips">${[['milk', 'Dairy'], ['oat_milk', 'Oat'], ['almond_milk', 'Almond'], ['soya_milk', 'Soya']].map(([k, l]) => `<button class="opt ${(S.settings.milk || 'milk') === k ? 'on' : ''}" data-action="intro-milk" data-id="${k}">${l}</button>`).join('')}</div><button class="go" data-action="intro-next">Next</button><button class="back" data-action="intro-back">Back</button>`,
+    7: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days > TRIAL_DAYS ? `${S.trial.days} days are` : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
   }[n];
-  el.innerHTML = `<div class="wrap ${n ? '' : 'welcome'}">${dots}${step}</div>`; el.hidden = false; if (moved) el.scrollTop = 0; // a small phone was scrolled down to press Next
-  const wIn = document.getElementById('intro-weight');
-  if (wIn) wIn.addEventListener('input', () => { const v = +wIn.value; const ok = v >= 30 && v <= 200; document.getElementById('iw-p').textContent = ok ? P.proteinTargetFor(v, g) + 'g' : '—'; document.getElementById('iw-f').textContent = ok ? P.kcalTargetFor(v, g).toLocaleString() : '—'; });
+  el.innerHTML = `<div class="wrap ${n ? slide : 'welcome'}">${dots}${step}</div>`; el.hidden = false; if (moved) el.scrollTop = 0; // a small phone was scrolled down to press Next
+  el.querySelectorAll('.dial').forEach(wireDial); if (n === 4 && moved) tickUp(el);
   // Two ways to say the budget, so typing in one empties the other: what you typed last is what Next uses.
   const typed = document.getElementById('intro-budget'), loan = el.querySelectorAll('#intro-loan-left, #intro-loan-until');
   loan.forEach((inp) => inp.addEventListener('input', () => { if (inp.value) typed.value = ''; introLoanPreview(); }));
   typed?.addEventListener('input', () => { if (typed.value) { loan.forEach((inp) => { inp.value = ''; }); introLoanPreview(); } });
   // Enter / Go on a keyboard behaves like the Next button.
-  el.querySelectorAll('input.big').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (inp.dataset.enter ? el.querySelector(`[data-action="${inp.dataset.enter}"]`) : el.querySelector('button.go'))?.click(); } }));
-  if (wIn) { wIn.focus(); wIn.select(); }
+  el.querySelectorAll('input.big, .dial input').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (inp.dataset.enter ? el.querySelector(`[data-action="${inp.dataset.enter}"]`) : el.querySelector('button.go'))?.click(); } }));
+}
+// ---------- set-up: the calorie calculator (the sums are P.energyFor) ----------
+// A dial is a ruler you slide under a fixed needle, with the number above it to type in instead. Its own units are what is on screen: years, cm, inches, kg or pounds.
+const DIALS = {
+  age: { label: 'Age', from: 16, to: 80, start: 25, px: 14, every: 10, units: [''] },
+  cm: { label: 'Height', from: 120, to: 220, start: 170, px: 10, every: 10, units: ['cm'] }, ft: { label: 'Height', from: 48, to: 86, start: 67, px: 18, every: 12, units: ['ft', 'in'] },
+  kg: { label: 'Weight', from: 30, to: 200, start: 75, px: 14, step: 0.5, every: 10, units: ['kg'] }, st: { label: 'Weight', from: 67, to: 440, start: 165, px: 8, every: 14, units: ['st', 'lb'] },
+};
+const dialOf = (k) => DIALS[k === 'height' ? INTRO.body.hu || 'cm' : k === 'weight' ? INTRO.body.wu || 'kg' : k];
+const perUnit = (d) => (d === DIALS.ft ? P.INCH : d === DIALS.st ? P.LB : 1);
+// The saved cm or kg in the dial's own units, as shown: whole inches and pounds, a tenth of a kilo. null = not answered yet.
+function dialValue(k) { const d = dialOf(k), v = INTRO.body[k]; return Number.isFinite(v) ? (d === DIALS.kg ? Math.round(v * 10) / 10 : Math.round(v / perUnit(d))) : null; }
+const dialParts = (d, v) => (v === null ? d.units.map(() => '') : d.units.length > 1 ? [Math.floor(v / d.every), v % d.every] : [v]);
+const dialWords = (d, v) => (v === null ? 'Not set' : dialParts(d, v).map((x, i) => `${x} ${d.units[i] || 'years old'}`).join(' '));
+function dialHtml(k) {
+  const d = dialOf(k), v = dialValue(k), name = d.label.toLowerCase(), seg = { height: ['hu', ['cm', 'ft']], weight: ['wu', ['kg', 'st']] }[k], marks = [];
+  for (let m = Math.ceil(d.from / d.every) * d.every; m <= d.to; m += d.every) marks.push(`<b style="left:${(m - d.from) * d.px}px">${d.units.length > 1 ? m / d.every : m}</b>`);
+  return `<div class="dial ${v === null ? 'unset' : ''}" data-dial="${k}"><div class="dl-top"><span class="dl-name">${d.label}</span>${seg ? `<span class="dl-seg" role="group" aria-label="${d.label} in">${seg[1].map((u) => `<button class="${d === DIALS[u] ? 'on' : ''}" data-action="intro-unit" data-k="${seg[0]}" data-v="${u}" aria-pressed="${d === DIALS[u]}">${DIALS[u].units.join(' ')}</button>`).join('')}</span>` : ''}
+    <span class="dl-val">${dialParts(d, v).map((x, i) => `<label><input type="text" inputmode="${d === DIALS.kg ? 'decimal' : 'numeric'}" maxlength="5" autocomplete="off" enterkeyhint="next" aria-label="${d.label}${d.units[i] ? ` in ${{ ft: 'feet', in: 'inches', st: 'stone', lb: 'pounds' }[d.units[i]] || d.units[i]}` : ''}" placeholder="–" value="${x}">${d.units[i] ? `<em>${d.units[i]}</em>` : ''}</label>`).join('')}</span></div>
+    <div class="dl-ruler" data-noswipe tabindex="0" role="slider" aria-label="${d.label}" aria-valuemin="${d.from}" aria-valuemax="${d.to}" aria-valuenow="${v ?? d.start}" aria-valuetext="${dialWords(d, v)}"><div class="dl-track" style="width:calc(100% + ${(d.to - d.from) * d.px}px)"><i style="width:${(d.to - d.from) * d.px + 2}px;margin-left:${-((d.to - d.from) * d.px) / 2 - 1}px;--gap:${d.px}px">${marks.join('')}</i></div></div><span class="dl-needle" aria-hidden="true"></span>${v === null ? `<span class="dl-hint">Slide to your ${name}, or type it</span>` : ''}</div>`;
+}
+function wireDial(box) {
+  const k = box.dataset.dial, d = dialOf(k), rul = box.querySelector('.dl-ruler'), ins = [...box.querySelectorAll('input')], step = d.step || 1; if (!rul) return;
+  let at = null, held = false, t = null, felt = 0; // at: where the app itself put the ruler, so its own scroll event is not taken for a finger
+  const place = (v) => { rul.scrollLeft = (Math.min(d.to, Math.max(d.from, v)) - d.from) * d.px; at = rul.scrollLeft; };
+  const set = (v) => { INTRO.body[k] = v === null ? undefined : v * perUnit(d); box.classList.toggle('unset', v === null); box.classList.remove('miss'); if (v !== null) { box.querySelector('.dl-hint')?.remove(); rul.setAttribute('aria-valuenow', v); } rul.setAttribute('aria-valuetext', dialWords(d, v)); };
+  const show = (v) => dialParts(d, v).forEach((x, i) => { ins[i].value = x; });
+  const slide = (v) => { const to = Math.min(d.to, Math.max(d.from, Math.round(v / step) * step)); if (to === dialValue(k)) return; set(to); show(to); if (to % 5 === 0 && Date.now() - felt > 60) { felt = Date.now(); haptic('tick'); } };
+  place(dialValue(k) ?? d.start);
+  rul.addEventListener('scroll', () => {
+    if (!rul.isConnected) return; // the next step is up: taking this one off the page sends its rulers a last scroll to 0, which is nobody's answer
+    if (at !== null && Math.abs(rul.scrollLeft - at) < 1.5) return; at = null; slide(d.from + rul.scrollLeft / d.px);
+    clearTimeout(t); t = setTimeout(function rest() { if (held) { t = setTimeout(rest, 150); return; } const v = dialValue(k); if (v !== null && rul.isConnected) place(v); }, 180); // comes to rest exactly on its number
+  }, { passive: true });
+  rul.addEventListener('touchstart', () => { held = true; }, { passive: true }); for (const e of ['touchend', 'touchcancel']) rul.addEventListener(e, () => { held = false; }, { passive: true });
+  let drag = null, dragged = false; // a mouse has no finger to slide with
+  rul.addEventListener('pointerdown', (e) => { dragged = false; if (e.pointerType === 'mouse') { drag = { x: e.clientX, from: rul.scrollLeft }; rul.setPointerCapture?.(e.pointerId); } });
+  rul.addEventListener('pointermove', (e) => { if (!drag) return; if (Math.abs(e.clientX - drag.x) > 3) dragged = true; if (dragged) { held = true; at = null; rul.scrollLeft = drag.from + drag.x - e.clientX; } });
+  for (const e of ['pointerup', 'pointercancel']) rul.addEventListener(e, () => { drag = null; held = false; });
+  rul.addEventListener('click', (e) => { if (dragged) return; const r = rul.getBoundingClientRect(); slide(d.from + (rul.scrollLeft + e.clientX - r.left - r.width / 2) / d.px); place(dialValue(k)); }); // a tap goes to where it landed
+  rul.addEventListener('keydown', (e) => { const by = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step, PageUp: 10, PageDown: -10 }[e.key]; if (!by) return; e.preventDefault(); slide((dialValue(k) ?? d.start) + by); place(dialValue(k)); });
+  ins.forEach((inp) => {
+    inp.addEventListener('focus', () => inp.select());
+    inp.addEventListener('input', () => { const n = ins.map((x) => parseFloat(x.value.replace(',', '.'))), v = Number.isNaN(n[0]) ? null : n.length > 1 ? n[0] * d.every + (n[1] || 0) : n[0]; set(v); if (v !== null) place(v); });
+  });
+}
+function redrawDial(k) { const box = document.querySelector(`#intro [data-dial="${k}"]`); if (!box) return; box.outerHTML = dialHtml(k); const now = document.querySelector(`#intro [data-dial="${k}"]`); wireDial(now); now.querySelectorAll('input').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#intro .go')?.click(); } })); }
+function nudgeDial(k) { const el = document.querySelector(k === 'sex' ? '#intro .sexes' : `#intro [data-dial="${k === 'both' ? 'height' : k}"]`); if (!el) return; el.classList.remove('miss'); void el.offsetWidth; el.classList.add('miss'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+function bodyAsk(k) {
+  const none = !Number.isFinite(INTRO.body[k]), ft = INTRO.body.hu === 'ft', st = INTRO.body.wu === 'st';
+  return { sex: 'Pick male or female: the formula needs it', age: none ? 'Slide to your age, or type it' : 'The calculator works for ages 16 to 80',
+    height: none ? 'Slide to your height, or type it' : `Enter a height between ${ft ? '4 ft and 7 ft 2 in' : '120 and 220 cm'}`, weight: none ? 'Slide to your weight, or type it' : `Enter a weight between ${st ? '4 st 11 lb and 31 st 6 lb' : '30 and 200 kg'}`,
+    both: 'Check your height and weight: they do not go together' }[k];
+}
+function bodyStep() {
+  const b = INTRO.body, sex = (v, l) => `<button class="opt ${b.sex === v ? 'on' : ''}" data-action="intro-sex" data-v="${v}" aria-pressed="${b.sex === v}">${l}</button>`;
+  return `<h1>A bit about you.</h1><p>To work out the calories your body uses.</p><div class="sexes" role="group" aria-label="Sex">${sex('m', 'Male')}${sex('f', 'Female')}</div>${['age', 'height', 'weight'].map(dialHtml).join('')}<button class="go" data-action="intro-body">Next</button><button class="back" data-action="intro-back">Back</button>`;
+}
+const ACTIVITY_WORDS = { sitting: ['Mostly sitting', 'Desk or lectures, little exercise.'], light: ['Lightly active', 'Training once or twice a week.'], active: ['Active', 'Training 3 to 5 times a week.'], very: ['Very active', 'Hard training 6 or 7 days a week.'], athlete: ['Athlete or physical job', 'Training twice a day, or on a site all day.'] };
+function activityStep() {
+  return `<h1 class="one">How active are you?</h1><p>A normal week, not your best one.</p>${Object.entries(ACTIVITY_WORDS).map(([k, [t, d]], i) => `<button class="opt act ${INTRO.body.activity === k ? 'on' : ''}" data-action="intro-activity" data-v="${k}" aria-pressed="${INTRO.body.activity === k}"><span>${t}<small>${d}</small></span><span class="lvl" aria-hidden="true">${[0, 1, 2, 3, 4].map((n) => `<i class="${n <= i ? 'f' : ''}"></i>`).join('')}</span></button>`).join('')}<button class="back" data-action="intro-back">Back</button>`;
+}
+const introNumbers = () => P.energyFor({ ...INTRO.body, goal: INTRO.goal || S.settings.goal });
+// One line on why the target is what it is. A limit that was reached is said instead of the goal's usual change.
+function numbersWhy(e, goal) {
+  const gap = Math.abs(e.maintenance - e.kcal), week = (INTRO.body.wu === 'st' ? `${Math.round((gap * 7) / 350) / 10}\u00a0lb` : `${Math.round((gap * 7) / 770) / 10}\u00a0kg`); // about 7,700 kcal to a kilo of fat, 3,500 to a pound
+  if (e.held === 'young') return 'You are under 18, so we do not set a calorie cut. This is your maintenance.';
+  if (e.held === 'light') return 'You are already light for your height, so we do not set a calorie cut. This is your maintenance.';
+  if (e.held === 'floor') return `${e.kcal.toLocaleString()} kcal is the lowest we set here. Eating less than that needs a doctor or dietitian.`;
+  if (e.held === 'cap') return `${e.kcal.toLocaleString()} kcal is the most FU£L plans for. Add snacks if your weight drops.`;
+  return goal === 'lose' ? `About 20% under maintenance: roughly ${week} a week, protein high to keep muscle.` : goal === 'build' ? 'About 10% over maintenance: enough to build on without much fat.' : goal === 'lean' ? 'Same as maintenance: weight steady, with protein high for training.' : 'Same as maintenance: your weight should hold steady.';
+}
+function numbersStep() {
+  const e = introNumbers(), goal = INTRO.goal || S.settings.goal; if (!e) return '<h1>Your daily numbers.</h1><p>A few answers are missing.</p><button class="back" data-action="intro-back">Back</button>';
+  const num = (v, from = 0) => `<span data-n="${v}" data-from="${from}">${v.toLocaleString()}</span>`, gap = e.kcal - e.maintenance, chip = !gap ? 'Same as maintenance' : `${Math.abs(gap).toLocaleString()} ${gap < 0 ? 'under' : 'over'}`;
+  const parts = [['p', 'Protein', e.prot, 4], ['c', 'Carbs', e.carbs, 4], ['f', 'Fat', e.fat, 9]];
+  return `<h1 class="one">Your daily numbers.</h1><div class="nm-main"><span>Maintenance calories</span><b>${num(e.maintenance)}<em>kcal</em></b><small>What you use in a day. Eat this and your weight stays the same.</small></div>
+    <div class="nm-card onp"><div class="nm-head"><span>Your daily target</span><i>${chip}</i></div><b class="nm-big">${num(e.kcal, e.maintenance)}<em>kcal</em></b><div class="nm-bar" aria-hidden="true">${parts.map(([k, , g, per]) => `<i class="${k}" style="flex:${g * per} 0 0"></i>`).join('')}</div>
+    <div class="nm-macros">${parts.map(([k, l, g]) => `<div><span class="${k}">${l}</span><b>${num(g)}<em>g</em></b></div>`).join('')}</div></div>
+    <p class="nm-why">${numbersWhy(e, goal)}</p><button class="go" data-action="intro-targets">Use these targets</button><p class="nm-fine">An estimate, not medical advice. If you are pregnant, breastfeeding, have a medical condition or have had an eating disorder, ask your GP first.</p><button class="back" data-action="intro-back">Back</button>`;
+}
+// Saved with the other settings, so they are in the account copy and the backup too. Carbs and fat are worked out from these two whenever they are shown.
+function useNumbers() {
+  const e = introNumbers(); if (!e) return; const st = S.settings, { hu, wu, ...b } = INTRO.body; Object.assign(st, P.tidyBody(b), { kcalTarget: e.kcal, proteinTarget: e.prot });
+  if (hu === 'ft') st.heightUnit = 'ft'; else delete st.heightUnit; if (wu === 'st') st.weightUnit = 'st'; else delete st.weightUnit;
+  bustCaches(); save();
+}
+// Numbers that run up to their value. The value is already on the page, so with motion switched off, or no frames, it simply stays.
+function tickUp(root) {
+  const els = [...root.querySelectorAll('[data-n]')]; if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return; let t0 = null;
+  const frame = (now) => { t0 ??= now; const p = Math.min(1, (now - t0) / 950), k = 1 - (1 - p) ** 3; for (const x of els) x.textContent = Math.round(+x.dataset.from + (x.dataset.n - x.dataset.from) * k).toLocaleString(); if (p < 1 && els[0].isConnected) requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
 }
 // "£480 until 9 Jan": the budget step works out the week (insights.loanBudget) as they type.
 const budgetOk = (v) => v >= 10 && v <= 300;
@@ -2903,17 +3006,21 @@ function onAction(e) {
   else if (a === 'scroll-pick') { const v = document.getElementById('view'), h = document.getElementById('pick-head'); if (h) v.scrollTo({ top: v.scrollTop + h.getBoundingClientRect().top - v.getBoundingClientRect().top - 6 }); }
   else if (a === 'intro') openIntro();
   else if (a === 'intro-goal') { INTRO.goal = el.dataset.goal; S.settings.goal = INTRO.goal; bustCaches(); save(); introStep(2); }
-  else if (a === 'intro-weight') { const v = +document.getElementById('intro-weight').value; if (!(v >= 30 && v <= 200)) { toast('Enter a weight between 30 and 200 kg'); return; } S.settings.weight = v; S.settings.proteinTarget = P.proteinTargetFor(v, INTRO.goal || S.settings.goal); S.settings.kcalTarget = P.kcalTargetFor(v, INTRO.goal || S.settings.goal); bustCaches(); save(); introStep(3); }
-  else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; delete S.loan; save(); introStep(4); }
+  else if (a === 'intro-sex') { INTRO.body.sex = el.dataset.v; haptic('tick'); el.parentElement.querySelectorAll('.opt').forEach((b) => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); }); }
+  else if (a === 'intro-unit') { INTRO.body[el.dataset.k] = el.dataset.v; haptic('tick'); redrawDial(el.dataset.k === 'hu' ? 'height' : 'weight'); }
+  else if (a === 'intro-body') { const no = P.bodyProblem(INTRO.body); if (no) { toast(bodyAsk(no), 3500); haptic('warn'); nudgeDial(no); return; } hideHint(); Object.assign(INTRO.body, P.tidyBody(INTRO.body)); introStep(3); }
+  else if (a === 'intro-activity') { INTRO.body.activity = el.dataset.v; introStep(4); }
+  else if (a === 'intro-targets') { useNumbers(); introStep(5); }
+  else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; delete S.loan; save(); introStep(6); }
   else if (a === 'intro-budget-custom') {
     const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value;
     const raw = document.getElementById('intro-budget').value.trim();
-    if (!raw && (l || u)) { const loan = l && u ? loanBudget(l, u, todayISO()) : null; if (!loan) { toast(l && u ? 'That date has already passed' : 'Fill in both: money left and the date'); return; } if (!budgetOk(loan.perWeek)) { toast(`That is £${loan.perWeek} a week. FU£L plans for £10 to £300, so type a budget instead.`, 4000); return; } S.settings.budget = loan.perWeek; S.loan = { left: l, until: u, perWeek: loan.perWeek, set: todayISO() }; save(); introStep(4); return; }
-    const v = raw ? +raw : S.settings.budget; if (!budgetOk(v)) { toast('Type a budget between £10 and £300, or tap one above'); return; } S.settings.budget = v; delete S.loan; save(); introStep(4); } // Next with nothing typed keeps the highlighted amount
+    if (!raw && (l || u)) { const loan = l && u ? loanBudget(l, u, todayISO()) : null; if (!loan) { toast(l && u ? 'That date has already passed' : 'Fill in both: money left and the date'); return; } if (!budgetOk(loan.perWeek)) { toast(`That is £${loan.perWeek} a week. FU£L plans for £10 to £300, so type a budget instead.`, 4000); return; } S.settings.budget = loan.perWeek; S.loan = { left: l, until: u, perWeek: loan.perWeek, set: todayISO() }; save(); introStep(6); return; }
+    const v = raw ? +raw : S.settings.budget; if (!budgetOk(v)) { toast('Type a budget between £10 and £300, or tap one above'); return; } S.settings.budget = v; delete S.loan; save(); introStep(6); } // Next with nothing typed keeps the highlighted amount
   else if (a === 'intro-milk') { S.settings.milk = id; bustCaches(); save(); el.parentElement.querySelectorAll('.opt').forEach((b) => b.classList.toggle('on', b === el)); }
   else if (a === 'intro-avoid') { const i = S.settings.avoid.indexOf(id); if (i >= 0) S.settings.avoid.splice(i, 1); else S.settings.avoid.push(id); save(); el.classList.toggle('on'); }
-  else if (a === 'intro-avoid-add') { if (addAvoidText('intro-avoid-text')) introStep(4); else toast('Type something first'); }
-  else if (a === 'intro-avoid-rm') { removeAvoidText(el.dataset.term); introStep(4); }
+  else if (a === 'intro-avoid-add') { if (addAvoidText('intro-avoid-text')) introStep(6); else toast('Type something first'); }
+  else if (a === 'intro-avoid-rm') { removeAvoidText(el.dataset.term); introStep(6); }
   else if (a === 'settings-avoid-add') { if (addAvoidText('settings-avoid-text')) { if (!refreshSet()) render(); } else toast('Type something first'); }
   else if (a === 'settings-avoid-rm') { removeAvoidText(el.dataset.term); if (!refreshSet()) render(); }
   else if (a === 'intro-next') { introStep(INTRO.step + 1); }
@@ -2934,7 +3041,7 @@ function onAction(e) {
   else if (a === 'cm-timer') { cmTimerStart(+el.dataset.mins); }
   else if (a === 'cm-timer-stop') { cmTimerStop(); cmRender(); }
   else if (a === 'intro-done' || a === 'intro-auto') { S.settings.onboarded = true; S.seenVersion = APP_VERSION; S.tips ||= {}; S.tips.plan = true; /* the last set-up screen just showed the same three steps */ save(); closeIntro(); S.tab = 'plan'; planAdd = null; for (const [k, wk] of Object.entries(S.weeks)) if (!(S.setupFirst && k === S.activeWeek)) relayout(wk); delete S.setupFirst; save(); render({ top: true }); if (a === 'intro-auto') autoPlan(1); }
-  else if (a === 'suggest-targets') { const resized = setTargets(P.kcalTargetFor(S.settings.weight, S.settings.goal), P.proteinTargetFor(S.settings.weight, S.settings.goal)); refreshSet(); haptic('save'); toast(`${S.settings.kcalTarget.toLocaleString()} kcal and ${S.settings.proteinTarget}g protein a day.${resized ? ' Portions resized to match.' : ''}`, 3500); }
+  else if (a === 'suggest-targets') { const want = P.targetsFor(S.settings), resized = setTargets(want.kcal, want.prot); refreshSet(); haptic('save'); toast(`${S.settings.kcalTarget.toLocaleString()} kcal and ${S.settings.proteinTarget}g protein a day.${resized ? ' Portions resized to match.' : ''}`, 3500); }
   else if (a === 'sinc' || a === 'sdec') { w.snacks[id] = Math.max(0, (w.snacks[id] || 0) + (a === 'sinc' ? 1 : -1)); if (!w.snacks[id]) delete w.snacks[id]; save(); refreshPlan(rowSel(id)); }
   else if (a === 'fresh-default') { if (el.dataset.on === '1') S.freshDefault[id] = true; else delete S.freshDefault[id]; save(); render(); toast(el.dataset.on === '1' ? 'Made fresh each time, not batched' : 'Back on the batch list'); }
   else if (a === 'signout') {
