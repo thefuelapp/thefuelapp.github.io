@@ -19,7 +19,9 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body><script src="ios-fit.js"></script><div id="statusband" aria-hidden="true"></div>
-<main id="view"></main>
+<!-- Seen only if nothing has been drawn after 8 seconds, for example when the signal went while the app was loading: the first draw replaces it.
+     On its own on purpose, with no script and no need of styles.css, because those may be what did not arrive. -->
+<main id="view"><div style="visibility:hidden;animation:notopen 1ms 8s forwards;padding:24px 4px"><style>@keyframes notopen{to{visibility:visible}}</style><h2>FU£L has not opened yet</h2><p>This is usually the signal. Anything you saved is still on this phone.</p><p><a class="btn" href="">Try again</a></p></div></main>
 <nav id="tabs">
   <button data-tab="home"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Home</button>
   <button data-tab="plan"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="3.5"/><path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17M8 13.5h2M14 13.5h2M8 17h2"/></svg></span>Plan</button>
@@ -29,6 +31,8 @@
 </nav>
 <div id="intro" hidden></div>
 <div id="gate" hidden></div>
+<div id="paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h" hidden></div>
+<div id="planview" role="dialog" aria-modal="true" aria-label="A shared week" hidden></div>
 <div id="sheet" hidden><div class="sheet-inner" id="sheet-inner"></div></div>
 <div id="cookmode" hidden></div>
 <script type="module" src="app.js"></script>

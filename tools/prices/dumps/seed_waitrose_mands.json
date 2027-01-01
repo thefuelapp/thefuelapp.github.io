@@ -1,0 +1,557 @@
+{
+ "collected": "2026-12-27",
+ "notes": {
+  "mands": "stopped: HTTP 202, a bot check (after about ten pages)",
+  "waitrose": "the site refuses scripts, so it has to be read by hand"
+ },
+ "open": {
+  "egg": [
+   "https://www.ocado.com/products/m-s-6-british-free-range-large-eggs/505041011",
+   "https://www.ocado.com/products/m-s-12-british-free-range-large-eggs/505171011"
+  ],
+  "skyr": [],
+  "cottage_cheese": [],
+  "cheddar": [
+   "https://www.ocado.com/products/m-s-british-mature-cheddar/528014011",
+   "https://www.ocado.com/products/m-s-smoky-mature-cheddar/595088011"
+  ],
+  "milk": [
+   "https://www.ocado.com/products/m-s-fresh-british-goat-s-milk-semi-skimmed/506091011",
+   "https://www.ocado.com/products/m-s-made-without-lactose-semi-skimmed-milk/519572011"
+  ],
+  "bread": [
+   "https://www.ocado.com/products/m-s-wholemeal-seeded-farmhouse-bread/510736011",
+   "https://www.ocado.com/products/m-s-super-soft-wholemeal-medium-sliced-bread/510573011"
+  ],
+  "wrap": [
+   "https://www.ocado.com/products/m-s-soft-tortilla-wraps/511143011",
+   "https://www.ocado.com/products/m-s-seeded-tortilla-wraps/510885011"
+  ],
+  "sweet_potato": [
+   "https://www.ocado.com/products/m-s-sweet-potatoes/518491011",
+   "https://www.ocado.com/products/m-s-white-flesh-sweet-potatoes/698999011"
+  ],
+  "mixed_veg": [],
+  "broccoli": [
+   "https://www.ocado.com/products/m-s-broccoli/527578011",
+   "https://www.ocado.com/products/m-s-tenderstem-broccoli/517981011"
+  ],
+  "cucumber": [
+   "https://www.ocado.com/products/m-s-midi-cucumber/647275011",
+   "https://www.ocado.com/products/m-s-whole-cucumber/518091011"
+  ],
+  "avocado": [
+   "https://www.ocado.com/products/m-s-smashed-avocado/515812011",
+   "https://www.ocado.com/products/m-s-mexican-style-rice-avocado/517830011"
+  ],
+  "banana": [
+   "https://www.ocado.com/products/m-s-6-bananas/679249011",
+   "https://www.ocado.com/products/m-s-rainforest-alliance-small-bananas/620106011"
+  ],
+  "chopped_tomatoes": [
+   "https://www.ocado.com/products/m-s-chopped-italian-tomatoes/506085011"
+  ],
+  "kidney_beans": [
+   "https://www.ocado.com/products/m-s-red-kidney-beans/693899011"
+  ],
+  "coconut_milk": [
+   "https://www.ocado.com/products/m-s-coconut-milk/505526011",
+   "https://www.ocado.com/products/m-s-coconut-milk/699743011"
+  ],
+  "corn_tortilla": [],
+  "baby_potatoes": [
+   "https://www.ocado.com/products/m-s-baby-potatoes/519958011",
+   "https://www.ocado.com/products/m-s-peeled-baby-potatoes/693907011"
+  ],
+  "parmesan": [],
+  "nduja": [
+   "https://www.ocado.com/products/m-s-nduja/532011011"
+  ],
+  "lemon": [
+   "https://www.ocado.com/products/m-s-lemons/524028011",
+   "https://www.ocado.com/products/m-s-unwaxed-lemons/518291011"
+  ],
+  "parsley": [
+   "https://www.ocado.com/products/m-s-parsley/518851011",
+   "https://www.ocado.com/products/m-s-curly-parsley/528145011"
+  ],
+  "pepper": [
+   "https://www.ocado.com/products/m-s-red-peppers/528414011",
+   "https://www.ocado.com/products/m-s-green-peppers/528302011"
+  ],
+  "chicken_mince": [
+   "https://www.ocado.com/products/m-s-british-less-than-5-fat-chicken-mince/634263011"
+  ],
+  "pork_mince_5": [
+   "https://www.ocado.com/products/m-s-british-outdoor-heritage-gold-5-pork-mince/528749011",
+   "https://www.ocado.com/products/m-s-british-outdoor-bred-heritage-gold-5-fat-pork-mince/699688011"
+  ],
+  "frozen_peas": [
+   "https://www.ocado.com/products/m-s-young-garden-peas/517991011"
+  ],
+  "sweetcorn": [
+   "https://www.ocado.com/products/m-s-petits-pois-and-sweetcorn/514872011"
+  ],
+  "chickpeas": [
+   "https://www.ocado.com/products/m-s-chickpeas/671582011",
+   "https://www.ocado.com/products/m-s-chickpeas/693903011"
+  ],
+  "black_beans": [
+   "https://www.ocado.com/products/m-s-black-beans/693916011",
+   "https://www.ocado.com/products/m-s-black-turtle-beans/528649011"
+  ],
+  "spinach": [
+   "https://www.ocado.com/products/m-s-creamed-spinach/516845011"
+  ],
+  "mushrooms": [
+   "https://www.ocado.com/products/m-s-british-white-mushrooms/518478011",
+   "https://www.ocado.com/products/m-s-british-oyster-mushrooms/525632011"
+  ],
+  "cherry_tomatoes": [
+   "https://www.ocado.com/products/m-s-cherry-tomatoes/517743011",
+   "https://www.ocado.com/products/m-s-cherry-tomatoes/678755011"
+  ],
+  "pitta": [
+   "https://www.ocado.com/products/m-s-wholemeal-pittas/510734011"
+  ],
+  "carrots": [
+   "https://www.ocado.com/products/m-s-carrots/518554011",
+   "https://www.ocado.com/products/m-s-british-carrots/518655011"
+  ],
+  "turkey_mince": [
+   "https://www.ocado.com/products/m-s-british-oakham-turkey-thigh-mince/528233011"
+  ],
+  "salmon": [
+   "https://www.ocado.com/products/m-s-potted-salmon/509651011",
+   "https://www.ocado.com/products/m-s-wild-canadian-red-salmon/509531011"
+  ],
+  "prawns": [
+   "https://www.ocado.com/products/m-s-crispy-king-prawns/682915011",
+   "https://www.ocado.com/products/m-s-honduran-king-prawns/650535011"
+  ],
+  "turkey_breast": [
+   "https://www.ocado.com/products/m-s-cured-turkey-breast/509542011",
+   "https://www.ocado.com/products/m-s-british-wafer-thin-turkey-breast/515824011"
+  ],
+  "bacon": [],
+  "sausages": [
+   "https://www.ocado.com/products/m-s-butchers-8-pork-sausages/581659011",
+   "https://www.ocado.com/products/m-s-6-heritage-gold-pork-sausages/679071011"
+  ],
+  "ham": [
+   "https://www.ocado.com/products/m-s-cured-lean-ham/509595011",
+   "https://www.ocado.com/products/m-s-cured-lean-ham/532056011"
+  ],
+  "steak": [
+   "https://www.ocado.com/products/m-s-wagyu-rump-steak/638498011",
+   "https://www.ocado.com/products/m-s-rump-peppercorn-steak/708624011"
+  ],
+  "thin_cut_steak": [],
+  "lamb_mince": [
+   "https://www.ocado.com/products/m-s-british-10-fat-lamb-mince/699450011"
+  ],
+  "diced_beef": [
+   "https://www.ocado.com/products/m-s-british-high-welfare-diced-beef/505621011",
+   "https://www.ocado.com/products/m-s-british-high-welfare-aberdeen-angus-diced-beef/638385011"
+  ],
+  "chicken_drumsticks": [
+   "https://www.ocado.com/products/m-s-oakham-gold-chicken-drumsticks/592772011",
+   "https://www.ocado.com/products/m-s-select-farms-british-free-range-chicken-drumsticks/520481011"
+  ],
+  "whole_chicken": [
+   "https://www.ocado.com/products/m-s-british-whole-roast-chicken/505396011",
+   "https://www.ocado.com/products/m-s-garlic-herb-whole-chicken/645641011"
+  ],
+  "cod": [],
+  "white_fish_frozen": [],
+  "smoked_salmon": [
+   "https://www.ocado.com/products/m-s-scottish-oak-smoked-salmon/505092011",
+   "https://www.ocado.com/products/m-s-scottish-oak-smoked-salmon/515095011"
+  ],
+  "mackerel_tin": [
+   "https://www.ocado.com/products/m-s-hot-smoked-peppered-mackerel/627101011",
+   "https://www.ocado.com/products/m-s-sweet-cured-hot-smoked-mackerel/581921011"
+  ],
+  "sardines_tin": [
+   "https://www.ocado.com/products/m-s-wild-cornish-sardines/569165011",
+   "https://www.ocado.com/products/m-s-limited-edition-cornish-sardines/709250011"
+  ],
+  "fish_fingers": [],
+  "tofu": [],
+  "halloumi": [
+   "https://www.ocado.com/products/m-s-cypriot-halloumi/552747011",
+   "https://www.ocado.com/products/m-s-cypriot-light-halloumi/552746011"
+  ],
+  "feta": [
+   "https://www.ocado.com/products/m-s-greek-feta/518123011",
+   "https://www.ocado.com/products/m-s-creamy-whipped-feta/688142011"
+  ],
+  "mozzarella": [
+   "https://www.ocado.com/products/m-s-grated-mozzarella/528029011",
+   "https://www.ocado.com/products/m-s-buffalo-mozzarella/517701011"
+  ],
+  "greek_yoghurt": [
+   "https://www.ocado.com/products/m-s-low-fat-greek-style-live-yoghurt/506117011"
+  ],
+  "natural_yoghurt": [],
+  "cream_cheese": [
+   "https://www.ocado.com/products/m-s-bell-peppers-with-cream-cheese/505742011"
+  ],
+  "double_cream": [
+   "https://www.ocado.com/products/m-s-british-double-cream/517689011",
+   "https://www.ocado.com/products/m-s-british-extra-thick-double-cream/502847011"
+  ],
+  "sour_cream": [
+   "https://www.ocado.com/products/m-s-british-soured-cream/505335011"
+  ],
+  "quark": [],
+  "egg_whites": [
+   "https://www.ocado.com/products/m-s-liquid-egg-white/626859011",
+   "https://www.ocado.com/products/m-s-maxim-egg-cups-white/687087011"
+  ],
+  "almond_milk": [],
+  "cheese_slices": [
+   "https://www.ocado.com/products/m-s-comte-cheese/505810011",
+   "https://www.ocado.com/products/m-s-comte-cheese/530881011"
+  ],
+  "red_leicester": [
+   "https://www.ocado.com/products/m-s-red-leicester/517933011",
+   "https://www.ocado.com/products/m-s-red-leicester/523942011"
+  ],
+  "microwave_rice": [
+   "https://www.ocado.com/products/m-s-microwave-pilau-rice/509076011",
+   "https://www.ocado.com/products/m-s-microwave-basmati-rice/509071011"
+  ],
+  "gnocchi": [],
+  "white_potatoes": [
+   "https://www.ocado.com/products/m-s-white-potatoes/519668011",
+   "https://www.ocado.com/products/m-s-white-flesh-sweet-potatoes/698999011"
+  ],
+  "bagels": [
+   "https://www.ocado.com/products/m-s-5-perfectly-portioned-plain-bagels/703355011",
+   "https://www.ocado.com/products/m-s-5-perfectly-portioned-seeded-protein-bagels/703354011"
+  ],
+  "naan": [
+   "https://www.ocado.com/products/m-s-2-plain-naans/650676011",
+   "https://www.ocado.com/products/m-s-2-peshwari-naans/509203011"
+  ],
+  "crumpets": [
+   "https://www.ocado.com/products/m-s-ultimate-crumpets/510867011",
+   "https://www.ocado.com/products/m-s-ultimate-five-grain-crumpets/511018011"
+  ],
+  "frozen_chips": [
+   "https://www.ocado.com/products/m-s-fish-chips/516695011",
+   "https://www.ocado.com/products/m-s-chunky-chips/505544011"
+  ],
+  "hash_browns": [
+   "https://www.ocado.com/products/m-s-10-smoky-sausage-hash-browns/699485011"
+  ],
+  "onion": [
+   "https://www.ocado.com/products/m-s-red-onions/513848011",
+   "https://www.ocado.com/products/m-s-salad-onions/517703011"
+  ],
+  "red_onion": [
+   "https://www.ocado.com/products/m-s-red-onions/513848011",
+   "https://www.ocado.com/products/m-s-red-cooking-onions/528157011"
+  ],
+  "spring_onion": [
+   "https://www.ocado.com/products/m-s-red-onions/513848011",
+   "https://www.ocado.com/products/m-s-salad-onions/517703011"
+  ],
+  "garlic": [
+   "https://www.ocado.com/products/m-s-smoked-garlic/670638011",
+   "https://www.ocado.com/products/m-s-chopped-garlic/609034011"
+  ],
+  "ginger": [
+   "https://www.ocado.com/products/m-s-ground-ginger/518843011",
+   "https://www.ocado.com/products/m-s-chopped-ginger/505498011"
+  ],
+  "chilli": [
+   "https://www.ocado.com/products/m-s-green-and-red-pickled-chillies/608365011"
+  ],
+  "tomatoes": [
+   "https://www.ocado.com/products/m-s-cherry-tomatoes/517743011",
+   "https://www.ocado.com/products/m-s-cherry-tomatoes/678755011"
+  ],
+  "courgette": [
+   "https://www.ocado.com/products/m-s-courgettes/519957011"
+  ],
+  "leek": [
+   "https://www.ocado.com/products/m-s-leeks/519899011",
+   "https://www.ocado.com/products/m-s-cabbage-cavolo-nero-leeks/671101011"
+  ],
+  "celery": [
+   "https://www.ocado.com/products/m-s-whole-celery/517990011"
+  ],
+  "kale": [
+   "https://www.ocado.com/products/m-s-curly-kale/518558011",
+   "https://www.ocado.com/products/m-s-curly-kale/652667011"
+  ],
+  "lettuce": [
+   "https://www.ocado.com/products/m-s-iceberg-lettuce/517787011",
+   "https://www.ocado.com/products/m-s-iceberg-lettuce/518090011"
+  ],
+  "rocket": [
+   "https://www.ocado.com/products/m-s-wild-rocket/518094011"
+  ],
+  "salad_bag": [],
+  "cabbage": [
+   "https://www.ocado.com/products/m-s-red-cabbage/519979011",
+   "https://www.ocado.com/products/m-s-savoy-cabbage/518464011"
+  ],
+  "cauliflower": [
+   "https://www.ocado.com/products/m-s-british-cauliflower/518354011",
+   "https://www.ocado.com/products/m-s-bang-bang-cauliflower/649107011"
+  ],
+  "green_beans": [
+   "https://www.ocado.com/products/m-s-green-beans/519981011",
+   "https://www.ocado.com/products/m-s-green-beans/595853011"
+  ],
+  "asparagus": [
+   "https://www.ocado.com/products/m-s-extra-fine-asparagus/523735011"
+  ],
+  "beetroot": [
+   "https://www.ocado.com/products/m-s-cooked-beetroot/517746011",
+   "https://www.ocado.com/products/m-s-bunched-beetroot/679520011"
+  ],
+  "butternut": [
+   "https://www.ocado.com/products/m-s-butternut-squash/517675011",
+   "https://www.ocado.com/products/m-s-golden-butternut-squash/528179011"
+  ],
+  "lime": [
+   "https://www.ocado.com/products/m-s-limes/528789011",
+   "https://www.ocado.com/products/m-s-6-lemons-and-limes/518256011"
+  ],
+  "coriander": [
+   "https://www.ocado.com/products/m-s-ground-coriander/518922011",
+   "https://www.ocado.com/products/m-s-aromatic-coriander/518580011"
+  ],
+  "basil": [
+   "https://www.ocado.com/products/m-s-basil/518927011",
+   "https://www.ocado.com/products/m-s-restoring-body-wash-watermint-lemon-basil/642139011"
+  ],
+  "mint": [
+   "https://www.ocado.com/products/m-s-mint/528142011",
+   "https://www.ocado.com/products/m-s-fresh-mint/518579011"
+  ],
+  "frozen_spinach": [
+   "https://www.ocado.com/products/m-s-creamed-spinach/516845011"
+  ],
+  "frozen_broccoli": [
+   "https://www.ocado.com/products/m-s-broccoli/527578011",
+   "https://www.ocado.com/products/m-s-tenderstem-broccoli/517981011"
+  ],
+  "edamame": [],
+  "mushrooms_chestnut": [
+   "https://www.ocado.com/products/m-s-british-chestnut-mushrooms/518654011"
+  ],
+  "sweet_potato_fries": [
+   "https://www.ocado.com/products/m-s-sweet-potato-fries/506096011"
+  ],
+  "apples": [
+   "https://www.ocado.com/products/m-s-jazz-apples/518212011",
+   "https://www.ocado.com/products/m-s-jazz-apples/518225011"
+  ],
+  "oranges": [
+   "https://www.ocado.com/products/m-s-select-farms-oranges/520701011",
+   "https://www.ocado.com/products/m-s-single-orange/518290011"
+  ],
+  "grapes": [
+   "https://www.ocado.com/products/m-s-grapes/677045011",
+   "https://www.ocado.com/products/m-s-seedless-red-grapes/518292011"
+  ],
+  "strawberries": [
+   "https://www.ocado.com/products/m-s-xl-strawberries/517983011",
+   "https://www.ocado.com/products/m-s-hand-picked-strawberries/518303011"
+  ],
+  "blueberries": [
+   "https://www.ocado.com/products/m-s-blueberries/518264011",
+   "https://www.ocado.com/products/m-s-blueberries/675496011"
+  ],
+  "raspberries": [
+   "https://www.ocado.com/products/m-s-raspberries/518227011",
+   "https://www.ocado.com/products/m-s-raspberries/518302011"
+  ],
+  "mango": [
+   "https://www.ocado.com/products/m-s-dried-mango/672776011",
+   "https://www.ocado.com/products/m-s-blends-alphonso-mango/655646011"
+  ],
+  "pineapple": [
+   "https://www.ocado.com/products/m-s-king-pineapple/522438011",
+   "https://www.ocado.com/products/m-s-dried-pineapple/673016011"
+  ],
+  "kiwi": [
+   "https://www.ocado.com/products/m-s-red-kiwis/649255011"
+  ],
+  "dates": [
+   "https://www.ocado.com/products/m-s-natural-zamli-dates/673003011",
+   "https://www.ocado.com/products/m-s-pitted-deglet-nour-dates/509171011"
+  ],
+  "raisins": [
+   "https://www.ocado.com/products/m-s-raisins/509150011",
+   "https://www.ocado.com/products/m-s-flame-raisins/671591011"
+  ],
+  "frozen_mixed_berries": [
+   "https://www.ocado.com/products/m-s-mixed-berries/518266011",
+   "https://www.ocado.com/products/m-s-mixed-berries/523963011"
+  ],
+  "baked_beans": [
+   "https://www.ocado.com/products/m-s-baked-beans/562260011",
+   "https://www.ocado.com/products/m-s-no-added-sugar-baked-beans/588682011"
+  ],
+  "passata": [
+   "https://www.ocado.com/products/m-s-italian-passata/529169011"
+  ],
+  "butter_beans": [
+   "https://www.ocado.com/products/m-s-butter-beans/693906011"
+  ],
+  "cannellini": [
+   "https://www.ocado.com/products/m-s-cannellini-beans/693898011"
+  ],
+  "green_lentils_tin": [
+   "https://www.ocado.com/products/m-s-green-lentils/509075011",
+   "https://www.ocado.com/products/m-s-green-speckled-lentils/565735011"
+  ],
+  "sweetcorn_tin": [
+   "https://www.ocado.com/products/m-s-petits-pois-and-sweetcorn/514872011"
+  ],
+  "tinned_potatoes": [],
+  "hummus": [],
+  "salsa": [
+   "https://www.ocado.com/products/m-s-red-salsa/509916011",
+   "https://www.ocado.com/products/m-s-tomato-salsa/505324011"
+  ],
+  "pasta_sauce_jar": [
+   "https://www.ocado.com/products/m-s-penne-pasta/529179011",
+   "https://www.ocado.com/products/m-s-alphabet-pasta/619891011"
+  ],
+  "curry_sauce_jar": [
+   "https://www.ocado.com/products/m-s-creamy-veg-curry/604838011",
+   "https://www.ocado.com/products/m-s-hot-chicken-curry/509593011"
+  ],
+  "pizza_base": [],
+  "puff_pastry": [
+   "https://www.ocado.com/products/m-s-handcrafted-all-butter-puff-pastry/517676011"
+  ],
+  "filo": [
+   "https://www.ocado.com/products/m-s-filo-pastry/606578011"
+  ],
+  "tortilla_wraps_mini": [
+   "https://www.ocado.com/products/m-s-soft-tortilla-wraps/511143011",
+   "https://www.ocado.com/products/m-s-seeded-tortilla-wraps/510885011"
+  ],
+  "paneer": [],
+  "chorizo": [
+   "https://www.ocado.com/products/m-s-spanish-diced-chorizo/515559011",
+   "https://www.ocado.com/products/m-s-spanish-whole-chorizo/515775011"
+  ],
+  "pepperoni": [],
+  "chicken_wings": [
+   "https://www.ocado.com/products/m-s-oakham-gold-chicken-wings/592773011",
+   "https://www.ocado.com/products/m-s-butter-chicken-wings/703395011"
+  ],
+  "pork_loin": [],
+  "gammon": [],
+  "lamb_chops": [
+   "https://www.ocado.com/products/m-s-british-lamb-double-chop/699451011",
+   "https://www.ocado.com/products/m-s-4-british-lamb-loin-chops/505776011"
+  ],
+  "beef_burgers": [
+   "https://www.ocado.com/products/m-s-2-british-beef-burgers/679170011",
+   "https://www.ocado.com/products/m-s-2-our-best-ever-british-beef-burgers/505124011"
+  ],
+  "chicken_burgers": [
+   "https://www.ocado.com/products/m-s-british-crispy-southern-fried-chicken-burgers/551723011"
+  ],
+  "meatballs_ready": [
+   "https://www.ocado.com/products/m-s-12-beef-meatballs/520505011",
+   "https://www.ocado.com/products/m-s-12-british-beef-meatballs/519917011"
+  ],
+  "quorn_mince": [],
+  "quorn_pieces": [],
+  "tempeh": [],
+  "eggs_free_range": [
+   "https://www.ocado.com/products/m-s-6-british-free-range-large-eggs/505041011",
+   "https://www.ocado.com/products/m-s-12-british-free-range-large-eggs/505171011"
+  ],
+  "protein_yogurt": [
+   "https://www.ocado.com/products/m-s-vanilla-high-protein-yogurt/624263011",
+   "https://www.ocado.com/products/m-s-vanilla-high-protein-yogurt/648776011"
+  ],
+  "rtd_protein_shake": [],
+  "cheese_portions": [],
+  "roast_chicken": [
+   "https://www.ocado.com/products/m-s-british-whole-roast-chicken/505396011"
+  ],
+  "chipotle_paste": [],
+  "dill": [
+   "https://www.ocado.com/products/m-s-dill/517767011"
+  ],
+  "pinto_beans": [],
+  "enchilada_sauce": [],
+  "cheddar_mozzarella": [
+   "https://www.ocado.com/products/m-s-grated-cheddar-mozzarella/528027011"
+  ],
+  "light_coconut_milk": []
+ },
+ "candidates": [
+  {
+   "id": "chicken_breast",
+   "shop": "mands",
+   "name": "M&S Cured Chicken Breast 213g",
+   "size": 213.0,
+   "price": 0.01,
+   "checked": "2026-12-27",
+   "source": "seed",
+   "flags": [
+    "pack size unlike the other shops",
+    "0.0x the usual price per unit"
+   ],
+   "url": "https://www.ocado.com/products/m-s-cured-chicken-breast/509543011"
+  },
+  {
+   "id": "chicken_breast",
+   "shop": "mands",
+   "name": "M&S Chicken Breast Pieces 250g",
+   "size": 250.0,
+   "price": 4.5,
+   "checked": "2026-12-27",
+   "source": "seed",
+   "flags": [],
+   "url": "https://www.ocado.com/products/m-s-chicken-breast-pieces/516859011"
+  },
+  {
+   "id": "chicken_thigh",
+   "shop": "mands",
+   "name": "M&S Roast Chicken Thighs 445g",
+   "size": 445.0,
+   "price": 4.8,
+   "checked": "2026-12-27",
+   "source": "seed",
+   "flags": [],
+   "url": "https://www.ocado.com/products/m-s-roast-chicken-thighs/505237011"
+  },
+  {
+   "id": "chicken_thigh",
+   "shop": "mands",
+   "name": "M&S Oakham Gold Chicken Thighs 600g",
+   "size": 600.0,
+   "price": 3.0,
+   "checked": "2026-12-27",
+   "source": "seed",
+   "flags": [],
+   "url": "https://www.ocado.com/products/m-s-oakham-gold-chicken-thighs/592765011"
+  },
+  {
+   "id": "beef_mince_5",
+   "shop": "mands",
+   "name": "M&S Beef Mince 5% Fat Frozen 750g",
+   "size": 750.0,
+   "price": 7.0,
+   "checked": "2026-12-27",
+   "source": "seed",
+   "flags": [],
+   "url": "https://www.ocado.com/products/m-s-beef-mince-5-fat-frozen/690028011"
+  }
+ ]
+}

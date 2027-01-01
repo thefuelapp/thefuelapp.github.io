@@ -1,0 +1,686 @@
+[
+ {
+  "id": "eggs_toast",
+  "name": "Eggs on toast",
+  "filename": "eggs-on-toast.jpg",
+  "prompt": "Eggs on toast: two fried eggs with runny yolks on two slices of buttered wholemeal toast. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "skyr_bowl",
+  "name": "Skyr protein bowl",
+  "filename": "skyr-protein-bowl.jpg",
+  "prompt": "Skyr protein bowl: thick natural skyr in a bowl topped with mixed berries (blueberries, raspberries, strawberries) and a drizzle of honey. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "bang_bang_salad",
+  "name": "Bang bang crispy rice chicken salad",
+  "filename": "bang-bang-crispy-rice-chicken-salad.jpg",
+  "prompt": "Bang bang crispy rice chicken salad: bang bang chicken salad: sliced crispy paprika-crusted chicken breast over crispy fried basmati rice and sliced cucumber, drizzled with a creamy pink sriracha and sweet chilli sauce, sesame seeds on top. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "soy_chicken_box",
+  "name": "Soy sesame chicken rice box",
+  "filename": "soy-sesame-chicken-rice-box.jpg",
+  "prompt": "Soy sesame chicken rice box: soy sesame chicken rice bowl: glossy soy-glazed sliced chicken breast on fluffy basmati rice with sliced cucumber, a swirl of creamy sriracha sauce and sesame seeds. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "beef_noodle_salad",
+  "name": "Spicy cucumber noodle salad with crispy beef",
+  "filename": "spicy-cucumber-noodle-salad-with-crispy-beef.jpg",
+  "prompt": "Spicy cucumber noodle salad with crispy beef: spicy cucumber noodle salad: rice noodles tossed with smashed cucumber in a soy, honey and chilli dressing, topped with crispy browned beef mince, sesame seeds and chilli flakes. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "tuna_pasta",
+  "name": "Tuna pasta, cottage cheese tomato sauce",
+  "filename": "tuna-pasta-cottage-cheese-tomato-sauce.jpg",
+  "prompt": "Tuna pasta, cottage cheese tomato sauce: tuna penne pasta in a creamy tomato and cottage cheese sauce with flaked tuna, topped with melted grated cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "jacket_sp_tuna",
+  "name": "Jacket sweet potato, tuna and cheese",
+  "filename": "jacket-sweet-potato-tuna-and-cheese.jpg",
+  "prompt": "Jacket sweet potato, tuna and cheese: a baked jacket sweet potato split open and filled with flaked tuna, melted grated cheddar, a spoon of thick yoghurt and a drizzle of sriracha. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "soy_honey_chicken",
+  "name": "Soy garlic honey chicken with rice and broccoli",
+  "filename": "soy-garlic-honey-chicken-with-rice-and-broccoli.jpg",
+  "prompt": "Soy garlic honey chicken with rice and broccoli: soy garlic honey chicken: sticky glazed chicken breast pieces on basmati rice with steamed broccoli florets, sesame seeds on top. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "coconut_rice_chicken",
+  "name": "One-pan soy chicken coconut rice",
+  "filename": "one-pan-soy-chicken-coconut-rice.jpg",
+  "prompt": "One-pan soy chicken coconut rice: one-pan soy chicken coconut rice: golden soy and honey glazed chicken thigh pieces on creamy coconut basmati rice with broccoli florets. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "kbbq_chicken",
+  "name": "KBBQ garlic chicken bowls",
+  "filename": "kbbq-garlic-chicken-bowls.jpg",
+  "prompt": "KBBQ garlic chicken bowls: Korean BBQ garlic chicken bowl: sticky spicy glazed chicken thigh pieces on basmati rice with sliced cucumber, sesame seeds and chilli flakes. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "satay_chicken",
+  "name": "Satay chicken skewers",
+  "filename": "satay-chicken-skewers.jpg",
+  "prompt": "Satay chicken skewers: chicken satay skewers: grilled chicken breast on wooden skewers with a bowl of peanut satay sauce, served with basmati rice and cucumber slices. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "buffalo_pasta",
+  "name": "Buffalo chicken pasta",
+  "filename": "buffalo-chicken-pasta.jpg",
+  "prompt": "Buffalo chicken pasta: buffalo chicken penne: penne in a creamy orange hot sauce with seared chicken breast pieces and red pepper. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_sp_broccoli",
+  "name": "Chicken, sweet potato and broccoli",
+  "filename": "chicken-sweet-potato-and-broccoli.jpg",
+  "prompt": "Chicken, sweet potato and broccoli: sliced paprika-roasted chicken breast with roasted sweet potato wedges and broccoli florets. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "beef_sweet_potato",
+  "name": "Beef and sweet potato hash",
+  "filename": "beef-and-sweet-potato-hash.jpg",
+  "prompt": "Beef and sweet potato hash: beef and sweet potato hash: browned lean beef mince with diced roasted sweet potato, red peppers and onions, spiced with paprika and cumin, in a dark skillet. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "sambal_satay",
+  "name": "Sambal satay chicken, coconut rice",
+  "filename": "sambal-satay-chicken-coconut-rice.jpg",
+  "prompt": "Sambal satay chicken, coconut rice: sambal satay chicken: sticky spicy peanut-glazed chicken thigh pieces on fluffy coconut rice with sliced cucumber and a lime wedge. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "green_goddess",
+  "name": "Green goddess chicken & potato salad",
+  "filename": "green-goddess-chicken-and-potato-salad.jpg",
+  "prompt": "Green goddess chicken & potato salad: green goddess chicken and potato salad: sliced chicken breast and halved baby potatoes tossed in a creamy green avocado, parsley and lemon dressing, with small dots of red nduja. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "pesto_gnocchi",
+  "name": "Crispy chicken & creamy pesto pasta",
+  "filename": "crispy-chicken-and-creamy-pesto-pasta.jpg",
+  "prompt": "Crispy chicken & creamy pesto pasta: crispy breaded chicken breast, sliced, on top of penne in a creamy green pesto sauce, finished with grated parmesan, parsley and a lemon wedge. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "beef_enchiladas",
+  "name": "Beef chilli enchiladas",
+  "filename": "beef-chilli-enchiladas.jpg",
+  "prompt": "Beef chilli enchiladas: beef chilli enchiladas: rolled tortillas filled with beef mince and kidney beans, baked in red chilli tomato sauce under melted cheddar, with a spoon of thick yoghurt. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_curry",
+  "name": "Spicy red chicken curry with rice",
+  "filename": "spicy-red-chicken-curry-with-rice.jpg",
+  "prompt": "Spicy red chicken curry with rice: spicy red chicken curry: chicken breast pieces and red pepper in a thick red tomato and coconut curry sauce, with a portion of basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_lentil_curry",
+  "name": "Chicken & red lentil curry",
+  "filename": "chicken-and-red-lentil-curry.jpg",
+  "prompt": "Chicken & red lentil curry: chicken and red lentil curry: chicken thigh pieces in a thick golden lentil and coconut curry, with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_meatballs",
+  "name": "Chicken meatballs in tomato sauce, penne",
+  "filename": "chicken-meatballs-in-tomato-sauce-penne.jpg",
+  "prompt": "Chicken meatballs in tomato sauce, penne: chicken meatballs in a rich tomato sauce over penne, topped with grated parmesan. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "pork_stirfry",
+  "name": "Honey soy pork mince rice bowls",
+  "filename": "honey-soy-pork-mince-rice-bowls.jpg",
+  "prompt": "Honey soy pork mince rice bowls: honey soy pork mince rice bowl: glossy browned pork mince with red peppers and broccoli on basmati rice, topped with a fried egg. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "burrito_bowl",
+  "name": "Chicken burrito bowl",
+  "filename": "chicken-burrito-bowl.jpg",
+  "prompt": "Chicken burrito bowl: chicken burrito bowl: fajita-spiced sliced chicken on rice with kidney beans, sweetcorn, peppers, red onion, grated cheddar, jalapeños, a spoon of thick yoghurt and coriander. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "beef_bean_burrito",
+  "name": "Beef & bean burritos",
+  "filename": "beef-and-bean-burritos.jpg",
+  "prompt": "Beef & bean burritos: beef and bean burritos: a large tortilla burrito cut in half showing spiced beef mince, kidney beans, rice, peppers and melted cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "tuna_egg_rice_bowl",
+  "name": "Tuna & egg rice bowl",
+  "filename": "tuna-and-egg-rice-bowl.jpg",
+  "prompt": "Tuna & egg rice bowl: tuna and egg rice bowl: flaked tuna and a halved soft-boiled egg on basmati rice with sliced cucumber, drizzled with soy, sriracha mayo and sesame oil. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "lemon_chicken_wraps",
+  "name": "Lemon garlic chicken wraps with cucumber skyr",
+  "filename": "lemon-garlic-chicken-wraps-with-cucumber-skyr.jpg",
+  "prompt": "Lemon garlic chicken wraps with cucumber skyr: lemon garlic chicken wraps: tortilla wraps cut in half showing paprika lemon chicken, red pepper and cucumber with a creamy cucumber yoghurt sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "egg_cheese_wraps",
+  "name": "Egg & cheese breakfast wraps",
+  "filename": "egg-and-cheese-breakfast-wraps.jpg",
+  "prompt": "Egg & cheese breakfast wraps: egg and cheese breakfast wraps: tortilla wraps cut in half showing fluffy scrambled egg, melted cheddar and red pepper, a little sriracha. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "protein_pancakes",
+  "name": "Cottage cheese protein pancakes",
+  "filename": "cottage-cheese-protein-pancakes.jpg",
+  "prompt": "Cottage cheese protein pancakes: a stack of thick cottage cheese oat pancakes topped with sliced banana and a drizzle of honey. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "pb_banana_skyr",
+  "name": "Peanut butter banana skyr bowl",
+  "filename": "peanut-butter-banana-skyr-bowl.jpg",
+  "prompt": "Peanut butter banana skyr bowl: peanut butter banana skyr bowl: thick skyr topped with sliced banana, a swirl of peanut butter and a drizzle of honey. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_banana_pb",
+  "name": "Banana with peanut butter",
+  "filename": "banana-with-peanut-butter.jpg",
+  "prompt": "Banana with peanut butter: a sliced banana with a small dish of peanut butter for dipping. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_skyr_pot",
+  "name": "Skyr pot with honey",
+  "filename": "skyr-pot-with-honey.jpg",
+  "prompt": "Skyr pot with honey: a small pot of thick natural skyr with a drizzle of golden honey. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_cottage_cucumber",
+  "name": "Cottage cheese and cucumber",
+  "filename": "cottage-cheese-and-cucumber.jpg",
+  "prompt": "Cottage cheese and cucumber: a small bowl of cottage cheese with cucumber sticks and a drizzle of sriracha. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_pb_toast",
+  "name": "Peanut butter on toast",
+  "filename": "peanut-butter-on-toast.jpg",
+  "prompt": "Peanut butter on toast: two slices of wholemeal toast spread with peanut butter. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_shake",
+  "name": "Protein shake",
+  "filename": "protein-shake.jpg",
+  "prompt": "Protein shake: a tall glass of chocolate protein shake made with milk. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_cheese_wrap",
+  "name": "Cheese and cucumber wrap roll",
+  "filename": "cheese-and-cucumber-wrap-roll.jpg",
+  "prompt": "Cheese and cucumber wrap roll: a tortilla wrap rolled around grated cheddar and cucumber sticks, cut into halves. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "garlic_butter_chicken_rice",
+  "name": "Garlic butter chicken with rice and broccoli",
+  "filename": "garlic-butter-chicken-with-rice-and-broccoli.jpg",
+  "prompt": "Garlic butter chicken with rice and broccoli: garlic butter chicken: golden chicken breast pieces in garlic butter with parsley and lemon, on basmati rice with steamed broccoli. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_pesto_pasta",
+  "name": "Chicken pesto pasta",
+  "filename": "chicken-pesto-pasta.jpg",
+  "prompt": "Chicken pesto pasta: chicken pesto penne: penne in a creamy green pesto sauce with seared chicken breast pieces and red pepper, topped with grated parmesan. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "sweet_chilli_chicken_noodles",
+  "name": "Sweet chilli chicken noodles",
+  "filename": "sweet-chilli-chicken-noodles.jpg",
+  "prompt": "Sweet chilli chicken noodles: sweet chilli chicken noodles: rice noodles stir-fried with chicken breast strips, red pepper and broccoli in a glossy sweet chilli soy sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "beef_broccoli_rice",
+  "name": "Beef and broccoli rice bowls",
+  "filename": "beef-and-broccoli-rice-bowls.jpg",
+  "prompt": "Beef and broccoli rice bowls: beef and broccoli rice bowl: glossy soy, honey and ginger beef mince with broccoli florets on basmati rice, sesame seeds on top. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_broccoli_bake",
+  "name": "Chicken and broccoli pasta bake",
+  "filename": "chicken-and-broccoli-pasta-bake.jpg",
+  "prompt": "Chicken and broccoli pasta bake: chicken and broccoli pasta bake: penne, chicken breast and broccoli in a creamy tomato sauce under golden melted cheddar, in a dark baking dish. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "spicy_eggs_tomatoes",
+  "name": "Spicy eggs in tomatoes with toast",
+  "filename": "spicy-eggs-in-tomatoes-with-toast.jpg",
+  "prompt": "Spicy eggs in tomatoes with toast: spicy eggs in tomatoes: eggs poached in a spiced tomato, pepper and onion sauce in a dark pan, with slices of wholemeal toast. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_fried_rice",
+  "name": "Chicken fried rice",
+  "filename": "chicken-fried-rice.jpg",
+  "prompt": "Chicken fried rice: chicken fried rice: basmati rice stir-fried with chicken breast pieces, scrambled egg, peas, carrots and sweetcorn. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "tikka_chicken_rice",
+  "name": "Yogurt tikka chicken with rice",
+  "filename": "yogurt-tikka-chicken-with-rice.jpg",
+  "prompt": "Yogurt tikka chicken with rice: yogurt tikka chicken: charred spiced tikka chicken breast pieces on basmati rice with cucumber slices and a lemon wedge. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "protein_porridge",
+  "name": "Protein porridge",
+  "filename": "protein-porridge.jpg",
+  "prompt": "Protein porridge: a bowl of creamy protein porridge oats topped with sliced banana and a drizzle of honey. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "greek_chicken_bowl",
+  "name": "Greek chicken rice bowl",
+  "filename": "greek-chicken-rice-bowl.jpg",
+  "prompt": "Greek chicken rice bowl: Greek chicken rice bowl: lemon garlic chicken breast slices on basmati rice with diced cucumber, a spoon of thick yoghurt sauce and parsley. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "sweet_chilli_pork_meatballs",
+  "name": "Sweet chilli pork meatballs with rice",
+  "filename": "sweet-chilli-pork-meatballs-with-rice.jpg",
+  "prompt": "Sweet chilli pork meatballs with rice: sweet chilli pork meatballs: glossy sweet chilli glazed pork meatballs on basmati rice with broccoli florets. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "tuna_pasta_salad",
+  "name": "Tuna pasta salad",
+  "filename": "tuna-pasta-salad.jpg",
+  "prompt": "Tuna pasta salad: tuna pasta salad: penne with flaked tuna, cucumber, red pepper and grated cheddar in a light creamy lemon dressing. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "satay_noodles",
+  "name": "Satay chicken noodles",
+  "filename": "satay-chicken-noodles.jpg",
+  "prompt": "Satay chicken noodles: satay chicken noodles: rice noodles with chicken breast strips and broccoli in a creamy peanut satay sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "egg_veg_muffins",
+  "name": "Egg and veg muffins",
+  "filename": "egg-and-veg-muffins.jpg",
+  "prompt": "Egg and veg muffins: egg and veg muffins: baked egg muffins studded with red pepper, spinach and cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "banana_egg_pancakes",
+  "name": "Banana egg pancakes",
+  "filename": "banana-egg-pancakes.jpg",
+  "prompt": "Banana egg pancakes: a stack of small banana and oat pancakes topped with sliced banana and honey. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "breakfast_burrito",
+  "name": "Breakfast burrito",
+  "filename": "breakfast-burrito.jpg",
+  "prompt": "Breakfast burrito: breakfast burrito cut in half showing scrambled egg, black beans and melted cheddar, a little sriracha. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "cottage_tomato_toast",
+  "name": "Cottage cheese and tomato toast",
+  "filename": "cottage-cheese-and-tomato-toast.jpg",
+  "prompt": "Cottage cheese and tomato toast: wholemeal toast topped with cottage cheese and halved cherry tomatoes, black pepper. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "pb_banana_toast",
+  "name": "Peanut butter banana toast",
+  "filename": "peanut-butter-banana-toast.jpg",
+  "prompt": "Peanut butter banana toast: wholemeal toast spread with peanut butter and topped with banana slices. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "mushroom_cheese_omelette",
+  "name": "Mushroom and cheese omelette",
+  "filename": "mushroom-and-cheese-omelette.jpg",
+  "prompt": "Mushroom and cheese omelette: a folded mushroom and cheddar omelette with sautéed mushrooms visible. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "skyr_pb_bowl",
+  "name": "Skyr with peanut butter and honey",
+  "filename": "skyr-with-peanut-butter-and-honey.jpg",
+  "prompt": "Skyr with peanut butter and honey: thick skyr with a swirl of peanut butter and a drizzle of honey. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_pitta_pockets",
+  "name": "Chicken pitta pockets with cucumber skyr",
+  "filename": "chicken-pitta-pockets-with-cucumber-skyr.jpg",
+  "prompt": "Chicken pitta pockets with cucumber skyr: chicken pitta pockets: wholemeal pittas filled with paprika lemon chicken, cucumber and a creamy cucumber yoghurt sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_sweetcorn_soup",
+  "name": "Chicken and sweetcorn soup",
+  "filename": "chicken-and-sweetcorn-soup.jpg",
+  "prompt": "Chicken and sweetcorn soup: chicken and sweetcorn soup: shredded chicken, sweetcorn and ribbons of egg in a clear broth. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_mushroom_pasta",
+  "name": "Creamy chicken and mushroom pasta",
+  "filename": "creamy-chicken-and-mushroom-pasta.jpg",
+  "prompt": "Creamy chicken and mushroom pasta: creamy chicken and mushroom penne with sliced mushrooms, seared chicken breast and grated parmesan. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_pea_rice",
+  "name": "Chicken, pea and lemon rice",
+  "filename": "chicken-pea-and-lemon-rice.jpg",
+  "prompt": "Chicken, pea and lemon rice: chicken, pea and lemon rice: sliced chicken breast on lemony basmati rice with green peas and grated parmesan. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_chickpea_curry",
+  "name": "Chicken and chickpea curry",
+  "filename": "chicken-and-chickpea-curry.jpg",
+  "prompt": "Chicken and chickpea curry: chicken and chickpea curry: chicken breast pieces, chickpeas and spinach in a creamy tomato coconut curry, with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_black_bean_bowl",
+  "name": "Chicken and black bean rice bowl",
+  "filename": "chicken-and-black-bean-rice-bowl.jpg",
+  "prompt": "Chicken and black bean rice bowl: chicken and black bean rice bowl: fajita-spiced chicken on rice with black beans, sweetcorn, peppers and a spoon of thick yoghurt. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "lemon_chicken_potatoes",
+  "name": "Lemon chicken with baby potatoes and peas",
+  "filename": "lemon-chicken-with-baby-potatoes-and-peas.jpg",
+  "prompt": "Lemon chicken with baby potatoes and peas: lemon chicken breast with roasted baby potatoes and green peas, lemon slices. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_veg_noodles",
+  "name": "Chicken and veg noodle stir-fry",
+  "filename": "chicken-and-veg-noodle-stir-fry.jpg",
+  "prompt": "Chicken and veg noodle stir-fry: chicken and veg noodle stir-fry: rice noodles with chicken strips, carrots, red pepper and broccoli in a honey soy sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "sticky_thigh_traybake",
+  "name": "Sticky honey soy thigh traybake",
+  "filename": "sticky-honey-soy-thigh-traybake.jpg",
+  "prompt": "Sticky honey soy thigh traybake: sticky honey soy chicken thighs with roasted sweet potato chunks and broccoli, served on a dark plate. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_spinach_tomato_pasta",
+  "name": "Chicken, spinach and tomato pasta",
+  "filename": "chicken-spinach-and-tomato-pasta.jpg",
+  "prompt": "Chicken, spinach and tomato pasta: chicken, spinach and tomato penne with pesto, blistered cherry tomatoes and a little melted cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "coconut_chicken_noodle_soup",
+  "name": "Coconut chicken noodle soup",
+  "filename": "coconut-chicken-noodle-soup.jpg",
+  "prompt": "Coconut chicken noodle soup: coconut chicken noodle soup: rice noodles, sliced chicken, mushrooms and spinach in a red curry coconut broth. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "shawarma_chicken_bowl",
+  "name": "Shawarma-spiced chicken bowl",
+  "filename": "shawarma-spiced-chicken-bowl.jpg",
+  "prompt": "Shawarma-spiced chicken bowl: shawarma chicken bowl: spiced chicken thigh slices on rice with cucumber, cherry tomatoes and a garlic yoghurt sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "sweet_chilli_chicken_wraps",
+  "name": "Sweet chilli chicken wraps",
+  "filename": "sweet-chilli-chicken-wraps.jpg",
+  "prompt": "Sweet chilli chicken wraps: sweet chilli chicken wraps cut in half, with chicken, cucumber, grated carrot and a creamy yoghurt sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "turkey_chilli",
+  "name": "Turkey chilli with black beans",
+  "filename": "turkey-chilli-with-black-beans.jpg",
+  "prompt": "Turkey chilli with black beans: turkey chilli with black beans and peppers in a rich tomato sauce, served with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "turkey_burger_pitta",
+  "name": "Turkey burgers in pitta",
+  "filename": "turkey-burgers-in-pitta.jpg",
+  "prompt": "Turkey burgers in pitta: turkey burgers in wholemeal pitta with cherry tomatoes and a creamy yoghurt sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "turkey_veg_rice",
+  "name": "Turkey and veg rice stir-fry",
+  "filename": "turkey-and-veg-rice-stir-fry.jpg",
+  "prompt": "Turkey and veg rice stir-fry: turkey and veg rice stir-fry: browned turkey mince with carrots, peas and egg in honey soy rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "beef_stuffed_peppers",
+  "name": "Beef and rice stuffed peppers",
+  "filename": "beef-and-rice-stuffed-peppers.jpg",
+  "prompt": "Beef and rice stuffed peppers: beef and rice stuffed red peppers topped with melted cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "sweet_potato_shepherds_pie",
+  "name": "Beef and sweet potato shepherd's pie",
+  "filename": "beef-and-sweet-potato-shepherds-pie.jpg",
+  "prompt": "Beef and sweet potato shepherd's pie: beef and sweet potato shepherd's pie: beef mince, carrots and peas under a golden mashed sweet potato topping. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chilli_jacket_sweet_potato",
+  "name": "Chilli-topped jacket sweet potato",
+  "filename": "chilli-topped-jacket-sweet-potato.jpg",
+  "prompt": "Chilli-topped jacket sweet potato: a jacket sweet potato topped with beef and kidney bean chilli, melted cheddar and a spoon of yoghurt. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "pork_mushroom_ragu",
+  "name": "Pork and mushroom ragu with penne",
+  "filename": "pork-and-mushroom-ragu-with-penne.jpg",
+  "prompt": "Pork and mushroom ragu with penne: pork and mushroom ragu over penne, topped with grated parmesan. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_mince_basil_rice",
+  "name": "Chilli garlic chicken mince rice",
+  "filename": "chilli-garlic-chicken-mince-rice.jpg",
+  "prompt": "Chilli garlic chicken mince rice: chilli garlic chicken mince with red peppers on basmati rice, topped with a fried egg. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_burgers_wedges",
+  "name": "Chicken burgers with sweet potato wedges",
+  "filename": "chicken-burgers-with-sweet-potato-wedges.jpg",
+  "prompt": "Chicken burgers with sweet potato wedges: chicken burgers (patties) with sweet potato wedges and a creamy yoghurt dip. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "pork_sweetcorn_fried_rice",
+  "name": "Pork and sweetcorn fried rice",
+  "filename": "pork-and-sweetcorn-fried-rice.jpg",
+  "prompt": "Pork and sweetcorn fried rice: pork and sweetcorn fried rice with peas and scrambled egg. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "turkey_keema",
+  "name": "Turkey keema with peas and rice",
+  "filename": "turkey-keema-with-peas-and-rice.jpg",
+  "prompt": "Turkey keema with peas and rice: turkey keema with peas, served with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "salmon_traybake",
+  "name": "Salmon, potato and broccoli traybake",
+  "filename": "salmon-potato-and-broccoli-traybake.jpg",
+  "prompt": "Salmon, potato and broccoli traybake: roast salmon fillet with baby potatoes and broccoli florets, lemon wedges. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "salmon_pesto_pasta",
+  "name": "Salmon pesto pasta with peas",
+  "filename": "salmon-pesto-pasta-with-peas.jpg",
+  "prompt": "Salmon pesto pasta with peas: salmon pesto penne: flaked salmon and peas in a creamy pesto sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "garlic_chilli_prawn_noodles",
+  "name": "Garlic chilli prawn noodles",
+  "filename": "garlic-chilli-prawn-noodles.jpg",
+  "prompt": "Garlic chilli prawn noodles: garlic chilli prawn noodles: rice noodles with king prawns, red pepper and broccoli in a garlic chilli soy sauce, lemon wedge. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "prawn_egg_fried_rice",
+  "name": "Prawn and egg fried rice",
+  "filename": "prawn-and-egg-fried-rice.jpg",
+  "prompt": "Prawn and egg fried rice: prawn and egg fried rice with king prawns, peas and scrambled egg. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "tuna_sweetcorn_pasta_bake",
+  "name": "Tuna and sweetcorn pasta bake",
+  "filename": "tuna-and-sweetcorn-pasta-bake.jpg",
+  "prompt": "Tuna and sweetcorn pasta bake: tuna and sweetcorn pasta bake: penne, tuna and sweetcorn in creamy tomato sauce under golden melted cheddar, in a dark baking dish. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "tuna_chickpea_salad",
+  "name": "Tuna, chickpea and tomato salad with pitta",
+  "filename": "tuna-chickpea-and-tomato-salad-with-pitta.jpg",
+  "prompt": "Tuna, chickpea and tomato salad with pitta: tuna, chickpea and cherry tomato salad with cucumber and lemon, with toasted wholemeal pitta. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "prawn_coconut_curry",
+  "name": "Prawn coconut curry",
+  "filename": "prawn-coconut-curry.jpg",
+  "prompt": "Prawn coconut curry: prawn coconut curry: king prawns and spinach in a red coconut curry, with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chickpea_spinach_curry",
+  "name": "Chickpea and spinach curry",
+  "filename": "chickpea-and-spinach-curry.jpg",
+  "prompt": "Chickpea and spinach curry: chickpea and spinach curry in a tomato coconut sauce, with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "black_bean_burritos",
+  "name": "Black bean and cheese burritos",
+  "filename": "black-bean-and-cheese-burritos.jpg",
+  "prompt": "Black bean and cheese burritos: black bean and cheese burritos cut in half, with black beans, rice, sweetcorn and melted cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "egg_curry",
+  "name": "Egg curry with rice",
+  "filename": "egg-curry-with-rice.jpg",
+  "prompt": "Egg curry with rice: egg curry: halved boiled eggs in a tomato coconut curry sauce with spinach, with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "lentil_bolognese",
+  "name": "Lentil bolognese",
+  "filename": "lentil-bolognese.jpg",
+  "prompt": "Lentil bolognese: lentil bolognese: red lentil, carrot and mushroom tomato sauce over penne, topped with grated parmesan. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "loaded_sweet_potato",
+  "name": "Loaded sweet potato with cottage cheese and beans",
+  "filename": "loaded-sweet-potato-with-cottage-cheese-and-beans.jpg",
+  "prompt": "Loaded sweet potato with cottage cheese and beans: loaded sweet potato: a baked sweet potato topped with cottage cheese, black beans, sweetcorn and sriracha. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "cheesy_bean_pitta",
+  "name": "Cheesy bean pitta melts",
+  "filename": "cheesy-bean-pitta-melts.jpg",
+  "prompt": "Cheesy bean pitta melts: cheesy bean pitta melts: wholemeal pittas topped with spiced kidney beans and bubbling melted cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "peanut_noodle_bowl",
+  "name": "Peanut noodle bowl with egg",
+  "filename": "peanut-noodle-bowl-with-egg.jpg",
+  "prompt": "Peanut noodle bowl with egg: peanut noodle bowl: rice noodles in peanut sauce with carrots, red pepper, cucumber and a halved soft-boiled egg. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "mushroom_spinach_pasta",
+  "name": "Creamy mushroom and spinach pasta",
+  "filename": "creamy-mushroom-and-spinach-pasta.jpg",
+  "prompt": "Creamy mushroom and spinach pasta: creamy mushroom and spinach penne with grated parmesan. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "three_bean_chilli",
+  "name": "Three-bean chilli",
+  "filename": "three-bean-chilli.jpg",
+  "prompt": "Three-bean chilli: three-bean chilli with kidney beans, black beans and chickpeas in tomato sauce, with basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "carrot_lentil_soup",
+  "name": "Carrot and red lentil soup with pitta",
+  "filename": "carrot-and-red-lentil-soup-with-pitta.jpg",
+  "prompt": "Carrot and red lentil soup with pitta: carrot and red lentil soup with toasted wholemeal pitta on the side. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_veg_soup",
+  "name": "Chicken, carrot and pea soup",
+  "filename": "chicken-carrot-and-pea-soup.jpg",
+  "prompt": "Chicken, carrot and pea soup: chicken, carrot and pea soup with baby potatoes. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_hummus_carrots",
+  "name": "Quick hummus with carrot sticks",
+  "filename": "quick-hummus-with-carrot-sticks.jpg",
+  "prompt": "Quick hummus with carrot sticks: a bowl of hummus with carrot sticks. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_egg_pitta",
+  "name": "Egg mayo half pitta",
+  "filename": "egg-mayo-half-pitta.jpg",
+  "prompt": "Egg mayo half pitta: egg mayo in half a wholemeal pitta. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_tuna_sweetcorn",
+  "name": "Tuna and sweetcorn pot",
+  "filename": "tuna-and-sweetcorn-pot.jpg",
+  "prompt": "Tuna and sweetcorn pot: a small pot of tuna and sweetcorn mayo. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_skyr_pb",
+  "name": "Skyr with peanut butter",
+  "filename": "skyr-with-peanut-butter.jpg",
+  "prompt": "Skyr with peanut butter: thick skyr with a swirl of peanut butter. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_avocado_egg_toast",
+  "name": "Avocado and egg on toast",
+  "filename": "avocado-and-egg-on-toast.jpg",
+  "prompt": "Avocado and egg on toast: wholemeal toast topped with sliced avocado and a fried egg. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_protein_bar",
+  "name": "Protein bar (shop-bought)",
+  "filename": "protein-bar-shop-bought.jpg",
+  "prompt": "Protein bar (shop-bought): an unbranded protein bar, half unwrapped, with a piece broken off. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_protein_yogurt",
+  "name": "High-protein yogurt pot",
+  "filename": "high-protein-yogurt-pot.jpg",
+  "prompt": "High-protein yogurt pot: a plain unbranded high-protein yoghurt pot with a spoon. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_beef_jerky",
+  "name": "Beef jerky",
+  "filename": "beef-jerky.jpg",
+  "prompt": "Beef jerky: beef jerky strips on a dark slate board. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_rtd_shake",
+  "name": "Ready-made protein shake",
+  "filename": "ready-made-protein-shake.jpg",
+  "prompt": "Ready-made protein shake: an unbranded ready-made protein shake bottle beside a glass of chocolate shake. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "snack_babybel_apple",
+  "name": "Babybel and an apple",
+  "filename": "babybel-and-an-apple.jpg",
+  "prompt": "Babybel and an apple: two small red wax-wrapped mini cheeses (one opened) and a whole apple, no logos. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chipotle_chicken_egg_smash",
+  "name": "Chipotle chicken & egg smash",
+  "filename": "chipotle-chicken-and-egg-smash.jpg",
+  "prompt": "Chipotle chicken & egg smash: chipotle chicken and egg smash on wholemeal toast with red onion, sweetcorn, jalapeños, cheddar, soured cream and lime. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "chicken_egg_smash",
+  "name": "Creamy chicken & egg smash",
+  "filename": "creamy-chicken-and-egg-smash.jpg",
+  "prompt": "Creamy chicken & egg smash: creamy chicken and egg smash on wholemeal toast with spring onions, sun-dried tomatoes, gherkins, dill and cheddar. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "beef_egg_rice_bowl",
+  "name": "Beef, egg & chilli mayo rice bowl",
+  "filename": "beef-egg-and-chilli-mayo-rice-bowl.jpg",
+  "prompt": "Beef, egg & chilli mayo rice bowl: beef, egg and chilli mayo rice bowl: beef mince, sweetcorn, spring onions and a fried egg on rice, drizzled with chilli mayo and crispy chilli oil. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "apple_crumble_overnight_oats",
+  "name": "Apple crumble overnight oats",
+  "filename": "apple-crumble-overnight-oats.jpg",
+  "prompt": "Apple crumble overnight oats: apple crumble overnight oats in a glass jar with chopped apple, Greek yoghurt and crumble topping. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "steak_egg_yumyum_bowl",
+  "name": "Beef & egg chipotle bowls (mince or steak)",
+  "filename": "beef-and-egg-chipotle-bowls-mince-or-steak.jpg",
+  "prompt": "Beef & egg chipotle bowls (mince or steak): beef and egg chipotle bowl: sliced steak and a fried egg on jasmine rice with peppers, cherry tomatoes, jalapeños and a chipotle yoghurt sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "sundried_tomato_chicken_rice",
+  "name": "Creamy sun-dried tomato chicken & rice",
+  "filename": "creamy-sun-dried-tomato-chicken-and-rice.jpg",
+  "prompt": "Creamy sun-dried tomato chicken & rice: creamy sun-dried tomato chicken: sliced chicken breast in creamy sauce with sun-dried tomatoes and spinach, on basmati rice. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ },
+ {
+  "id": "bbq_bacon_chicken_wraps",
+  "name": "BBQ bacon chicken wraps",
+  "filename": "bbq-bacon-chicken-wraps.jpg",
+  "prompt": "BBQ bacon chicken wraps: BBQ bacon chicken wraps cut in half, with chicken, crispy bacon, rice, cheddar and BBQ sauce. Style: a professional studio food photograph; the exact dish named, with its main protein, carb and format clearly visible; plated in a dark ceramic bowl, plate or slate board; soft diffused studio lighting; shallow depth of field; 45-degree angle; clean neutral dark slate background; appetising, high-end recipe-app look; no text or props that distract. Landscape 4:3 frame."
+ }
+]

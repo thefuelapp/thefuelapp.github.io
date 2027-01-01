@@ -19,9 +19,21 @@ jobs:
         with:
           node-version: 26
 
+      # The tests run with no network at all, so whatever a branch's tests do, they cannot reach the live database.
+      - name: Cut the network off for the tests
+        run: |
+          cat > "$RUNNER_TEMP/offline" <<'END'
+          #!/bin/bash
+          exec sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" "PGLITE=$PGLITE" CI=true "$@"
+          END
+          chmod +x "$RUNNER_TEMP/offline"
+          curl -sS -m 20 -o /dev/null https://github.com
+          if "$RUNNER_TEMP/offline" curl -sS -m 5 -o /dev/null https://github.com; then echo "The network is not cut off"; exit 1; fi
+
       # The same check as before a merge. It keeps the test output quiet, so if it fails, run the tests again to show which one.
       - name: App check
-        run: npm run check || { npm test; exit 1; }
+        run: |
+          "$RUNNER_TEMP/offline" npm run check || { "$RUNNER_TEMP/offline" npm test; exit 1; }
 
       # Every file in supabase/tests runs, even if an earlier one fails. A new test file needs no change here.
       - name: Database tests
@@ -33,6 +45,6 @@ jobs:
           failed=0
           for t in supabase/tests/*.test.mjs; do
             echo "== $t"
-            node "$t" || failed=1
+            "$RUNNER_TEMP/offline" node "$t" || failed=1
           done
           exit $failed

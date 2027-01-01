@@ -4,12 +4,13 @@
   "version": "1.0.0",
   "description": "Capacitor iOS wrapper for the Fuel web app. The web app itself is app/ and needs none of this to run.",
   "scripts": {
-    "test": "node --test app/tests/*.mjs",
+    "test": "node --import ./app/tests/helpers/offline.mjs --test app/tests/*.mjs",
     "check": "sh scripts/check.sh",
     "serve": "node serve.mjs",
     "build:web": "node scripts/build-ios-web.mjs",
     "sync:ios": "npm run build:web && cap sync ios",
-    "open:ios": "cap open ios"
+    "open:ios": "cap open ios",
+    "build:sim": "npm run sync:ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO build"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.3",

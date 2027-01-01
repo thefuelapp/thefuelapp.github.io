@@ -11,6 +11,9 @@ tools/prices/dumps/*
 !tools/prices/dumps/terms.json
 !tools/prices/dumps/overrides.json
 !tools/prices/dumps/refresh_report.txt
+!tools/prices/dumps/seed_waitrose_mands.json
+!tools/prices/dumps/seed_report.txt
+!tools/prices/dumps/seed_decisions.json
 
 # output of tools/shots/
 shots-out/

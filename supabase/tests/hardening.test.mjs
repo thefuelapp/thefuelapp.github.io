@@ -18,9 +18,9 @@ grant usage on schema public to anon, authenticated, service_role;
 for (const f of ['schema.sql', 'owner-dashboard.sql', 'growth.sql', 'growth-2.sql']) await db.exec(fs.readFileSync(R + f, 'utf8'));
 const CAM = '11111111-1111-1111-1111-111111111111', BUYER = '22222222-2222-2222-2222-222222222222', OTHER = '33333333-3333-3333-3333-333333333333';
 await db.exec(`insert into auth.users (id, email) values ('${CAM}', 'cam@example.com'), ('${BUYER}', 'buyer@example.com'), ('${OTHER}', 'other@example.com');
-  insert into app_owners (email) values ('cam@example.com') on conflict do nothing;
+  insert into app_owners (email) values ('cam@example.com'), ('you@example.com') on conflict do nothing;
   grant select, insert, update on public.user_state to authenticated; grant select on public.entitlements to authenticated;`);
-// the placeholder owner row is there from owner-dashboard.sql: an email nobody has registered
+// the placeholder owner row an older owner-dashboard.sql left behind: an email nobody has registered
 const before = await q(`select email from app_owners order by 1`);
 for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(R + 'hardening.sql', 'utf8')); // twice: it must be safe to run again
 const as = async (role, uid, email) => { await db.exec(`reset role; select set_config('t.uid', '${uid || ''}', false), set_config('t.jwt', '${email ? JSON.stringify({ email }) : ''}', false); set role ${role};`); };
@@ -72,9 +72,9 @@ await as('anon');
 await q(`select track('device-aaaa-0001', 'open', 'tt', null)`); const m1 = (await one(`select make_mate_code('device-aaaa-0001') as j`)).j; const m2 = (await one(`select make_mate_code('device-aaaa-0001') as j`)).j;
 expect('mate code made once', m1.ok && m1.code === m2.code, [m1, m2]);
 await db.exec('reset role'); expect('event written', (await q(`select 1 from events where anon = 'device-aaaa-0001'`)).length === 1);
-// the ceiling: 400 rows in a minute, then nothing more is written
-await db.exec(`insert into events (anon, step) select 'flood-' || lpad(g::text, 8, '0'), 'visit' from generate_series(1, 400) g`);
-await as('anon'); await q(`select track('device-bbbb-0002', 'open', null, null)`);
+// the ceiling: 6,000 rows in a minute, then an error and nothing more is written
+await db.exec(`insert into events (anon, step) select 'flood-' || lpad(g::text, 8, '0'), 'visit' from generate_series(1, 6000) g`);
+await as('anon'); let full = false; try { await q(`select track('device-bbbb-0002', 'open', null, null)`); } catch { full = true; } expect('past the ceiling the app is told', full);
 await db.exec('reset role'); expect('past the ceiling nothing is written', (await q(`select 1 from events where anon = 'device-bbbb-0002'`)).length === 0);
 
 // delete my account: everything of theirs goes, nobody else's

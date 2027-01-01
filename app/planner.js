@@ -2,8 +2,22 @@
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const SLOTS = ['breakfast', 'lunch', 'dinner'];
-export const SHOPS = ['aldi', 'asda', 'tesco', 'sainsburys']; // Lidl publishes no prices online, so it can't be compared
-export const SHOP_NAMES = { aldi: 'Aldi', lidl: 'Lidl', asda: 'ASDA', tesco: 'Tesco', sainsburys: "Sainsbury's", any: 'Any shop' };
+// The shops the app offers. The first four are always here; Waitrose and M&S join (offerShops) once enough of their prices are in,
+// so everything that walks SHOPS leaves a hidden shop out without having to know about it. Lidl publishes no prices online.
+export const SHOPS = ['aldi', 'asda', 'tesco', 'sainsburys'];
+export const NEW_SHOPS = ['waitrose', 'mands'];
+export const SHOP_NAMES = { aldi: 'Aldi', lidl: 'Lidl', asda: 'ASDA', tesco: 'Tesco', sainsburys: "Sainsbury's", waitrose: 'Waitrose', mands: 'M&S', any: 'Any shop' };
+export const SHOP_COVERAGE = 0.8; // a new shop shows only when it prices this share of the foods people buy each week
+/** the share of ingredients that are not staples this shop has a price for, 0 to 1 */
+export function shopCoverage(ingredients, shop) {
+  const core = ingredients.filter((i) => !i.staple && !i.hidden && !(i.choices || []).length);
+  return core.length ? core.filter((i) => (i.packs || []).some((p) => p.shop === shop && p.price > 0 && p.size > 0)).length / core.length : 0;
+}
+/** put the new shops that have enough prices into SHOPS, and take out any that no longer do; returns SHOPS */
+export function offerShops(ingredients) {
+  const on = NEW_SHOPS.filter((s) => shopCoverage(ingredients, s) >= SHOP_COVERAGE);
+  SHOPS.splice(0, SHOPS.length, ...SHOPS.filter((s) => !NEW_SHOPS.includes(s)), ...on); return SHOPS;
+}
 
 // Same list in, same lookup out: this used to be rebuilt on every call (over a thousand times per tap on the Plan tab).
 // Remembered per array; rebuilt when the array grows, shrinks or has its first or last item replaced. Items edited in place are seen as-is (same objects).
@@ -47,14 +61,55 @@ export function proteinTargetFor(weightKg, goal) {
   const perKg = goal === 'lose' ? 2.2 : goal === 'build' ? 2.0 : goal === 'lean' ? 1.9 : 1.4;
   return Math.round((weightKg * perKg) / 5) * 5;
 }
+// ---------- maintenance calories and daily targets ----------
+// Maintenance = Mifflin-St Jeor resting energy × an activity factor. The daily target moves it by goal. Everything is worked out from the settings each
+// time (sex, age, height, weight, activity, goal), so nothing here can go stale. Somebody set up before these were asked keeps the weight-only rule above.
+export const ACTIVITY = { sitting: 1.2, light: 1.375, active: 1.55, very: 1.725, athlete: 1.9 };
+export const GOAL_CHANGE = { lose: -0.2, build: 0.1, lean: 0, eatwell: 0 };
+const PROTEIN_PER_KG = { lose: 2, build: 2, lean: 1.9, eatwell: 1.4 };
+export const BODY_LIMITS = { age: [16, 80], height: [120, 220], weight: [30, 200] }; // years, cm, kg
+export const KCAL_LIMITS = { min: 1200, max: 4500 }; // also the ends of the calorie slider in Settings
+/** The lowest a cut is taken to without a professional: 1,500 kcal for men, 1,200 for women. */
+export const kcalFloor = (sex) => (sex === 'm' ? 1500 : KCAL_LIMITS.min);
+export const LB = 0.45359237, INCH = 2.54;
+/** Whole years, whole centimetres, a tenth of a kilo: what is shown, used and saved are the same numbers. */
+export const tidyBody = ({ sex, age, height, weight, activity }) => ({ sex, age: Math.floor(age), height: Math.round(height), weight: Math.round(weight * 10) / 10, activity });
+/** The first answer that is missing or cannot be right: 'sex', 'age', 'height', 'weight', or 'both' when height and weight do not go together. '' = fine. */
+export function bodyProblem(b) {
+  if (!['m', 'f'].includes(b?.sex)) return 'sex';
+  const t = tidyBody(b); for (const k of ['age', 'height', 'weight']) if (!(t[k] >= BODY_LIMITS[k][0] && t[k] <= BODY_LIMITS[k][1])) return k;
+  const bmi = t.weight / (t.height / 100) ** 2; return bmi >= 12 && bmi <= 90 ? '' : 'both';
+}
+/** { carbs, fat } in grams that, with this protein, add up to exactly these calories (4, 4 and 9 kcal a gram). Fat is about 30%, and carbs are the rest. */
+export function macrosFor(kcal, protein) {
+  const left = Math.max(0, kcal - protein * 4); let fat = Math.min(Math.round((kcal * 0.3) / 9), Math.floor(left / 9));
+  const r = (((left - fat) % 4) + 4) % 4; fat += r === 3 ? -1 : r; // 9 × fat leaves a remainder of fat over 4, so this is the nearest fat that leaves whole grams of carbs
+  while (fat > 0 && fat * 9 > left) fat -= 4;
+  return { fat: Math.max(0, fat), carbs: Math.max(0, Math.round((left - Math.max(0, fat) * 9) / 4)) };
+}
+/** Maintenance and the day's targets, or null when an answer is missing. held = why the target is not the goal's usual change: 'young' (under 18) and
+ *  'light' (already under a healthy weight) are not given a cut, 'floor' and 'cap' are the lowest and highest we set. */
+export function energyFor(st) {
+  if (!st || bodyProblem(st) || !Object.hasOwn(ACTIVITY, st.activity)) return null;
+  const { sex, age, height, weight, activity } = tidyBody(st), goal = Object.hasOwn(GOAL_CHANGE, st.goal) ? st.goal : 'eatwell', bmi = weight / (height / 100) ** 2;
+  const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === 'm' ? 5 : -161), tdee = bmr * ACTIVITY[activity], near = (x) => Math.round(x / 50) * 50; // an estimate: to the nearest 50
+  let want = tdee * (1 + GOAL_CHANGE[goal]), held = '';
+  if (goal === 'lose' && (age < 18 || bmi < 18.5)) { want = tdee; held = age < 18 ? 'young' : 'light'; }
+  else if (goal === 'lose' && want < Math.min(kcalFloor(sex), tdee)) { want = Math.min(kcalFloor(sex), tdee); held = 'floor'; }
+  if (want < KCAL_LIMITS.min) { want = KCAL_LIMITS.min; held = 'floor'; } else if (want > KCAL_LIMITS.max) { want = KCAL_LIMITS.max; held = 'cap'; }
+  const kcal = near(want), lean = Math.min(weight, 30 * (height / 100) ** 2); // protein follows weight up to a BMI of 30: above that the extra weight does not need more
+  const prot = Math.min(Math.round((lean * PROTEIN_PER_KG[goal]) / 5) * 5, Math.floor((kcal * 0.4) / 20) * 5, 260); // never over 40% of the calories
+  return { bmr: Math.round(bmr), maintenance: near(tdee), kcal, prot, ...macrosFor(kcal, prot), held };
+}
+/** The targets these settings ask for: the calculator's when its questions have been answered, otherwise the weight-only rule. */
+export function targetsFor(st) { const e = energyFor(st); return e ? { kcal: e.kcal, prot: e.prot } : { kcal: kcalTargetFor(st.weight, st.goal), prot: proteinTargetFor(st.weight, st.goal) }; }
 // Goal or bodyweight changed in Settings: the targets the set-up questions would give now, or null when there is nothing to change (or no sensible weight).
 // byHand = the current targets are not what the OLD weight and goal suggest, so the user moved the sliders and must be asked before they are overwritten. Needs no saved flag, so it works on old data.
 export function retargetFor(st, oldWeight, oldGoal) {
   if (!st || !(st.weight >= 30 && st.weight <= 200)) return null;
-  const kcal = kcalTargetFor(st.weight, st.goal), prot = proteinTargetFor(st.weight, st.goal);
+  const { kcal, prot } = targetsFor(st), old = targetsFor({ ...st, weight: oldWeight, goal: oldGoal });
   if (kcal === st.kcalTarget && prot === st.proteinTarget) return null;
-  const byHand = st.kcalTarget !== kcalTargetFor(oldWeight, oldGoal) || st.proteinTarget !== proteinTargetFor(oldWeight, oldGoal);
-  return { kcal, prot, byHand };
+  return { kcal, prot, byHand: st.kcalTarget !== old.kcal || st.proteinTarget !== old.prot };
 }
 
 export function proteinPerPortion(recipe, ingredients) {
@@ -214,6 +269,35 @@ export function cheapestSplit(needs, ingredients, shops = SHOPS, threshold = 1) 
   return { ...best, saving, versus: single.shop };
 }
 
+// ---------- what is left in the packs ----------
+/** each basket line with what is left once the week is cooked: { id, name, unit, bought, leftover, share } */
+export function packLeftovers(lines) {
+  return lines.map((l) => { const bought = l.n * l.pack.size, leftover = Math.max(0, round1(bought - l.need)); return { id: l.id, name: l.name, unit: l.unit, bought, leftover, share: bought ? leftover / bought : 0 }; });
+}
+export const LEFTOVER_SHARE = 0.25; // under a quarter of the pack is not worth a mention
+/** a rounded amount to say out loud: "400g", "1.2kg", "3" */
+export function about(q, unit) { return fmtQty(unit === 'each' ? Math.max(1, Math.round(q)) : q >= 1000 ? Math.round(q / 100) * 100 : q >= 100 ? Math.round(q / 50) * 50 : Math.max(5, Math.round(q / 5) * 5), unit); }
+/** up to `max` recipes that use up a leftover, one per leftover, the one that uses most of it first.
+ *  opts: planned (Set of recipe ids already in the week), ok (recipe -> can this person cook and eat it), resolve (as aggregateNeeds) */
+export function useUpIdeas(leftovers, recipes, { planned = new Set(), ok = () => true, resolve = (id) => id, max = 3 } = {}) {
+  const pool = recipes.filter((r) => !planned.has(r.id) && !r.slots.includes('snack') && ok(r)), out = [], taken = new Set();
+  for (const l of [...leftovers].filter((x) => x.share >= LEFTOVER_SHARE).sort((a, b) => b.share - a.share || (a.id < b.id ? -1 : 1))) {
+    let best = null;
+    for (const r of pool) {
+      if (taken.has(r.id)) continue;
+      const uses = r.ingredients.reduce((t, x) => t + (resolve(x.id) === l.id ? x.qty : 0), 0); if (!uses) continue;
+      const used = Math.min(1, uses / l.leftover); if (!best || used > best.used + 1e-9) best = { recipe: r, leftover: l, used };
+    }
+    if (best) { out.push(best); taken.add(best.recipe.id); }
+    if (out.length === max) break;
+  }
+  return out;
+}
+/** how much of a recipe is already on the week's list, 0 to 1 */
+export function overlapScore(recipe, needs) {
+  const ids = [...new Set(recipe.ingredients.map((x) => x.id))]; return ids.length ? ids.filter((id) => needs[id] > 0).length / ids.length : 0;
+}
+
 // ---------- layout ----------
 // 1. Fixed-slot recipes claim their slot. 2. Flexible recipes go, portion by portion, to the slot
 // where they break up the most repetition. 3. Each slot is filled day by day from the cook day:
@@ -233,7 +317,7 @@ export function autoLayout(portions, recipes, cookDay = 0, days = [true, true, t
   const load = { breakfast: 0, lunch: 0, dinner: 0 };
   const overflow = [];
   const add = (slot, rid) => { counts[slot][rid] = (counts[slot][rid] || 0) + 1; load[slot] += 1; };
-  for (const [rid, n] of entries) if (rec[rid].slots.length === 1) for (let i = 0; i < n; i++) add(rec[rid].slots[0], rid);
+  for (const [rid, n] of entries) if (rec[rid].slots.length === 1) { if (!counts[rec[rid].slots[0]]) overflow.push({ id: rid, unplaced: n }); else for (let i = 0; i < n; i++) add(rec[rid].slots[0], rid); } // a snack has no slot of its own
   for (const [rid, n] of entries) {
     if (rec[rid].slots.length === 1) continue;
     let unplaced = 0;
@@ -259,6 +343,42 @@ export function autoLayout(portions, recipes, cookDay = 0, days = [true, true, t
     }
   }
   return { grid, overflow };
+}
+
+// Lay the week out again. from = today: the days before it have gone, so their meals stay as they are and every other portion goes on the days from then on.
+// Once a day that has gone had a meal in it the plan is being changed, not made, so the meals still to come stay put too: one more portion takes a free slot,
+// one fewer comes out of the last day that has it. shuffle = the person asked for a new order. A snack somebody put in a slot always stays in that slot. Mutates w.
+export function layWeek(w, recipes, from = 0, shuffle = false) {
+  const rec = byId(recipes), days = w.days.map((on, i) => on && i >= from), gone = (w.grid || []).slice(0, from), running = !shuffle && gone.some((d) => SLOTS.some((s) => d[s]));
+  const left = { ...w.portions }, locked = {};
+  for (const d of gone) for (const s of SLOTS) if (isRecipeCell(d[s])) left[d[s]] -= 1;
+  (w.grid || []).forEach((d, i) => { if (days[i]) for (const s of SLOTS) { const v = d[s]; if (isOut(v) || isTub(v)) locked[`${i}-${s}`] = v; else if ((running || rec[v]?.slots.every((x) => !SLOTS.includes(x))) && left[v] > 0) { locked[`${i}-${s}`] = v; left[v] -= 1; } } });
+  let { grid, overflow } = autoLayout(left, recipes, w.cookDay, days, locked); const over = overflow.length > 0;
+  // The week can't hold more than its slots: trim portions to what fits rather than carrying phantom extras.
+  if (over) { const fit = gridCounts(grid); for (const v of Object.values(locked)) if (isRecipeCell(v)) fit[v] -= 1; ({ grid, overflow } = autoLayout(fit, recipes, w.cookDay, days, locked)); }
+  gone.forEach((d, i) => { for (const s of SLOTS) grid[i][s] = isRecipeCell(d[s]) && !rec[d[s]] ? null : d[s]; }); // a deleted recipe has nothing left to show
+  const at = (g, k) => g?.[+k[0]]?.[k.slice(2)], old = Object.keys(w.fresh || {}).map((k) => [k, at(w.grid, k)]).filter(([, id]) => isRecipeCell(id));
+  w.grid = grid; w.overflow = overflow; if (over || from) w.portions = gridCounts(grid);
+  // "Made fresh" belongs to the meal: if the meals were laid out again its tick goes with it, to the one kept longest after the cook.
+  w.fresh = {}; for (const [k, id] of old) if (at(grid, k) === id) w.fresh[k] = true;
+  const age = (i) => (w.cookDay !== 6 && i < w.cookDay ? -1 : cookAge(i, w.cookDay)); // eaten before the cook: last choice
+  if (!running) for (const [k, id] of old) if (at(grid, k) !== id) {
+    const to = grid.flatMap((d, i) => SLOTS.map((s) => [i, s])).filter(([i, s]) => i >= from && grid[i][s] === id && !w.fresh[`${i}-${s}`]).sort(([a], [b]) => age(b) - age(a))[0];
+    if (to) w.fresh[to.join('-')] = true;
+  }
+}
+// Skip a day, or put it back. Its own meals wait in w.skipped, so nothing else in the week moves and they come back with the day. A freezer tub goes back to the
+// freezer meanwhile. ok(id) = may this meal come back? Mutates w and tubs.
+export function toggleDay(w, i, tubs = {}, ok = () => true) {
+  const day = { breakfast: null, lunch: null, dinner: null }, was = w.skipped?.[i];
+  if (w.days[i]) {
+    (w.skipped ||= {})[i] = { meals: w.grid[i], fresh: SLOTS.filter((s) => w.fresh?.[`${i}-${s}`]) };
+    for (const s of SLOTS) { const v = w.grid[i][s]; if (isTub(v)) tubs[tubRecipe(v)] = (tubs[tubRecipe(v)] || 0) + 1; delete w.fresh?.[`${i}-${s}`]; }
+  } else if (was) {
+    for (const s of SLOTS) { const v = was.meals?.[s]; if (isOut(v)) day[s] = v; else if (isTub(v)) { if (tubs[tubRecipe(v)] > 0) { tubs[tubRecipe(v)] -= 1; day[s] = v; } } else if (v && ok(v)) { day[s] = v; if (was.fresh?.includes(s)) (w.fresh ||= {})[`${i}-${s}`] = true; } }
+    delete w.skipped[i];
+  }
+  w.days[i] = !w.days[i]; w.grid[i] = day; w.portions = gridCounts(w.grid); w.overflow = [];
 }
 
 // Day-by-day pick for one slot. The k-th pick is eaten k + startAge days after the cook (startAge 1 for the Sunday-before cook: Monday is day 1).
@@ -306,6 +426,8 @@ export function gridStats(grid, recipes, ingredients, extra = { protein: 0, kcal
 // ---------- storage ----------
 // Days between the cook and eating on day d. Sunday cooks happen the day before the week starts, so Mon = 1 … Sun = 7.
 export const cookAge = (d, cookDay) => (cookDay === 6 ? d + 1 : (d - cookDay + 7) % 7);
+// Eaten before the cook, so there is no tub for it: an earlier day of the week, or breakfast and lunch on the day itself (you cook "tonight"). The app makes those fresh (freshMap).
+export const beforeCook = (d, slot, cookDay) => cookDay !== 6 && (d < cookDay || (d === cookDay && slot !== 'dinner'));
 // cookDay: index into DAYS (0 = Monday, 6 = Sunday). Portions eaten within fridgeDays of cooking go in the fridge.
 export function tubPlan(recipe, grid, cookDay = 0, fresh = {}) {
   const days = [];
@@ -321,6 +443,27 @@ export function tubPlan(recipe, grid, cookDay = 0, fresh = {}) {
   const eatBy = DAYS[(cookDay + recipe.fridgeDays - 1) % 7];
   return { total: days.length, fridge, freezer, late, eatBy };
 }
+
+// A planned portion that was not eaten: is it still good to keep? Days count from the week's own Monday (0), so today can be 7 or more.
+// frozen = it was boxed for the freezer, and only the person knows if it is still in there. freeze = it has been in the fridge, is not past its eat-by day, and freezes.
+export function uneatenTub(recipe, cell, day, cookDay, fresh, today) {
+  const age = fresh || !recipe.cookMinutes ? 0 : cookAge(day, cookDay);
+  if (isTub(cell) || (age && age >= recipe.fridgeDays && recipe.freezer)) return { frozen: true };
+  const eatBy = day - age + Math.max(1, recipe.fridgeDays) - 1; return { eatBy, past: today > eatBy, freeze: recipe.freezer && today <= eatBy };
+}
+// Cooked rice keeps ONE day in the fridge: the day it is cooked (fridge day 1) and the next. What is eaten later than that is frozen, or cooked on the day when the
+// dish does not freeze (notFromBatch). Known by the ingredient's name, so a person's own recipe, a shared one and a changed one follow the same rule.
+const RICE = /\b(rice|basmati|arborio|risotto|paella)\b/i, NOT_RICE = /noodle|cake|vinegar|paper|wine|flour|cracker|krispies|cauliflower|milk/i;
+export const isRice = (item) => RICE.test(item?.name || '') && !NOT_RICE.test(item.name);
+export function riceKeeps(recipe, ingredients) {
+  const ing = byId(ingredients); if (!(recipe.ingredients || []).some((x) => isRice(ing[x.id]))) return recipe;
+  return { ...recipe, rice: true, fridgeDays: Math.min(recipe.fridgeDays, 2) };
+}
+/** a rice dish that does not freeze, eaten later than the batch keeps: that portion is cooked on the day */
+export const notFromBatch = (recipe, d, cookDay) => !!recipe?.rice && !recipe.freezer && recipe.cookMinutes > 0 && cookAge(d, cookDay) >= recipe.fridgeDays;
+/** how long to say it keeps, in days (1 for rice), and in words */
+export const keepsDays = (recipe) => (recipe.rice ? Math.min(1, recipe.fridgeDays) : recipe.fridgeDays);
+export const keepsFor = (recipe) => { const n = keepsDays(recipe); return `${n} day${n === 1 ? '' : 's'}`; };
 
 export function runSheet(portions, recipes) {
   const rec = byId(recipes);

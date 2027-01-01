@@ -44,17 +44,19 @@ async function saveToCache(blob, fileName) {
 export const NOTE = { SHOP: 1001, COOK: 1002, TIMER: 2001 };
 // The app counts days Monday = 0 … Sunday = 6. iOS counts Sunday = 1 … Saturday = 7.
 export const iosWeekday = (dayIdx) => ((((dayIdx % 7) + 7) % 7 + 1) % 7) + 1;
-// Two a week: the evening before cook day ("do the shop") and the morning of it ("time to cook").
+// Two a week: the evening before cook day ("do the shop") and the morning of it ("time to cook"). They repeat every week, planned or not, so they promise nothing.
 export function reminderPlan(cookDay, { recipes = 0 } = {}) {
   const n = recipes > 0 ? `${recipes} recipe${recipes === 1 ? '' : 's'}` : 'your week';
   return [
-    { id: NOTE.SHOP, title: 'Shop for tomorrow\'s cook', body: 'Your list is ready, cheapest shop first.', schedule: { on: { weekday: iosWeekday(cookDay - 1), hour: 17, minute: 0 }, allowWhileIdle: true } },
+    { id: NOTE.SHOP, title: 'Shop for tomorrow\'s cook', body: 'Open FU£L for your list, or to plan the week first.', schedule: { on: { weekday: iosWeekday(cookDay - 1), hour: 17, minute: 0 }, allowWhileIdle: true } },
     { id: NOTE.COOK, title: 'Cook day', body: `Time to cook ${n}. Open FU£L for the order to do it in.`, schedule: { on: { weekday: iosWeekday(cookDay), hour: 10, minute: 0 }, allowWhileIdle: true } },
   ];
 }
 export function timerNote(endMs, what) {
   return { id: NOTE.TIMER, title: 'Time is up', body: what ? `${what}: your timer has finished.` : 'Your cooking timer has finished.', schedule: { at: new Date(endMs), allowWhileIdle: true } };
 }
+// iOS shows a note without a sound unless it names one. There is no sound file: for a name with no file, iOS plays the phone's own alert sound.
+const ring = (n) => ({ ...n, sound: 'default' });
 // Asks iOS for permission the first time. True if notifications may be shown.
 export async function notifyAllowed(ask = true) {
   const N = plugin('LocalNotifications'); if (!N) return false;
@@ -66,7 +68,7 @@ export async function setReminders(on, cookDay, info) {
     await N.cancel({ notifications: [{ id: NOTE.SHOP }, { id: NOTE.COOK }] });
     if (!on) return true;
     if (!(await notifyAllowed(true))) return false;
-    await N.schedule({ notifications: reminderPlan(cookDay, info) }); return true;
+    await N.schedule({ notifications: reminderPlan(cookDay, info).map(ring) }); return true;
   } catch { return false; }
 }
 // A cooking timer that still goes off when the phone is locked or the app is in the background (a web page cannot do that).
@@ -76,6 +78,22 @@ export async function setTimerNote(endMs, what) {
     await N.cancel({ notifications: [{ id: NOTE.TIMER }] });
     if (!endMs || endMs <= Date.now()) return true;
     if (!(await notifyAllowed(true))) return false;
-    await N.schedule({ notifications: [timerNote(endMs, what)] }); return true;
+    await N.schedule({ notifications: [ring(timerNote(endMs, what))] }); return true;
   } catch { return false; }
+}
+
+// ---- a note that stays on this phone even if FU£L is deleted and put back: the iOS Keychain (ios/App/App/FuelDevicePlugin.swift) ----
+// Used for one thing so far: "this phone has had its free trial" (iap.js). Kept on this device only: not synced through iCloud, not
+// moved to a new phone, not tied to an account or an email. Without the plugin (the website, the tests, an older build) it falls back
+// to localStorage, which deleting the app clears.
+const FLAG = 'fuel:device:';
+export async function deviceFlag(key) {
+  let local = false; try { local = localStorage.getItem(FLAG + key) === '1'; } catch {}
+  const K = plugin('FuelDevice'); if (!K) return local;
+  try { const r = await K.get({ key }); return local || r?.value === '1'; } catch { return local; }
+}
+export async function setDeviceFlag(key, on = true) {
+  try { if (on) localStorage.setItem(FLAG + key, '1'); else localStorage.removeItem(FLAG + key); } catch {}
+  const K = plugin('FuelDevice'); if (!K) return false;
+  try { if (on) await K.set({ key, value: '1' }); else await K.remove({ key }); return true; } catch { return false; }
 }
