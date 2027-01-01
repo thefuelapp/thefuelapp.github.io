@@ -1,6 +1,6 @@
 # Launch steps: only the things Cameron has to do
 
-Written 30 December 2026, now for version v111 (v110 plus the calorie calculator, added 1 January 2027). Two separate launches: the **website** can go first, the **App Store** later. Do each list in order.
+Written 30 December 2026, now for version v112 (v110 plus the calorie calculator, the likes, kitchen and people questions, and refreshed Aldi and ASDA prices, added 1 January 2027). Two separate launches: the **website** can go first, the **App Store** later. Do each list in order.
 
 - **Laptop** = can be done away from home. **Mac mini** = only at home.
 - Supabase project: `htdmdthyrehhvzflajuk`. SQL goes in Supabase → SQL Editor → New query → paste → Run. Each should say "Success".
@@ -22,6 +22,8 @@ git -C ~/Projects/fuel-ios fetch && git -C ~/Projects/fuel-ios worktree add ~/fu
 ---
 
 ## B. Website launch
+
+**Checked 1 January 2027, from outside with the public key:** `growth.sql`, `growth-2.sql` and a `hardening.sql` are on the live database. `growth-3.sql`, `prices.sql`, `shared-plans.sql` and `community.sql` are not. The website does not need those four to work: until they are run it hides Lock-In, the January Challenge, "Share a link to this week" and "Price wrong?". So B8 can go before B1 to B3; they then switch those features on.
 
 ### Database (Laptop)
 
@@ -75,7 +77,7 @@ If the signing secret changes, copy it and run `~/fuel-launch/tools/set-stripe-s
 
 **B8. Merge it.** On GitHub: New pull request, `feat/launch-candidate` into `main`, wait for the green tick, then **Merge** (a merge commit, not squash). It is live a few minutes later. Do not merge #144 (v104) before or after it: they clash. Do not merge the older open pull requests either: their fixes are already in here.
 
-**B9. Check it on your own phone.** Open the app, close it, open it again. More → What is new should say **v111**. Home offers the calorie calculator once. Plan a week, tick something on Shop, sign out and in.
+**B9. Check it on your own phone.** Open the app, close it, open it again. More → What is new should say **v112**. Home offers the calorie calculator once. Plan a week, tick something on Shop, sign out and in.
 
 **B10. Now the "3 mates" rule** (a mate counts once they have planned a week **and** made an account). Run both, in this order, then `CHECK-AFTER-LAUNCH.sql` again: every line should be `true`.
 ```sh

@@ -1,0 +1,4475 @@
+{
+ "aldi: almond_milk: Actileaf UHT Unsweetened Almond Drink 1l": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/actileaf-uht-unsweetened-almond-drink-000000000000417610"
+ },
+ "aldi: almonds: The Foodie Market Whole Almonds 200g": {
+  "price": 1.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-foodie-market-whole-almonds-000000000000384091"
+ },
+ "aldi: apples: Everyday Essentials Wonky Apples 6 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-wonky-apples-000000000000491850"
+ },
+ "aldi: avocado: Nature's Pick Ripe & Ready Hass Avocados 2 Pack": {
+  "price": 1.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-ripe-ready-hass-avocados-000000000000264102"
+ },
+ "aldi: baby_potatoes: Nature's Pick British Baby Potatoes 1kg": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-british-baby-potatoes-000000000000339748"
+ },
+ "aldi: bacon: Everyday Essentials Smoked Back Bacon Rashers 290g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-smoked-back-bacon-rashers-000000000387996003"
+ },
+ "aldi: bagels: Village Bakery Original Bagels 5 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/village-bakery-original-bagels-000000000000383950"
+ },
+ "aldi: baked_beans: Everyday Essentials Baked Beans in Tomato Sauce 410g": {
+  "price": 0.26,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.27,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-baked-beans-in-tomato-sauce-000000000000541280"
+ },
+ "aldi: baking_powder: The Pantry Baking Powder 200g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-baking-powder-000000000387015001"
+ },
+ "aldi: balsamic: The Deli Balsamic Vinegar of Modena 500ml": {
+  "price": 1.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-deli-balsamic-vinegar-of-modena-000000000000335643"
+ },
+ "aldi: banana: Nature's Pick Bananas 5 Pack": {
+  "price": 0.78,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.78,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-bananas-000000000000267180"
+ },
+ "aldi: basil: Ready, Set…cook! Cut Basil 30g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-cut-basil-000000000000339815"
+ },
+ "aldi: basmati: Worldwide Foods Basmati Rice 1kg": {
+  "price": 1.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/worldwide-foods-basmati-rice-000000000000262344"
+ },
+ "aldi: bbq_sauce: Bramwells BBQ Sauce 460g": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-bbq-sauce-000000000000540095"
+ },
+ "aldi: beef_bowl: Ashfields British Lean Beef Steak Mince 5% Fat 500g": {
+  "price": 5.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.05,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-lean-beef-steak-mince-5-fat-000000000000575278"
+ },
+ "aldi: beef_bowl: Ashfields British Lean Beef Steak Mince 5% Fat 750g": {
+  "price": 7.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 7.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-lean-beef-steak-mince-5-fat-000000000000575288"
+ },
+ "aldi: beef_burgers: Oakhurst Beef Burgers 6 Pack": {
+  "price": 2.35,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/oakhurst-beef-burgers-6-pack-000000000369571002"
+ },
+ "aldi: beef_jerky: Snackrite Beef Jerky 35g": {
+  "price": 1.35,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.35,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/snackrite-beef-jerky-35g-000000000650043001"
+ },
+ "aldi: beef_mince_5: Ashfields British Lean Beef Steak Mince 5% Fat 500g": {
+  "price": 5.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.05,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-lean-beef-steak-mince-5-fat-000000000000575278"
+ },
+ "aldi: beef_mince_5: Ashfields British Lean Beef Steak Mince 5% Fat 750g": {
+  "price": 7.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 7.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-lean-beef-steak-mince-5-fat-000000000000575288"
+ },
+ "aldi: beetroot: Nature's Pick Cooked Beetroot 500g": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.66,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-cooked-beetroot-000000000000339762"
+ },
+ "aldi: bicarb: The Pantry Bicarbonate Of Soda 200g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-bicarbonate-of-soda-000000000387015002"
+ },
+ "aldi: black_beans: Four Seasons Tinned Black Beans 400g": {
+  "price": 0.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-tinned-black-beans-000000000627180001"
+ },
+ "aldi: black_pepper: Ready, Set…cook! Ground Black Pepper 100g": {
+  "price": 1.59,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.59,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-ground-black-pepper-000000000335929003"
+ },
+ "aldi: blueberries: Nature's Pick Blueberries 500g": {
+  "price": 3.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.99,
+   "read": "2026-09-14"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-blueberries-000000000000633727"
+ },
+ "aldi: broccoli: Four Seasons Broccoli Florets 1kg": {
+  "price": 1.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.19,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-broccoli-florets-000000000275878002"
+ },
+ "aldi: butter: Cowbelle British Salted Butter 250g": {
+  "price": 1.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cowbelle-british-salted-butter-250g-000000000000416554"
+ },
+ "aldi: butternut: Nature's Pick Butternut Squash Each 1 Pack": {
+  "price": 1.09,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-butternut-squash-each-000000000000339783"
+ },
+ "aldi: cabbage: Nature's Pick Sweetheart Cabbage 1 Pack": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-sweetheart-cabbage-000000000000339995"
+ },
+ "aldi: carrots: Nature's Pick Carrots 1kg": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-carrots-000000000000339791"
+ },
+ "aldi: cashews: The Foodie Market Cashew Nuts 200g": {
+  "price": 1.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-foodie-market-cashew-nuts-000000000000384094"
+ },
+ "aldi: cauliflower: Nature's Pick British Cauliflower 1 Pack": {
+  "price": 1.18,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.18,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-british-cauliflower-000000000000334794"
+ },
+ "aldi: cayenne: Ready, Set…cook! Cayenne Pepper 36g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-cayenne-pepper-000000000000602867"
+ },
+ "aldi: celery: Nature's Pick Celery 1 Pack": {
+  "price": 0.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.74,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-celery-000000000000339795"
+ },
+ "aldi: cheddar: Emporium British Mature Cheddar Cheese 400g": {
+  "price": 2.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-british-mature-cheddar-cheese-000000000000522537"
+ },
+ "aldi: cheddar: Emporium Grated Mature Cheddar 250g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-grated-mature-cheddar-000000000000416860"
+ },
+ "aldi: cheddar_mozzarella: Emporium Grated Cheddar & Mozzarella Cheese Mix 250g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.89,
+   "read": "2026-10-27"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-grated-cheddar-mozzarella-cheese-mix-000000000563000002"
+ },
+ "aldi: cheese_portions: Original Mini Babybels 10 Pack": {
+  "price": 2.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/babybel-original-mini-babybels-10-pack-000000000622124001"
+ },
+ "aldi: cheese_slices: Emporium Cheese Slices 8 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-cheese-slices-8-pack-000000000282227001"
+ },
+ "aldi: cherry_tomatoes: Nature's Pick Cherry Tomatoes 330g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-cherry-tomatoes-000000000000275529"
+ },
+ "aldi: chia_seeds: The Foodie Market Whole Chia Seeds 200g": {
+  "price": 1.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-foodie-market-whole-chia-seeds-000000000386021001"
+ },
+ "aldi: chicken_breast: Ashfields Chicken Breast Fillets 1kg": {
+  "price": 6.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 6.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-chicken-breast-fillets-000000000000387924"
+ },
+ "aldi: chicken_breast: Ashfields Chicken Breast Fillets 2kg": {
+  "price": 12.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 12.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-chicken-breast-fillets-000000000000386210"
+ },
+ "aldi: chicken_breast: Everyday Essentials Chicken Breast Fillets 1kg": {
+  "price": 4.24,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-chicken-breast-fillets-000000000000365448"
+ },
+ "aldi: chicken_mince: Ashfields Lean Chicken Mince 5% Fat 500g": {
+  "price": 2.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-lean-chicken-mince-5-fat-000000000451260002"
+ },
+ "aldi: chicken_thigh: Ashfields Chicken Thigh Fillets 600g": {
+  "price": 4.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-chicken-thigh-fillets-000000000000416054"
+ },
+ "aldi: chicken_thigh: Ashfields Chicken Thigh Fillets 900g": {
+  "price": 5.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-chicken-thigh-fillets-000000000000383807"
+ },
+ "aldi: chicken_wings: Ashfields Chicken Wings 1kg": {
+  "price": 2.09,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.05,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-chicken-wings-000000000000382085"
+ },
+ "aldi: chilli: Nature's Pick Red Chillies 70g": {
+  "price": 0.59,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-red-chillies-000000000791644002"
+ },
+ "aldi: chilli_flakes: Ready, Set…Cook! Crushed Chillies 29g": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-crushed-chillies-000000000000335923"
+ },
+ "aldi: chilli_powder: Ready, Set…Cook! Chilli Powder 40g": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-chilli-powder-000000000000335984"
+ },
+ "aldi: chopped_tomatoes: Everyday Essentials Chopped Tomatoes in Tomato Juice 400g": {
+  "price": 0.43,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.43,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-chopped-tomatoes-in-tomato-juice-000000000000278702"
+ },
+ "aldi: chorizo: The Deli Spanish Chorizo 120g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-deli-spanish-chorizo-000000000403842002"
+ },
+ "aldi: cocoa: The Pantry Cocoa Powder 250g": {
+  "price": 2.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-cocoa-powder-000000000000760817"
+ },
+ "aldi: coconut_milk: Asia Green Garden Coconut Milk 400ml Full Fat": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-green-garden-coconut-milk-400ml-full-fat-000000000635586001"
+ },
+ "aldi: cod: The Fishmonger Cod Fillets 360g": {
+  "price": 3.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-fishmonger-cod-fillets-000000000275439002"
+ },
+ "aldi: coffee: Barissimo Instant Coffee 200g": {
+  "price": 2.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/barissimo-instant-coffee-000000000000634319"
+ },
+ "aldi: coriander: Ready, Set…cook! British Cut Coriander 30g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-british-cut-coriander-000000000000339817"
+ },
+ "aldi: cornflour: The Pantry Cornflour 400g": {
+  "price": 1.35,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.35,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-cornflour-000000000000675134"
+ },
+ "aldi: cottage_cheese: Everyday Essentials Low Fat Cottage Cheese 300g": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-low-fat-cottage-cheese-000000000000416217"
+ },
+ "aldi: courgette: Nature's Pick Courgettes 500g": {
+  "price": 1.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-courgettes-000000000000339808"
+ },
+ "aldi: cream_cheese: Emporium Reduced Fat Soft Cheese Lighter 200g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-reduced-fat-soft-cheese-lighter-000000000422498002"
+ },
+ "aldi: crumpets: Village Bakery Crumpets 6 Pack": {
+  "price": 0.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/village-bakery-crumpets-6-pack-000000000000499730"
+ },
+ "aldi: cucumber: Nature's Pick Cucumber 1 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-cucumber-000000000000273659"
+ },
+ "aldi: cumin: Ready, Set…Cook! Cumin 40g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-cumin-000000000000335731"
+ },
+ "aldi: curry_paste: Ready, Set…Cook! Thai Red Curry Paste 180g": {
+  "price": 1.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-thai-red-curry-paste-000000000736780004"
+ },
+ "aldi: curry_powder: Ready, Set…Cook! Mild Curry Powder 90g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-mild-curry-powder-000000000336690002"
+ },
+ "aldi: dark_chocolate: Everyday Essentials Dark Chocolate 100g": {
+  "price": 0.59,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.59,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-dark-chocolate-100g-000000000399529002"
+ },
+ "aldi: dates: The Foodie Market Pitted Dates 500g": {
+  "price": 2.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-foodie-market-pitted-dates-000000000495089002"
+ },
+ "aldi: diced_beef: Ashfields British Diced Beef 700g": {
+  "price": 7.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 7.59,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-diced-beef-000000000000387587"
+ },
+ "aldi: double_cream: Cowbelle Fresh British Double Cream 300ml": {
+  "price": 1.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cowbelle-fresh-british-double-cream-000000000000416559"
+ },
+ "aldi: egg: Merevale British Free Range Mixed Weight Eggs 15 Pack": {
+  "price": 2.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/merevale-british-free-range-mixed-weight-eggs-15-pack-000000000000417635"
+ },
+ "aldi: egg: Merevale British Medium Free Range Eggs 12 Pack": {
+  "price": 2.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/merevale-british-medium-free-range-eggs-12-pack-000000000000417633"
+ },
+ "aldi: egg: Merevale Free Range Eggs 6 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/merevale-free-range-eggs-6-pack-000000000000548465"
+ },
+ "aldi: egg_noodles: Ready, Set…cook! Egg Noodles 410g": {
+  "price": 1.09,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-egg-noodles-000000000000339840"
+ },
+ "aldi: eggs_free_range: Merevale Free Range Eggs 6 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/merevale-free-range-eggs-6-pack-000000000000548465"
+ },
+ "aldi: fajita_seasoning: Ready, Set…cook! Fajita Mix Seasonings 50g": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-fajita-mix-seasonings-000000000738492002"
+ },
+ "aldi: feta: Emporium Greek Feta 200g": {
+  "price": 1.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-greek-feta-000000000000557625"
+ },
+ "aldi: fish_fingers: Everyday Essentials Fish Fingers 10 Pack": {
+  "price": 0.8,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.8,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-fish-fingers-10-pack-000000000000473275"
+ },
+ "aldi: flour: The Pantry Plain Flour 1500g": {
+  "price": 0.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.7,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-plain-flour-000000000000382617"
+ },
+ "aldi: frozen_blueberries: Four Seasons Frozen Blueberries 400g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-frozen-blueberries-000000000000285771"
+ },
+ "aldi: frozen_broccoli: Nature's Pick British Broccoli 360g": {
+  "price": 0.86,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.86,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-british-broccoli-000000000000339776"
+ },
+ "aldi: frozen_chips: Four Seasons Straight Cut Chips 1500g": {
+  "price": 1.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-straight-cut-chips-000000000000370564"
+ },
+ "aldi: frozen_mango: Four Seasons Frozen Mango Chunks 500g": {
+  "price": 1.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-frozen-mango-chunks-000000000286757003"
+ },
+ "aldi: frozen_peas: Four Seasons Garden Peas 900g": {
+  "price": 1.09,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-garden-peas-000000000000366805"
+ },
+ "aldi: frozen_raspberries: Four Seasons Frozen Raspberries 350g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-frozen-raspberries-000000000287524002"
+ },
+ "aldi: frozen_strawberries: Four Seasons Frozen Strawberries 350g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-frozen-strawberries-000000000287524001"
+ },
+ "aldi: fusilli: Cucina Fusilli Pasta 1kg": {
+  "price": 1.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.19,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-fusilli-pasta-1kg-000000000000308461"
+ },
+ "aldi: gammon: Freshcure Smoked Gammon Steaks 450g": {
+  "price": 2.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/freshcure-smoked-gammon-steaks-000000000405532001"
+ },
+ "aldi: garam_masala: Ready, Set…cook! Garam Malasa Powder 90g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-garam-malasa-powder-000000000336690003"
+ },
+ "aldi: garlic: Nature's Pick Garlic 4 Pack": {
+  "price": 0.87,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.87,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-garlic-000000000000273810"
+ },
+ "aldi: garlic_granules: Ready, Set…cook! Garlic Granules 52g": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-garlic-granules-000000000000335924"
+ },
+ "aldi: gnocchi: Cucina Gnocchi 500g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-gnocchi-500g-000000000635994003"
+ },
+ "aldi: granola: Harvest Morn Raisin & Almond Granola 1kg": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/harvest-morn-raisin-almond-granola-000000000335670001"
+ },
+ "aldi: grapes: Nature's Pick White Seedless Grapes 500g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-white-seedless-grapes-000000000000266267"
+ },
+ "aldi: gravy_granules: Quixo Onion Gravy Granules 300g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/quixo-onion-gravy-granules-000000000335846001"
+ },
+ "aldi: greek_yoghurt: Brooklea Authentic Greek Yogurt 1kg": {
+  "price": 3.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/brooklea-authentic-greek-yogurt-000000000656970001"
+ },
+ "aldi: green_beans: Nature's Pick Green Beans 220g": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-green-beans-000000000000339847"
+ },
+ "aldi: green_lentils_tin: Four Seasons Tinned Lentils 400g": {
+  "price": 0.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-tinned-lentils-000000000627180002"
+ },
+ "aldi: ground_ginger: Ready, Set…cook! Ground Ginger 31g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-ground-ginger-000000000000609378"
+ },
+ "aldi: halloumi: Emporium Halloumi plain 225g": {
+  "price": 1.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-halloumi-plain-225g-000000000000612513"
+ },
+ "aldi: ham: Ashfields Wafer Thin British Cooked Ham 40 Slices 400g": {
+  "price": 1.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-wafer-thin-british-cooked-ham-40-slices-000000000000404634"
+ },
+ "aldi: hash_browns: Four Seasons Hash Browns 750g": {
+  "price": 1.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-hash-browns-000000000000270164"
+ },
+ "aldi: hoisin: Asia Specialities Hoisin Sauce 295g": {
+  "price": 1.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-specialities-hoisin-sauce-000000000337196001"
+ },
+ "aldi: honey: Everyday Essentials Clear Honey 454g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-clear-honey-000000000000680177"
+ },
+ "aldi: honey: Grandessa Squeezy Honey 454g": {
+  "price": 1.35,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/grandessa-squeezy-honey-000000000000672171"
+ },
+ "aldi: hummus: The Deli Houmous 200g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-14"
+  },
+  "url": "https://www.aldi.co.uk/product/the-deli-houmous-000000000403915001"
+ },
+ "aldi: jalapenos: The Deli Green Sliced Jalapeños 110g": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-deli-green-sliced-jalapenos-000000000000335578"
+ },
+ "aldi: jam: Everyday Essentials Strawberry Jam 454g": {
+  "price": 0.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-strawberry-jam-000000000000335836"
+ },
+ "aldi: kale: Nature's Pick Scottish Shredded Kale 200g": {
+  "price": 0.88,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-scottish-shredded-kale-000000000000339974"
+ },
+ "aldi: ketchup: Bramwells Tomato Ketchup 550g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-tomato-ketchup-000000000000575453"
+ },
+ "aldi: kidney_beans: Everyday Essentials Red Kidney Beans 260g": {
+  "price": 0.33,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.35,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-red-kidney-beans-000000000000623466"
+ },
+ "aldi: kiwi: Nature's Pick Kiwis 6 Pack": {
+  "price": 1.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-kiwis-6-pack-000000000000263719"
+ },
+ "aldi: lamb_chops: Ashfields British Lamb Chops 340g": {
+  "price": 5.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.59,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-lamb-chops-000000000661917001"
+ },
+ "aldi: lamb_mince: Ashfields British Lamb Mince 20% Fat 480g": {
+  "price": 5.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-lamb-mince-20-fat-000000000000575324"
+ },
+ "aldi: lasagne_sheets: Cucina Lasagne Sheets 500g": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-lasagne-sheets-000000000000305855"
+ },
+ "aldi: leek: Nature's Pick British Leeks 500g": {
+  "price": 1.37,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.37,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-british-leeks-000000000000339864"
+ },
+ "aldi: lemon: Everyday Essentials Wonky Lemons 4 Pack": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-wonky-lemons-000000000000268496"
+ },
+ "aldi: lettuce: Nature's Pick Iceberg Lettuce 1 Pack": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-iceberg-lettuce-000000000000339848"
+ },
+ "aldi: light_coconut_milk: Asia Green Garden Coconut Milk 400ml Reduced Fat": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-10-27"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-green-garden-coconut-milk-400ml-reduced-fat-000000000635586002"
+ },
+ "aldi: light_mayo: Bramwells Squeezy Light Mayonnaise 500ml": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-squeezy-light-mayonnaise-000000000415629001"
+ },
+ "aldi: lime: Nature's Pick Limes 5 Pack": {
+  "price": 1.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-limes-000000000000285988"
+ },
+ "aldi: mango: Nature's Pick Large Mango 1 Pack": {
+  "price": 0.94,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.94,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-large-mango-000000000000264487"
+ },
+ "aldi: maple_syrup: Specially Selected Maple Syrup 250ml": {
+  "price": 3.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/specially-selected-maple-syrup-000000000000263232"
+ },
+ "aldi: mayo: Bramwells Real Mayonnaise 500ml": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-real-mayonnaise-000000000279901001"
+ },
+ "aldi: microwave_rice: Worldwide Foods Basmati Rice Pouch 250g": {
+  "price": 0.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/worldwide-foods-basmati-rice-pouch-000000000000334608"
+ },
+ "aldi: milk: Cowbelle British Semi Skimmed Milk 1.8% Fat 1140ml": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.2,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cowbelle-british-semi-skimmed-milk-1-8-fat-000000000416712001"
+ },
+ "aldi: milk: Cowbelle Semi Skimmed Milk 1.7% Fat 2270ml": {
+  "price": 1.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cowbelle-semi-skimmed-milk-1-7-fat-000000000000416770"
+ },
+ "aldi: mint: Ready, Set…Cook! Cut Mint 30g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-cut-mint-000000000000339818"
+ },
+ "aldi: mixed_nuts: The Foodie Market Mixed Nuts 200g": {
+  "price": 1.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-foodie-market-mixed-nuts-000000000000384145"
+ },
+ "aldi: mixed_veg: Four Seasons Mixed Vegetables 1kg": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-mixed-vegetables-000000000000366028"
+ },
+ "aldi: mozzarella: Emporium Grated Mozzarella 250g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-grated-mozzarella-000000000000280873"
+ },
+ "aldi: mushrooms_chestnut: Nature's Pick British Chestnut Mushrooms 250g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-british-chestnut-mushrooms-000000000000339800"
+ },
+ "aldi: mustard: Bramwells Dijon Mustard 200g": {
+  "price": 0.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-dijon-mustard-000000000335764003"
+ },
+ "aldi: naan: Bilash Plain Naan Breads 2 Pack": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bilash-plain-naan-breads-000000000000383275"
+ },
+ "aldi: natural_yoghurt: Everyday Essentials Fat Free Natural Yogurt 500g": {
+  "price": 0.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-fat-free-natural-yogurt-000000000000416735"
+ },
+ "aldi: oats: Everyday Essentials Porridge Oats 1kg": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-porridge-oats-000000000000337387"
+ },
+ "aldi: olive_oil: Solesta Olive Oil 1L": {
+  "price": 5.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/solesta-olive-oil-000000000000511100"
+ },
+ "aldi: onion: Nature's Pick Brown Onions 1kg": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-brown-onions-000000000000339777"
+ },
+ "aldi: onion_powder: Ready, Set…Cook! Onion Granules 36g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-onion-granules-000000000000490854"
+ },
+ "aldi: parmesan: Emporium Italian Grana Padano 200g": {
+  "price": 2.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-italian-grana-padano-000000000000284856"
+ },
+ "aldi: parsley: Ready, Set…Cook! Cut Parsley 30g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-cut-parsley-000000000000339820"
+ },
+ "aldi: passata: Specially Selected Nature Passata Rustica 690g": {
+  "price": 1.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/specially-selected-nature-passata-rustica-000000000435417003"
+ },
+ "aldi: peanut_butter: Grandessa Crunchy Peanut Butter 340g": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/grandessa-crunchy-peanut-butter-000000000283841002"
+ },
+ "aldi: peanuts: Everyday Essentials Roasted Salted Peanuts 200g": {
+  "price": 0.59,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.59,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-roasted-salted-peanuts-000000000000318128"
+ },
+ "aldi: penne: Cucina Penne Pasta 500g": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-penne-pasta-500g-000000000000308638"
+ },
+ "aldi: pepper: Nature's Pick Mixed Peppers 3 Pack": {
+  "price": 1.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-mixed-peppers-000000000000275392"
+ },
+ "aldi: pepper: Nature's Pick Red Pepper 1 Pack": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.7,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-red-pepper-000000000000275192"
+ },
+ "aldi: pepperoni: Cucina Hot Pepperoni 120g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-hot-pepperoni-000000000399316001"
+ },
+ "aldi: pesto: Cucina Basil Pesto 190g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-basil-pesto-000000000337284001"
+ },
+ "aldi: pitta: Village Bakery Wholemeal Pittas 6 Pack": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/village-bakery-wholemeal-pittas-6-pack-000000000000517423"
+ },
+ "aldi: pork_mince_5: Ashfields British Lean Pork Mince 5% Fat 500g": {
+  "price": 2.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-lean-pork-mince-5-fat-000000000000382110"
+ },
+ "aldi: prawns: The Fishmonger Cooked & Peeled Jumbo King Prawns 170g": {
+  "price": 2.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-fishmonger-cooked-peeled-jumbo-king-prawns-000000000592942002"
+ },
+ "aldi: protein_bar: Harvest Morn Peanut Flavour Vitamin & Protein Bar 3 Pack": {
+  "price": 2.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/harvest-morn-peanut-flavour-vitamin-protein-bar-3-pack-000000000481474001"
+ },
+ "aldi: protein_yogurt: Brooklea Vanilla Protein Yogurt 200g": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/brooklea-vanilla-protein-yogurt-000000000495858002"
+ },
+ "aldi: puff_pastry: The Pantry Ready Rolled Puff Pastry 320g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-ready-rolled-puff-pastry-000000000524778001"
+ },
+ "aldi: pumpkin_seeds: The Foodie Market Pumpkin Seeds 250g": {
+  "price": 1.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-foodie-market-pumpkin-seeds-000000000309975001"
+ },
+ "aldi: quorn_mince: Quorn Mince 420g": {
+  "price": 2.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/quorn-quorn-mince-000000000729314001"
+ },
+ "aldi: quorn_pieces: Quorn Pieces 420g": {
+  "price": 2.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/quorn-quorn-pieces-000000000729314003"
+ },
+ "aldi: rapeseed_oil: Specially Selected British Rapeseed Oil 500ml": {
+  "price": 2.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/specially-selected-british-rapeseed-oil-000000000000335573"
+ },
+ "aldi: red_leicester: Emporium British Red Leicester Cheese 400g": {
+  "price": 2.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/emporium-british-red-leicester-cheese-400g-000000000540856001"
+ },
+ "aldi: red_lentils: Worldwide Foods Red Lentils 500g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/worldwide-foods-red-lentils-000000000000336258"
+ },
+ "aldi: red_onion: Nature's Pick Large Red Onions 3 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-large-red-onions-000000000000339862"
+ },
+ "aldi: rice_cakes: Savour Bakes Multigrain Rice Cakes 130g": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/savour-bakes-multigrain-rice-cakes-000000000592284003"
+ },
+ "aldi: rocket: Nature's Pick Wild Rocket 60g": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-wild-rocket-000000000000340018"
+ },
+ "aldi: rosemary: Ready, Set…Cook! Rosemary 20g": {
+  "price": 0.59,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.59,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-rosemary-000000000000610264"
+ },
+ "aldi: rtd_protein_shake: Cowbelle Chocolate Flavoured Protein Milkshake 330ml": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cowbelle-chocolate-flavoured-protein-milkshake-000000000613392001"
+ },
+ "aldi: salad_bag: Nature's Pick Mixed Leaf Salad 200g": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-mixed-leaf-salad-200g-000000000000339886"
+ },
+ "aldi: salmon: The Fishmonger Boneless Salmon Fillets 4 Pack": {
+  "price": 6.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 6.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-fishmonger-boneless-salmon-fillets-4-pack-000000000000525810"
+ },
+ "aldi: salsa: Snackrite Mild Salsa Dip 300g": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/snackrite-mild-salsa-dip-000000000336730002"
+ },
+ "aldi: salt: Ready, Set…Cook! British Table Salt 750g": {
+  "price": 0.64,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-british-table-salt-000000000000335885"
+ },
+ "aldi: sardines_tin: The Fishmonger Sardines in Tomato Sauce 120g": {
+  "price": 0.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-fishmonger-sardines-in-tomato-sauce-000000000000517392"
+ },
+ "aldi: sausages: Ashfields Irish Style Pork Sausages 410g": {
+  "price": 1.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-irish-style-pork-sausages-000000000000600040"
+ },
+ "aldi: self_raising_flour: The Pantry Self Raising Flour 1500g": {
+  "price": 0.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.7,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-self-raising-flour-000000000000382618"
+ },
+ "aldi: sesame_seeds: Ready, Set…cook! Sesame Seeds 42g": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-sesame-seeds-000000000000559073"
+ },
+ "aldi: skyr: Brooklea Fat Free Greek Style Yogurt 1kg (Aldi has no natural skyr; ~10g protein/100g)": {
+  "price": 1.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/brooklea-fat-free-greek-style-yogurt-000000000422258001"
+ },
+ "aldi: smoked_paprika: Ready, Set…cook! Smoked Paprika 40g": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-smoked-paprika-000000000000575323"
+ },
+ "aldi: smoked_salmon: The Fishmonger Smoked Salmon Slices 200g": {
+  "price": 4.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-fishmonger-smoked-salmon-slices-000000000000308148"
+ },
+ "aldi: sour_cream: Cowbelle Fresh British Soured Cream 300ml": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cowbelle-fresh-british-soured-cream-000000000000416778"
+ },
+ "aldi: soy_sauce: Asia Specialities Light Soy Sauce 150ml": {
+  "price": 0.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-specialities-light-soy-sauce-000000000334630002"
+ },
+ "aldi: spaghetti: Cucina Spaghetti 500g": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-spaghetti-000000000000308641"
+ },
+ "aldi: sparkling_water: Aqua Vale Sparkling Water 4 Pack": {
+  "price": 1.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/aqua-vale-sparkling-water-4-pack-000000000000434138"
+ },
+ "aldi: spinach: Nature's Pick Baby Spinach 240g": {
+  "price": 1.09,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-baby-spinach-000000000000339750"
+ },
+ "aldi: squash: Sun Quench Mixed Fruit Squash No Added Sugar 1l": {
+  "price": 1.09,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/sun-quench-mixed-fruit-squash-no-added-sugar-000000000556545002"
+ },
+ "aldi: sriracha: Asia Specialities Sriracha 460ml": {
+  "price": 1.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-specialities-sriracha-000000000678506001"
+ },
+ "aldi: sriracha_mayo: Asia Specialities Sriracha Mayo 460ml": {
+  "price": 1.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-specialities-sriracha-mayo-000000000678506002"
+ },
+ "aldi: steak: Ashfields British Rump Steak 21 Day Matured 230g": {
+  "price": 3.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-rump-steak-21-day-matured-000000000000382070"
+ },
+ "aldi: stock_cube: Bramwells Chicken Stock Cubes 120g": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-chicken-stock-cubes-000000000723296002"
+ },
+ "aldi: stock_pots: Bramwells Chicken Stock Pots 4 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-14"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-chicken-stock-pots-4-pack-000000000000597174"
+ },
+ "aldi: sugar: The Pantry Caster Sugar 1kg": {
+  "price": 1.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-caster-sugar-000000000000382607"
+ },
+ "aldi: sweet_chilli: Asia Specialities Sweet Chilli Sauce 300g": {
+  "price": 1.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-specialities-sweet-chilli-sauce-000000000000335798"
+ },
+ "aldi: sweet_potato: Nature's Pick Sweet Potatoes 1kg": {
+  "price": 1.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.19,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-sweet-potatoes-000000000000272328"
+ },
+ "aldi: sweet_potato_fries: Four Seasons Sweet Potato Fries 500g": {
+  "price": 1.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-sweet-potato-fries-000000000000271030"
+ },
+ "aldi: sweetcorn: Four Seasons Supersweet Sweetcorn in Water 285g": {
+  "price": 0.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-supersweet-sweetcorn-in-water-000000000000274512"
+ },
+ "aldi: sweetcorn_tin: Four Seasons Sweetcorn 1kg": {
+  "price": 1.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/four-seasons-sweetcorn-000000000000262686"
+ },
+ "aldi: tagliatelle: Specially Selected Egg Tagliatelle 500g": {
+  "price": 1.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/specially-selected-egg-tagliatelle-000000000000476098"
+ },
+ "aldi: tea: Diplomat Red Label Tea Bags 160 Pack": {
+  "price": 1.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/diplomat-red-label-tea-bags-160-pack-000000000000336120"
+ },
+ "aldi: teriyaki: Asia Specialities Teriyaki Stir Fry Sauce 120g": {
+  "price": 0.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/asia-specialities-teriyaki-stir-fry-sauce-000000000337348006"
+ },
+ "aldi: thin_cut_steak: Everyday Essentials British Beef Steak 21 Day Matured 227g": {
+  "price": 3.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.19,
+   "read": "2026-10-27"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-british-beef-steak-21-day-matured-000000000000384519"
+ },
+ "aldi: tinned_potatoes: Everyday Essentials Peeled Potatoes in Water 360g": {
+  "price": 0.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-peeled-potatoes-in-water-000000000000335605"
+ },
+ "aldi: tomato_ketchup_reduced: Bramwells Reduced Salt & Sugar Ketchup 530g": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-reduced-salt-sugar-ketchup-000000000000488911"
+ },
+ "aldi: tomato_puree: Cucina Tomato Puree Double Concentrate 200g": {
+  "price": 0.59,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.59,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/cucina-tomato-puree-double-concentrate-000000000000679898"
+ },
+ "aldi: tomatoes: Nature's Pick Salad Tomatoes 6 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-salad-tomatoes-000000000000275569"
+ },
+ "aldi: tortilla_chips: Everyday Essentials Lightly Salted Tortilla Chips 200g": {
+  "price": 0.57,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.57,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-lightly-salted-tortilla-chips-200g-000000000000513723"
+ },
+ "aldi: tortilla_wraps_mini: Village Bakery Mini White Tortilla Wraps 8 Pack": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/village-bakery-mini-white-tortilla-wraps-000000000000384984"
+ },
+ "aldi: turkey_breast: Ashfields British Turkey Breast Steaks 2% Fat 380g": {
+  "price": 3.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-turkey-breast-steaks-2-fat-000000000000387722"
+ },
+ "aldi: turkey_mince: Ashfields British Turkey Mince 7% Fat 500g": {
+  "price": 2.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-british-turkey-mince-7-fat-000000000000386144"
+ },
+ "aldi: turmeric: Ready, Set…Cook! Ground Turmeric 40g": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ready-set-cook-ground-turmeric-000000000488554001"
+ },
+ "aldi: vanilla: The Pantry Madagascan Vanilla Extract 38ml": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-pantry-madagascan-vanilla-extract-000000000000470223"
+ },
+ "aldi: vegetable_oil: Solesta Vegetable Oil 1l": {
+  "price": 1.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/solesta-vegetable-oil-000000000000335872"
+ },
+ "aldi: walnuts: The Foodie Market Walnut Halves 200g": {
+  "price": 1.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-foodie-market-walnut-halves-000000000000384093"
+ },
+ "aldi: white_fish_frozen: Everyday Essentials White Fish Fillets 1kg": {
+  "price": 4.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/everyday-essentials-white-fish-fillets-1kg-000000000000629669"
+ },
+ "aldi: white_potatoes: Nature's Pick British  White Potatoes 2500g": {
+  "price": 1.74,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/nature-s-pick-british-white-potatoes-000000000000340016"
+ },
+ "aldi: white_wine_vinegar: The Deli White Wine Vinegar 500ml": {
+  "price": 1.59,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/the-deli-white-wine-vinegar-000000000337357003"
+ },
+ "aldi: whole_chicken: Ashfields Extra Large Whole Chicken 2150g": {
+  "price": 5.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/ashfields-extra-large-whole-chicken-000000000000591930"
+ },
+ "aldi: wholegrain_mustard: Bramwells Wholegrain Mustard 200g": {
+  "price": 0.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/bramwells-wholegrain-mustard-000000000335764001"
+ },
+ "aldi: wrap: Village Bakery White Tortilla Wraps 8 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.aldi.co.uk/product/village-bakery-white-tortilla-wraps-000000000000383422"
+ },
+ "asda: almond_milk: Plant Based by ASDA Almond Unsweetened 1 Litre 1l": {
+  "price": 1.27,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.37,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5759257"
+ },
+ "asda: almond_milk: Plant Based by ASDA Almond Unsweetened Drink 1 Litre 1l": {
+  "price": 1.27,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.2,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6170830"
+ },
+ "asda: almonds: ASDA Almonds 200g": {
+  "price": 1.98,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7359197"
+ },
+ "asda: apples: ASDA Apples 1.5kg": {
+  "price": 3.1,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9227412"
+ },
+ "asda: avocado: ASDA Large Avocado each": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.88,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5800817"
+ },
+ "asda: avocado: JUST ESSENTIALS by ASDA Avocados 4 Pack": {
+  "price": 1.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.29,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6399948"
+ },
+ "asda: baby_potatoes: ASDA Firm & Flavoursome Baby Potatoes 1kg": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/910265"
+ },
+ "asda: bacon: JUST ESSENTIALS by ASDA Smoked Back Bacon 300g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6367028"
+ },
+ "asda: baking_powder: BAKE by ASDA Baking Powder 170g": {
+  "price": 0.77,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.77,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7150976"
+ },
+ "asda: balsamic: ASDA Balsamic Vinegar of Modena 250ml": {
+  "price": 1.63,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.63,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/1554788"
+ },
+ "asda: banana: ASDA 6 Bananas 6 Pack": {
+  "price": 0.94,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.94,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9084493"
+ },
+ "asda: basil: ASDA Basil 30g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6753736"
+ },
+ "asda: basmati: ASDA Basmati White Rice 1kg": {
+  "price": 1.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/18631"
+ },
+ "asda: basmati: ASDA Basmati White Rice 2kg": {
+  "price": 3.6,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.6,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/203284"
+ },
+ "asda: bay_leaves: Rajah Bay Leaves Whole Spices 10g": {
+  "price": 1.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.42,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544203"
+ },
+ "asda: bbq_sauce: ASDA Classic BBQ Sauce 460g": {
+  "price": 1.1,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.05,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9058734"
+ },
+ "asda: beef_bowl: ASDA Beef Mince <5% Fat 1kg": {
+  "price": 9.87,
+  "read": "2027-01-01",
+  "was": {
+   "price": 9.53,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5591998"
+ },
+ "asda: beef_bowl: ASDA Beef Mince <5% Fat 500g": {
+  "price": 5.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5391423"
+ },
+ "asda: beef_burgers: ASDA 8 Smash Beef Burgers 680g": {
+  "price": 6.12,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.37,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9090049"
+ },
+ "asda: beef_jerky: Jack Link's Beef Jerky Original 60g": {
+  "price": 3.6,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.6,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9081599"
+ },
+ "asda: beef_mince_5: ASDA Beef Mince <5% Fat 1kg": {
+  "price": 9.87,
+  "read": "2027-01-01",
+  "was": {
+   "price": 9.53,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5591998"
+ },
+ "asda: beef_mince_5: ASDA Beef Mince <5% Fat 500g": {
+  "price": 5.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5391423"
+ },
+ "asda: beetroot: JUST ESSENTIALS by ASDA Just Essentials by Cooked Beetroot 500g": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.66,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7031612"
+ },
+ "asda: bicarb: BAKE by ASDA Bicarbonate of Soda 200g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7150978"
+ },
+ "asda: black_beans: ASDA Black Beans in Water 400g": {
+  "price": 0.46,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.46,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6038347"
+ },
+ "asda: black_pepper: Laila Black Pepper Ground 100g": {
+  "price": 1.03,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9283717"
+ },
+ "asda: blueberries: ASDA Blueberries 350g": {
+  "price": 2.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2471287"
+ },
+ "asda: bread: The Bakery at ASDA Wholemeal Medium Sliced 800g (~20 slices)": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-14"
+  },
+  "url": "https://www.asda.com/groceries/product/5718176"
+ },
+ "asda: breadcrumbs: ASDA Golden Breadcrumbs 175g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7674631"
+ },
+ "asda: broccoli: ASDA Broccoli Florets 1kg": {
+  "price": 1.44,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.44,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2027109"
+ },
+ "asda: brown_rice: ASDA Easy Cook Long Grain Brown Rice 1kg": {
+  "price": 2.64,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.64,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9132450"
+ },
+ "asda: brown_sugar: ASDA Dark Brown Sugar 500g": {
+  "price": 1.8,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.8,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6345325"
+ },
+ "asda: bulgur: ASDA Bulgur Wheat 500g": {
+  "price": 2.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5021669"
+ },
+ "asda: butter: ASDA British Salted Butter 250g": {
+  "price": 1.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3580294"
+ },
+ "asda: butter_beans: ASDA Butter Beans in Water 400g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5005344"
+ },
+ "asda: cajun: COOK by ASDA Cook Cajun Seasoning 58g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.1,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5399005"
+ },
+ "asda: cannellini: ASDA Cannellini Beans in Water 400g": {
+  "price": 0.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6038333"
+ },
+ "asda: capers: ASDA Tangy Capers 190g": {
+  "price": 2.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.2,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9000031"
+ },
+ "asda: cashews: ASDA Cashews 200g": {
+  "price": 1.98,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7359199"
+ },
+ "asda: cauliflower: ASDA Cauliflower Florets 1kg": {
+  "price": 1.54,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.54,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2027111"
+ },
+ "asda: cayenne: COOK by ASDA Cook Cayenne Chilli Pepper 40g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544324"
+ },
+ "asda: celery: ASDA Mild & Crunchy Celery Sticks 350g": {
+  "price": 1.26,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.26,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/1921729"
+ },
+ "asda: cheddar: ASDA British Mature Cheddar 400g": {
+  "price": 3.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.17,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6793868"
+ },
+ "asda: cheddar: Just Essentials by ASDA Mature White Cheddar 825g": {
+  "price": 4.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6300085"
+ },
+ "asda: cheddar: Just Essentials by ASDA White Cheddar 400g": {
+  "price": 2.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7498003"
+ },
+ "asda: cheese_portions: Mini Babybel Mini Original Cheese Snacks 10 x 20g": {
+  "price": 2.94,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.94,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/932662"
+ },
+ "asda: cheese_slices: ASDA Cheesy Slices 10 x 20g (200g)": {
+  "price": 1.24,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.24,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6655760"
+ },
+ "asda: cherry_tomatoes: ASDA Crunchy & Juicy Cherry Tomatoes 300g": {
+  "price": 0.97,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.97,
+   "read": "2026-09-14"
+  },
+  "url": "https://www.asda.com/groceries/product/9041476"
+ },
+ "asda: chia_seeds: ASDA Chia Seeds 150g": {
+  "price": 1.54,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.54,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5519935"
+ },
+ "asda: chicken_breast: ASDA Tender Chicken Breast Fillets 1.6kg": {
+  "price": 10.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 10.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5729008"
+ },
+ "asda: chicken_breast: ASDA Tender Chicken Breast Fillets 1kg": {
+  "price": 7.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 6.94,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4778498"
+ },
+ "asda: chicken_breast: ASDA Tender Chicken Breast Fillets 600g": {
+  "price": 4.57,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.52,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7648521"
+ },
+ "asda: chicken_drumsticks: ASDA Succulent Chicken Drumsticks 1.1kg": {
+  "price": 2.6,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.42,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4185360"
+ },
+ "asda: chicken_mince: ASDA Tender Chicken Mince 800g": {
+  "price": 4.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6877632"
+ },
+ "asda: chicken_thigh: ASDA Succulent Boneless Chicken Thigh Fillets 1kg": {
+  "price": 6.29,
+  "read": "2027-01-01",
+  "was": {
+   "price": 6.84,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6751571"
+ },
+ "asda: chickpeas: ASDA Chickpeas in Water 400g": {
+  "price": 0.52,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.41,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5016063"
+ },
+ "asda: chilli: ASDA Red Chillies (each)": {
+  "price": 0.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6698652"
+ },
+ "asda: chilli_flakes: ASDA Cook Chipotle Chilli Flakes 40g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5567823"
+ },
+ "asda: chilli_powder: COOK by ASDA Cook Hot Chilli Powder 100g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544260"
+ },
+ "asda: chopped_tomatoes: KTC Chopped Tomatoes in Tomato Juice 400g": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2303832"
+ },
+ "asda: chorizo: ASDA Cured Chorizo 110g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7452893"
+ },
+ "asda: cinnamon: COOK by ASDA Cook Ground Sweet Cinnamon 38g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6684574"
+ },
+ "asda: cocoa: Cadbury Hot Chocolate Cocoa Powder 500 g": {
+  "price": 3.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5719958"
+ },
+ "asda: coconut_cream: Blue Dragon Coconut Cream 250ml": {
+  "price": 1.71,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.71,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/1086325"
+ },
+ "asda: coconut_milk: ASDA Reduced Fat Coconut Milk 400ml": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7738250"
+ },
+ "asda: coconut_oil: ASDA Organic Extra Virgin Coconut Oil 283ml": {
+  "price": 2.68,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.68,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5496013"
+ },
+ "asda: cod: ASDA Cod Fillets by 320g": {
+  "price": 6.27,
+  "read": "2027-01-01",
+  "was": {
+   "price": 6.27,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9221543"
+ },
+ "asda: coriander: ASDA Coriander 30g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6753738"
+ },
+ "asda: corn_tortilla: ASDA Classico Enchilada Kit 550g": {
+  "price": 1.83,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.74,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9129661"
+ },
+ "asda: cornflour: BAKE by ASDA Bake by Cornflour 250g": {
+  "price": 1.08,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.03,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7637124"
+ },
+ "asda: cottage_cheese: ASDA Cottage Cheese 300g": {
+  "price": 1.58,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.58,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3369344"
+ },
+ "asda: courgette: ASDA Courgettes (Typically 0.35KG)": {
+  "price": 0.82,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.82,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/150567"
+ },
+ "asda: crackers_ryvita: Ryvita Crispbread Original Crackers 250g": {
+  "price": 1.58,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.58,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/1692772"
+ },
+ "asda: cream_cheese: ASDA Original Creamy Soft Cheese 200g": {
+  "price": 1.27,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.27,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3844549"
+ },
+ "asda: crumpets: The BAKERY at ASDA The Bakery 9 Crumpets 9 Pack": {
+  "price": 0.69,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.69,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4822266"
+ },
+ "asda: cucumber: ASDA Cucumber each": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/152446"
+ },
+ "asda: cumin: ASDA Cook Ground Cumin 41g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544313"
+ },
+ "asda: curry_paste: ASDA Red Thai Curry Paste 200g": {
+  "price": 2.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7714663"
+ },
+ "asda: curry_paste: Blue Dragon Thai Red Curry Paste 170g": {
+  "price": 2.17,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.18,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7563362"
+ },
+ "asda: curry_powder: Rajah Mild Madras Curry Powder Spice Blend 100g": {
+  "price": 1.05,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/20673"
+ },
+ "asda: curry_sauce_jar: Loyd Grossman Indian Tikka Masala Curry Medium Spice Cooking Sauce Jar 350g": {
+  "price": 3.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.84,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/1352990"
+ },
+ "asda: dates: ASDA Dates 500g": {
+  "price": 3.4,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.4,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4960065"
+ },
+ "asda: diced_beef: ASDA Tender Lean Diced Beef 400g": {
+  "price": 4.97,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.97,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4493047"
+ },
+ "asda: double_cream: ASDA Fresh Double Cream 600ml": {
+  "price": 3.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2208262"
+ },
+ "asda: edamame: ASDA Edamame Soya Beans 600g": {
+  "price": 3.42,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.42,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5542185"
+ },
+ "asda: egg: Just Essentials by ASDA 15 Eggs 805g": {
+  "price": 2.87,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.87,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9256990"
+ },
+ "asda: egg_whites: Two Chicks Free Range Egg White 500g": {
+  "price": 3.48,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.48,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7244703"
+ },
+ "asda: eggs_free_range: ASDA 12 Free Range Medium Eggs 12 Pack": {
+  "price": 2.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/1058519"
+ },
+ "asda: enchilada_sauce: Old El Paso Enchilada Cooking Sauce 340g": {
+  "price": 1.9,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.9,
+   "read": "2026-10-27"
+  },
+  "url": "https://www.asda.com/groceries/product/5034646"
+ },
+ "asda: fajita_seasoning: ASDA Sizzlin' Fajita Seasoning 30g": {
+  "price": 1.02,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.02,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9118444"
+ },
+ "asda: feta: ASDA Greek Feta Cubes 350g": {
+  "price": 2.76,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.76,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7690179"
+ },
+ "asda: fish_fingers: ASDA 10 Haddock Fish Fingers 300g": {
+  "price": 2.74,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.74,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9355844"
+ },
+ "asda: fish_sauce: Blue Dragon Fish Sauce 150ml": {
+  "price": 1.71,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.71,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6124298"
+ },
+ "asda: five_spice: COOK by ASDA Cook Chinese 5 Spice 30g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4938709"
+ },
+ "asda: flaxseed: Linwoods Organic Cold Milled Flaxseed 200g": {
+  "price": 3.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4990711"
+ },
+ "asda: flour: JUST ESSENTIALS by ASDA Just Essentials Plain Flour 1.5kg": {
+  "price": 0.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.7,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/22646"
+ },
+ "asda: frozen_blueberries: ASDA Blueberries 350g": {
+  "price": 2.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2471287"
+ },
+ "asda: frozen_broccoli: ASDA Broccoli Florets 1kg": {
+  "price": 1.44,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.44,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2027109"
+ },
+ "asda: frozen_chips: Exceptional by ASDA Exceptional by Triple Cooked Beef Dripping Skin-on Chunky Chips 750g": {
+  "price": 3.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9291872"
+ },
+ "asda: frozen_mango: ASDA Mango Chunks 500g": {
+  "price": 2.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5384295"
+ },
+ "asda: frozen_mixed_berries: ASDA Summer Fruits 500g": {
+  "price": 2.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2471297"
+ },
+ "asda: frozen_peas: ASDA Garden Peas 1kg": {
+  "price": 1.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.64,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2027521"
+ },
+ "asda: frozen_raspberries: ASDA Raspberries 300g": {
+  "price": 2.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7173394"
+ },
+ "asda: frozen_spinach: ASDA Chopped Spinach 900g": {
+  "price": 1.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7740687"
+ },
+ "asda: frozen_strawberries: ASDA Strawberries 350g": {
+  "price": 2.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6112880"
+ },
+ "asda: fusilli: ASDA Fusilli 3kg": {
+  "price": 3.47,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.8,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/977756"
+ },
+ "asda: gammon: Cookstown 2 Unsmoked Prime Gammon Steaks 400g": {
+  "price": 3.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2053119"
+ },
+ "asda: garam_masala: Laila Garam Masala 100g": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9283831"
+ },
+ "asda: garlic: ASDA Organic 3 Garlic 3 Pack": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/864843"
+ },
+ "asda: garlic_granules: ASDA Cook Garlic Granules 60g": {
+  "price": 1.18,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.18,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544320"
+ },
+ "asda: garlic_paste: KTC Minced Garlic Paste 210g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.38,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7647295"
+ },
+ "asda: gherkins: ASDA Sliced Pickled Gherkins 480g": {
+  "price": 2.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.2,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5904334"
+ },
+ "asda: ginger_garlic_paste: KTC Minced Ginger & Garlic Paste 210g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.38,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7647299"
+ },
+ "asda: gochujang: ASDA Gochujang Paste 200g": {
+  "price": 2.64,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.64,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9248870"
+ },
+ "asda: granola: ASDA Simply Granola 750g": {
+  "price": 2.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9374975"
+ },
+ "asda: grapes: JUST ESSENTIALS by ASDA Just Essentials Seedless Grapes 500g": {
+  "price": 1.37,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.37,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7052790"
+ },
+ "asda: gravy_granules: Goldenfry Original Beef Gravy Granules 300g": {
+  "price": 1.36,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.36,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7630599"
+ },
+ "asda: greek_yoghurt: ASDA Creamy Greek Style Yogurt 1kg": {
+  "price": 1.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.7,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3904264"
+ },
+ "asda: green_beans: ASDA Whole Green Beans 750g": {
+  "price": 1.08,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.08,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3843279"
+ },
+ "asda: green_lentils: ASDA Green Lentils 500g": {
+  "price": 2.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5021659"
+ },
+ "asda: green_lentils_tin: ASDA Green Lentils in Water 390g": {
+  "price": 0.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5794382"
+ },
+ "asda: ground_coriander: Laila Ground Coriander 100g": {
+  "price": 1.03,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9285186"
+ },
+ "asda: ground_ginger: Rajah Ginger Ground Spices 85g": {
+  "price": 1.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.42,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/1146213"
+ },
+ "asda: halloumi: ASDA Halloumi 225g": {
+  "price": 1.97,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.97,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6487115"
+ },
+ "asda: ham: JUST ESSENTIALS by ASDA Cooked Ham with Added Water 400g": {
+  "price": 1.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.9,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2622234"
+ },
+ "asda: harissa: ASDA Cook Harissa Paste 90g": {
+  "price": 2.1,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.9,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6685858"
+ },
+ "asda: hash_browns: ASDA Crispy Hash Browns 800g": {
+  "price": 2.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3843261"
+ },
+ "asda: hoisin: ASDA Hoisin Sauce 300g": {
+  "price": 2.42,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.3,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9384814"
+ },
+ "asda: honey: ASDA Runny Honey 340g": {
+  "price": 1.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.19,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5506364"
+ },
+ "asda: hot_sauce: Dunn's River Jamaican-Style Hot Sauce 85g": {
+  "price": 0.8,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.8,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/817123"
+ },
+ "asda: hummus: ASDA Classic Houmous 200g": {
+  "price": 1.3,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6743620"
+ },
+ "asda: italian_seasoning: Schwartz Spicy Italian Seasoning 42g": {
+  "price": 2.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/604328"
+ },
+ "asda: jalapenos: ASDA Sliced Green Jalapeños 340g": {
+  "price": 1.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.7,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4960197"
+ },
+ "asda: jam: ASDA Fruity Seedless Strawberry Jam 454g": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6722863"
+ },
+ "asda: jasmine_rice: ASDA Thai Jasmine Rice 500g": {
+  "price": 1.76,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.76,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6125972"
+ },
+ "asda: ketchup: ASDA Classic Tomato Ketchup 970g": {
+  "price": 1.53,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.53,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9058728"
+ },
+ "asda: kidney_beans: ASDA Red Kidney Beans in Water 400g": {
+  "price": 0.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.39,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5005360"
+ },
+ "asda: kiwi: JUST ESSENTIALS by ASDA Kiwis 6 Pack": {
+  "price": 1.19,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.19,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5797451"
+ },
+ "asda: lamb_chops: ASDA 2 Tender Lamb Leg Chops 320g": {
+  "price": 5.87,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.72,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7284711"
+ },
+ "asda: lamb_mince: ASDA Lamb Mince 400g": {
+  "price": 4.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6735426"
+ },
+ "asda: lasagne_sheets: ASDA Italian Inspired Lasagne Sheets 375g": {
+  "price": 0.72,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.72,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9228778"
+ },
+ "asda: leek: ASDA Mild & Sweet Trimmed Leeks 500g": {
+  "price": 1.37,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.37,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/800998"
+ },
+ "asda: lemon: ASDA Lemons each": {
+  "price": 0.37,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.37,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/618592"
+ },
+ "asda: lemon: JUST ESSENTIALS by ASDA Lemons 4 Pack": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5797459"
+ },
+ "asda: lettuce: ASDA Iceberg Lettuce 200g": {
+  "price": 0.64,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.64,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5796695"
+ },
+ "asda: light_coconut_milk: Island Sun Light Coconut Milk 400ml": {
+  "price": 0.98,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.98,
+   "read": "2026-10-27"
+  },
+  "url": "https://www.asda.com/groceries/product/3524457"
+ },
+ "asda: light_mayo: ASDA Classic Light Mayonnaise 500ml": {
+  "price": 0.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.89,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5893671"
+ },
+ "asda: lime: ASDA Limes each": {
+  "price": 0.23,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.23,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/618596"
+ },
+ "asda: mackerel_tin: ASDA Mackerel Fillets in Olive Oil 125g": {
+  "price": 1.52,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.3,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5492605"
+ },
+ "asda: mango: ASDA Mango Fingers 420g": {
+  "price": 3.87,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.87,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9123975"
+ },
+ "asda: maple_syrup: Exceptional by ASDA Canadian Amber Maple Syrup 250g": {
+  "price": 4.64,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6742862"
+ },
+ "asda: marmite: Marmite Yeast Extract Spread 250g": {
+  "price": 3.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/15127"
+ },
+ "asda: mayo: Heinz Light Mayonnaise 815g": {
+  "price": 3.88,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.88,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5452787"
+ },
+ "asda: meatballs_ready: ASDA 24 Beef Meatballs 672g": {
+  "price": 5.77,
+  "read": "2027-01-01",
+  "was": {
+   "price": 5.47,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6887612"
+ },
+ "asda: microwave_rice: Ben's Original Bens Original Golden Vegetable Microwave Rice 220g": {
+  "price": 1.4,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.32,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7696145"
+ },
+ "asda: milk: ASDA British Milk Semi Skimmed 4 Pints 4 pint": {
+  "price": 1.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/165468"
+ },
+ "asda: mint: ASDA Mint 30g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6753734"
+ },
+ "asda: mirin: COOK by ASDA Cook Mirin 150ml": {
+  "price": 2.24,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.13,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9017629"
+ },
+ "asda: miso: Blue Dragon Miso Paste 135g": {
+  "price": 2.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9246349"
+ },
+ "asda: mixed_herbs: JUST ESSENTIALS by ASDA Just Essentials Mixed Herbs 18g": {
+  "price": 0.72,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.72,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7387334"
+ },
+ "asda: mixed_nuts: ASDA Roasted & Salted Mixed Nuts 200g": {
+  "price": 2.83,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.83,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4007072"
+ },
+ "asda: mixed_veg: JUST ESSENTIALS by ASDA Just Essentials Mixed Vegetables 1kg": {
+  "price": 0.98,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7397446"
+ },
+ "asda: mozzarella: JUST ESSENTIALS by ASDA Mozzarella 210g": {
+  "price": 0.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9227119"
+ },
+ "asda: mushrooms: ASDA Sliced Mushrooms 600g": {
+  "price": 1.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5387662"
+ },
+ "asda: mushrooms_chestnut: ASDA Chestnut Mushrooms 250g": {
+  "price": 1.07,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.07,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/212514"
+ },
+ "asda: mustard: ASDA Dijon Mustard 185g": {
+  "price": 0.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/189578"
+ },
+ "asda: naan: Shana Tandoor flame-baked Plain Naan 300g 4 pieces": {
+  "price": 0.94,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.87,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9073291"
+ },
+ "asda: natural_yoghurt: ASDA Natural Yogurt 500g": {
+  "price": 1.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7346281"
+ },
+ "asda: nori: Yutaka Sushi Nori Roasted Seaweed 5 Sheets 11g": {
+  "price": 2.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3389030"
+ },
+ "asda: nutella: ASDA Smooth Duo Chocolate Flavour Spread 400g": {
+  "price": 1.68,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.68,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3202187"
+ },
+ "asda: nutmeg: COOK by ASDA Cook Ground Nutmeg 42g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544316"
+ },
+ "asda: oat_milk: Plant Based by ASDA Oat Barista Drink 1 Litre 1l": {
+  "price": 1.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7171378"
+ },
+ "asda: oatcakes: ASDA Oatcakes 250g": {
+  "price": 1.22,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.22,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4682155"
+ },
+ "asda: olive_oil: ASDA Olive Oil 1 Litre 1l": {
+  "price": 7.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 7.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6722819"
+ },
+ "asda: olive_oil: ASDA Olive Oil 250ml": {
+  "price": 3.1,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9019021"
+ },
+ "asda: olives: ASDA Pitted Green Olives 310g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/951662"
+ },
+ "asda: onion: ASDA Brown Onions 1kg": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2110666"
+ },
+ "asda: onion_powder: COOK by ASDA Cook Onion Granules 50g": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.06,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544308"
+ },
+ "asda: oranges: JUST ESSENTIALS by ASDA Oranges 5 Pack": {
+  "price": 0.99,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.99,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5797447"
+ },
+ "asda: oregano: COOK by ASDA Cook Oregano 12g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544332"
+ },
+ "asda: oyster_sauce: Lee Kum Kee Panda Brand Oyster Sauce 510g": {
+  "price": 2.76,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.76,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3059793"
+ },
+ "asda: paneer: ASDA Paneer 200g": {
+  "price": 1.76,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.76,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7690003"
+ },
+ "asda: panko: Tiger Tiger Panko Japanese Style Breadcrumbs 200g": {
+  "price": 2.71,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.58,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6989388"
+ },
+ "asda: paprika: COOK by ASDA Cook Paprika 46g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544306"
+ },
+ "asda: parmesan: Grated Grana Padano 100g": {
+  "price": 2.24,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.24,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3160573"
+ },
+ "asda: parsley: ASDA Flat Leaf Parsley 25g": {
+  "price": 0.52,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.52,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5139836"
+ },
+ "asda: passata: ASDA Passata 500g": {
+  "price": 0.6,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.6,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/226958"
+ },
+ "asda: pasta_sauce_jar: ASDA Tomato & Garlic Pasta Sauce 500g": {
+  "price": 0.79,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.79,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4039503"
+ },
+ "asda: peanuts: ASDA Dry Roasted Peanuts 500g": {
+  "price": 2.28,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.28,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9368643"
+ },
+ "asda: penne: ASDA Penne 500g": {
+  "price": 0.71,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.71,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2567932"
+ },
+ "asda: penne: Napolina Penne 500g": {
+  "price": 1.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6788780"
+ },
+ "asda: pepper: COOK by ASDA Cook Sliced Mixed Peppers 600g": {
+  "price": 1.6,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.6,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5387666"
+ },
+ "asda: peri_peri: Nando's Medium Peri-Peri Sauce 500g": {
+  "price": 4.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5036088"
+ },
+ "asda: pesto: ASDA Green Pesto 190g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/223052"
+ },
+ "asda: pineapple: ASDA Tangy & Tropical Pineapple each": {
+  "price": 0.98,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4827498"
+ },
+ "asda: pitta: The BAKERY at ASDA The Bakery 6 Wholemeal Pittas 360g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5121740"
+ },
+ "asda: pizza_base: ASDA 2 Pizza Bases 300g": {
+  "price": 1.92,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.92,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6458168"
+ },
+ "asda: popcorn: ASDA Popcorn Kernels 500g": {
+  "price": 1.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4622174"
+ },
+ "asda: pork_loin: ASDA 8 Pork Loin Steaks 800g": {
+  "price": 4.73,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.73,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5658559"
+ },
+ "asda: prawns: ASDA King Prawns 200g": {
+  "price": 4.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9223776"
+ },
+ "asda: protein_bar: Grenade Protein Bars Oreo Bars 4 x 60g": {
+  "price": 9.9,
+  "read": "2027-01-01",
+  "was": {
+   "price": 9.9,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7609272"
+ },
+ "asda: protein_bar: Warrior Raw Protein Flapjack Chocolate Peanut Butter 75g": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6649820"
+ },
+ "asda: protein_powder: MyProtein Essential Whey Protein Vanilla Flavour 600g": {
+  "price": 18.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 15.97,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9267128"
+ },
+ "asda: protein_yogurt: ASDA Fat Free Protein Natural Yogurt 500g": {
+  "price": 1.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9375176"
+ },
+ "asda: puff_pastry: Jus-Rol Puff Pastry 500g": {
+  "price": 1.48,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.48,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9306544"
+ },
+ "asda: quinoa: ASDA Quinoa 300g": {
+  "price": 2.94,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.94,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5021673"
+ },
+ "asda: raisins: ASDA Seedless Raisins 1kg": {
+  "price": 3.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4960069"
+ },
+ "asda: rapeseed_oil: ASDA Extra Special British Cold Pressed Rapeseed Oil 500ml": {
+  "price": 4.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4305593"
+ },
+ "asda: raspberries: ASDA Raspberries 300g": {
+  "price": 2.96,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.96,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7173394"
+ },
+ "asda: red_leicester: JUST ESSENTIALS by ASDA Red Leicester 400g": {
+  "price": 2.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7498007"
+ },
+ "asda: red_lentils: Great Scot Red Split Lentils 500g": {
+  "price": 1.89,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.8,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/8669"
+ },
+ "asda: red_onion: JUST ESSENTIALS by ASDA Just Essentials Red Onions 1kg": {
+  "price": 0.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7397434"
+ },
+ "asda: rice_cakes: ASDA Slightly Salted Rice Cakes 130g": {
+  "price": 0.84,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.84,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5910797"
+ },
+ "asda: rice_noodles: ASDA Rice Noodles 250g": {
+  "price": 1.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5295915"
+ },
+ "asda: rice_vinegar: ASDA Rice Vinegar 150ml": {
+  "price": 2.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5378619"
+ },
+ "asda: roast_chicken: ASDA Extra Tasty Whole Roast Chicken 950g": {
+  "price": 6.22,
+  "read": "2027-01-01",
+  "was": {
+   "price": 6.22,
+   "read": "2026-10-27"
+  },
+  "url": "https://www.asda.com/groceries/product/9244810"
+ },
+ "asda: rocket: ASDA Watercress, Spinach & Rocket 80g": {
+  "price": 1.08,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.08,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9261415"
+ },
+ "asda: rtd_protein_shake: FUEL10K Chocolate High Protein Milk Breakfast Shake Drink 330ml": {
+  "price": 1.4,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.4,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4148952"
+ },
+ "asda: salad_bag: ASDA Mixed Leaf Salad 200g": {
+  "price": 1.17,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.17,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5801771"
+ },
+ "asda: salmon: ASDA Skin-On Boneless Wild Salmon Fillets 330g": {
+  "price": 4.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9223301"
+ },
+ "asda: salsa: ASDA Mild Salsa 300g": {
+  "price": 1.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4614389"
+ },
+ "asda: salt: ASDA Table Salt 750g": {
+  "price": 0.82,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.82,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/11123"
+ },
+ "asda: sardines_tin: ASDA Sardines in a Rich Tomato Sauce 120g": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5902204"
+ },
+ "asda: self_raising_flour: ASDA Free From Free From by Self Raising Flour 1kg": {
+  "price": 1.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3535322"
+ },
+ "asda: sesame_oil: ASDA Cook Sesame Oil 250ml": {
+  "price": 2.64,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.64,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2266181"
+ },
+ "asda: sesame_seeds: ASDA Sesame Seeds 150g": {
+  "price": 1.8,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.8,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6862524"
+ },
+ "asda: skyr: Arla Skyr Skyr High Protein Natural Icelandic Style Yogurt 1kg": {
+  "price": 3.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.2,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5712816"
+ },
+ "asda: sour_cream: ASDA Fresh Soured Cream 300ml": {
+  "price": 0.95,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2207907"
+ },
+ "asda: soy_sauce: ASDA Light Soy Sauce 150ml": {
+  "price": 0.57,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.57,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7734510"
+ },
+ "asda: soya_milk: Plant Based by ASDA Unsweetened Soya 1 Litre 1l": {
+  "price": 1.24,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.24,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6170850"
+ },
+ "asda: spaghetti: ASDA Spaghetti 500g": {
+  "price": 0.75,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.75,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/12943"
+ },
+ "asda: sparkling_water: ASDA Sparkling Natural Mineral Water 12 x 500ml": {
+  "price": 2.88,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.94,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7312630"
+ },
+ "asda: spinach: ASDA Chopped Spinach 900g": {
+  "price": 1.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7740687"
+ },
+ "asda: spring_onion: ASDA Fragrant & Crunchy Spring Onions 125g": {
+  "price": 0.88,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.88,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/410212"
+ },
+ "asda: squash: Vimto Squash No Added Sugar 1L": {
+  "price": 2.23,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.23,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/792331"
+ },
+ "asda: sriracha: ASDA Sriracha Sauce 305g": {
+  "price": 2.24,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.24,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9287363"
+ },
+ "asda: sriracha: Thai Dragon Sriracha Hot Chilli Sauce 455ml": {
+  "price": 2.6,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.48,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7647707"
+ },
+ "asda: sriracha_mayo: Flying Goose Sriracha Mayo Sauce 200ml": {
+  "price": 1.88,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.88,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6117224"
+ },
+ "asda: steak: ASDA Rump Beef Steak 255g": {
+  "price": 4.45,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.45,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4632075"
+ },
+ "asda: stock_cube: ASDA Chicken Stock Cubes 12 x 10g (120g)": {
+  "price": 1.25,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.25,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2687967"
+ },
+ "asda: stock_pots: Oxo Succulent Chicken Stock Pots 4 x 20g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7248431"
+ },
+ "asda: sun_dried_tomatoes: ASDA Sun-Dried Tomatoes 280g": {
+  "price": 3.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 3.2,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9000034"
+ },
+ "asda: sushi_rice: Tiger Tiger Sushi Rice 1kg": {
+  "price": 2.88,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.88,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6989404"
+ },
+ "asda: sweet_chilli: ASDA Sweet Chilli Sauce 300g": {
+  "price": 2.52,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.4,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9236554"
+ },
+ "asda: sweet_potato: ASDA Creamy & Flavoursome Sweet Potatoes 1kg": {
+  "price": 0.97,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.24,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2076628"
+ },
+ "asda: sweet_potato: Just Essentials by ASDA Sweet Potatoes 500g": {
+  "price": 0.6,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.6,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6636547"
+ },
+ "asda: sweet_potato_fries: ASDA Seasoned Sweet Potato Fries 500g": {
+  "price": 2.2,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.2,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5907474"
+ },
+ "asda: sweet_soy: Blue Dragon Ketjap Manis Sweet Soy 150ml": {
+  "price": 1.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9242611"
+ },
+ "asda: sweetcorn: ASDA Sweetcorn in Water 326g": {
+  "price": 0.56,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.53,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5986509"
+ },
+ "asda: sweetcorn_tin: JUST ESSENTIALS by ASDA Just Essentials Sweetcorn 326g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.5,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5986515"
+ },
+ "asda: taco_seasoning: Capsicana Latin Flavour Mexican Style Tasty Taco Seasoning Mix 28g": {
+  "price": 1.06,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.06,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9248097"
+ },
+ "asda: tagliatelle: ASDA Tagliatelle 500g": {
+  "price": 0.77,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.77,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5113792"
+ },
+ "asda: tahini: Baracke Tahini 100% Sesame Paste 500g": {
+  "price": 4.28,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.28,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7456610"
+ },
+ "asda: tea: ASDA Extra Strong 80 Tea Bags 232g": {
+  "price": 2.09,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.09,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7171228"
+ },
+ "asda: tempeh: The Tofoo Co. Naked Tempeh 200g": {
+  "price": 1.78,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.98,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7737964"
+ },
+ "asda: teriyaki: ASDA Teriyaki Sauce 300g": {
+  "price": 2.35,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.24,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9289308"
+ },
+ "asda: thyme: COOK by ASDA Cook Thyme 17g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.0,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/544325"
+ },
+ "asda: tinned_potatoes: ASDA New Potatoes Peeled in Water 300g": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3448138"
+ },
+ "asda: tofu: The Tofoo Co. Naked Tofu 280g": {
+  "price": 2.27,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.77,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7404508"
+ },
+ "asda: tomato_ketchup_reduced: ASDA 50% Less Sugar & Salt Tomato Ketchup 530g": {
+  "price": 1.15,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.15,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9058731"
+ },
+ "asda: tomato_puree: ASDA Double Concentrate Tomato Purée 200g": {
+  "price": 0.7,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.7,
+   "read": "2026-09-14"
+  },
+  "url": "https://www.asda.com/groceries/product/2878185"
+ },
+ "asda: tomatoes: ASDA Baby Plum Tomatoes 300g": {
+  "price": 1.0,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.95,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9041479"
+ },
+ "asda: tortilla_chips: ASDA Cool Tortilla Chips 180g": {
+  "price": 0.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.85,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5886518"
+ },
+ "asda: tortilla_wraps_mini: Mission Original Mini Tortilla Wraps 6 Pack": {
+  "price": 1.26,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.26,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9018442"
+ },
+ "asda: tuna: ASDA Tuna Chunks in Spring Water 145g": {
+  "price": 0.8,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.65,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6117168"
+ },
+ "asda: tuna: ASDA Tuna Chunks in Spring Water 4 x 145g (580g)": {
+  "price": 2.49,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.49,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6104910"
+ },
+ "asda: turkey_breast: ASDA Tender Turkey Breast Steaks 480g": {
+  "price": 6.38,
+  "read": "2027-01-01",
+  "was": {
+   "price": 6.88,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9093969"
+ },
+ "asda: turkey_mince: ASDA Lean Turkey Mince 500g": {
+  "price": 4.17,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.17,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/4457673"
+ },
+ "asda: turmeric: Rajah Haldi Turmeric Ground Spices 100g": {
+  "price": 1.42,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.42,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/20671"
+ },
+ "asda: vanilla: ASDA Extra Special Madagascan Vanilla Extract 60ml": {
+  "price": 1.62,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.62,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6003930"
+ },
+ "asda: vegetable_oil: ASDA Vegetable Oil 1 Litre 1l": {
+  "price": 1.65,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/464474"
+ },
+ "asda: walnuts: ASDA Walnuts 200g": {
+  "price": 2.18,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.18,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7359203"
+ },
+ "asda: white_fish_frozen: JUST ESSENTIALS by ASDA Just Essentials by White Fish Fillets 520g": {
+  "price": 2.3,
+  "read": "2027-01-01",
+  "was": {
+   "price": 2.27,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/7381177"
+ },
+ "asda: white_potatoes: ASDA British White Potatoes 2kg": {
+  "price": 1.39,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.32,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/9402722"
+ },
+ "asda: white_wine_vinegar: ASDA Cook White Wine Vinegar 350ml": {
+  "price": 1.55,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.55,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2569207"
+ },
+ "asda: whole_chicken: JUST ESSENTIALS by ASDA Just Essentials Whole Chicken (Typically 1.5KG)": {
+  "price": 4.58,
+  "read": "2027-01-01",
+  "was": {
+   "price": 4.58,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/2065768"
+ },
+ "asda: wholegrain_mustard: ASDA Wholegrain Mustard 165g": {
+  "price": 0.5,
+  "read": "2027-01-01",
+  "was": {
+   "price": 0.4,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/5314888"
+ },
+ "asda: worcestershire: ASDA Savoury Worcester Sauce 150ml": {
+  "price": 1.3,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.3,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/6112747"
+ },
+ "asda: wrap: Old El Paso Regular Super Soft Flour Tortillas Wraps 8Pk 326G": {
+  "price": 1.85,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.6,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/227860"
+ },
+ "asda: wrap: The BAKERY at ASDA The Bakery 8 White Wraps 488g": {
+  "price": 1.37,
+  "read": "2027-01-01",
+  "was": {
+   "price": 1.32,
+   "read": "2026-09-20"
+  },
+  "url": "https://www.asda.com/groceries/product/3117486"
+ }
+}
