@@ -22,14 +22,14 @@ test('going through with it saves the answers and the targets, and goes back to 
 });
 test('nobody new sees it: not before set-up, not during, not after', async () => {
   const a = await openApp({ at: AT }); assert.ok(!shown(a), 'before');
-  a.press('intro-start'); assert.match(a.page.intro.innerHTML, /Step 1 of 7/); a.press('intro-goal', { goal: 'lean' }); assert.ok(!shown(a), 'during'); Object.assign(a.run('INTRO').body, BODY);
-  a.press('intro-body'); a.press('intro-activity', { v: 'light' }); a.press('intro-targets'); assert.match(a.page.intro.innerHTML, /Step 5 of 7/); a.press('intro-done'); assert.equal(a.S.settings.onboarded, true); assert.ok(!shown(a), 'after');
+  a.press('intro-start'); assert.match(a.page.intro.innerHTML, new RegExp(`Step 1 of ${a.run('LAST_STEP')}`)); a.press('intro-goal', { goal: 'lean' }); assert.ok(!shown(a), 'during'); Object.assign(a.run('INTRO').body, BODY);
+  a.press('intro-body'); a.press('intro-activity', { v: 'light' }); a.press('intro-targets'); assert.match(a.page.intro.innerHTML, new RegExp(`Step 5 of ${a.run('LAST_STEP')}`)); a.press('intro-done'); assert.equal(a.S.settings.onboarded, true); assert.ok(!shown(a), 'after');
 });
 test('somebody who has used the calculator already is not offered it, and it stays in Settings for everybody', async () => {
   const done = await openApp({ at: AT, state: old(BODY) }); assert.ok(!shown(done)); assert.match(done.run('renderSettings()'), /data-action="calc-start"[^]*?Work them out again/);
   const no = await openApp({ at: AT, state: old({ calcAsked: true }) }); assert.match(no.run('renderSettings()'), /data-action="calc-start"[^]*?Work them out for me/);
 });
 test('"Show the intro again" is still the whole set-up after the short one', async () => {
-  const a = await openApp({ at: AT, state: old() }); a.press('calc-start'); a.press('calc-close'); a.press('intro'); assert.match(a.page.intro.innerHTML, /Step 1 of 7/);
+  const a = await openApp({ at: AT, state: old() }); a.press('calc-start'); a.press('calc-close'); a.press('intro'); assert.match(a.page.intro.innerHTML, new RegExp(`Step 1 of ${a.run('LAST_STEP')}`));
 });
 test('an answer that is not an answer is dropped from a saved copy', async () => { assert.ok(shown(await openApp({ at: AT, state: old({ calcAsked: 'x' }) }))); });

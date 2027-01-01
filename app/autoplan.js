@@ -10,6 +10,7 @@
 // Among the weeks that pass, the cheapest full shop wins, with a nudge towards the app's core recipes and a little extra protein.
 
 const CUISINES = ['asian', 'italian', 'mexican', 'curry', 'british'];
+const FAVOUR = 1, FIRST = 1.8; // pounds a portion that food they said they like is worth, and what the first four portions are worth on top, so a small cuisine still makes it into the week. Enough to fill most of a week with it, and far less than going over budget or under the protein costs a week, so those always win
 const TIE = 0.25; // pounds: between weeks that cost about the same, meals that share ingredients win. Never worth more than this, so plans do not get samey
 const FAMILY = { chicken_breast: 'chicken', chicken_thigh: 'chicken', chicken_mince: 'chicken' };
 
@@ -42,6 +43,7 @@ function splitsFor(n) {
  * @param o.pool       recipes the person can be given (already filtered for what they don't eat), unscaled. No breakfast in it = a week of lunches and dinners
  * @param o.core       Set of recipe ids that are the app's core recipes (nudged towards)
  * @param o.liked      Set of recipe ids the person has eaten every time at a Sunday check-in (nudged towards, v86)
+ * @param o.favour     recipe id → 0 to 1, how well a main fits the food they said they like in set-up (memory.js likeScore)
  * @param o.days       which days to fill (7 booleans)
  * @param o.cookDay    the week's batch-cook day
  * @param o.kcal, o.protein, o.budget  the person's targets and weekly budget
@@ -53,7 +55,7 @@ function splitsFor(n) {
  * @param o.budgetMs   time budget for the search
  */
 export function planWeek(o) {
-  const { P, ING, pool, core = new Set(), liked = new Set(), days, cookDay = 6, kcal, protein, budget = Infinity, pantry = {}, resolve = (id) => id, choiceOf = () => null, seed = 1, budgetMs = 1600, differentFrom = null } = o;
+  const { P, ING, pool, core = new Set(), liked = new Set(), favour = {}, days, cookDay = 6, kcal, protein, budget = Infinity, pantry = {}, resolve = (id) => id, choiceOf = () => null, seed = 1, budgetMs = 1600, differentFrom = null } = o;
   const t0 = Date.now();
   const ingById = Object.fromEntries(ING.map((i) => [i.id, i]));
   const recById = Object.fromEntries(pool.map((r) => [r.id, r]));
@@ -101,10 +103,11 @@ export function planWeek(o) {
     const fam = {}; for (const [id] of c.m) fam[mainProtein[id]] = (fam[mainProtein[id]] || 0) + 1; if (Object.values(fam).some((n) => n > 3)) problems.push('protein family');
     const short = Math.max(0, protein - r.st.avg), over = Math.max(0, P.round2(r.weekly - budget)), kShort = kcal ? Math.max(0, Math.round(kcal * 0.93 - r.st.avgKcal)) : 0; // calories under 93% of the target cost about 2p per kcal in the score: fuller days win when the price is close
     const classics = [...c.b, ...c.m].reduce((t, [id, n]) => t + (core.has(id) ? n : 0), 0) + c.m.reduce((t, [id, n]) => t + (liked.has(id) ? n * 0.7 : 0), 0); // a liked main counts like a core one (0.6 × 0.7 ≈ £0.42 a portion)
+    const wanted = c.m.reduce((t, [id, n]) => t + (favour[id] || 0) * n, 0);
     const shared = differentFrom ? c.m.filter(([id]) => differentFrom[id]).length : 0; // mains kept from the week just shown (breakfast can stay)
     const uses = {}; const ids = [...c.b, ...c.m].map(([id]) => id); for (const id of ids) for (const x of new Set(recById[id].ingredients.map((y) => y.id))) if (!isStock(x)) uses[x] = (uses[x] || 0) + 1;
     const others = Object.fromEntries(Object.entries(uses).map(([x, n]) => [x, n - 1])), overlap = ids.reduce((t, id) => t + P.overlapScore(recById[id], others), 0) / ids.length; // how much the meals share fresh food with each other
-    const merit = r.total - TIE * overlap - 0.6 * classics - 0.3 * Math.max(0, Math.min(r.st.avg, cap) - protein) + 6 * shared;
+    const merit = r.total - TIE * overlap - 0.6 * classics - FAVOUR * wanted - FIRST * Math.min(4, wanted) - 0.3 * Math.max(0, Math.min(r.st.avg, cap) - protein) + 6 * shared;
     const score = merit + problems.length * 1000 + (over > 0 ? 200 + over * 50 : 0) + short * 20 + kShort * 0.02;
     return { ...r, problems, short, over, merit, score, ok: !problems.length && !short && !over, portions: portionsOf(c) };
   }

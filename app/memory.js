@@ -35,6 +35,31 @@ export const AVOID = {
   coconut: { label: 'Coconut', ids: ['coconut_milk', 'light_coconut_milk', 'coconut_cream', 'coconut_oil'] },
 };
 
+// ---------- food people like ----------
+// Asked in set-up and kept in settings.likes as a plain list of these keys. A like is a push, never a rule: the week search (autoplan.js) still keeps to what they
+// do not eat, their budget and their targets, and mixes in other meals. cuisine = a tag on the recipe (fakeaway = the kind of dish a takeaway sells, made at home).
+export const LIKES = {
+  british: { kind: 'cuisine', label: 'British classics', photo: 'pie', tag: 'british' }, fakeaway: { kind: 'cuisine', label: 'Fakeaways', photo: 'burger', tag: 'fakeaway' },
+  italian: { kind: 'cuisine', label: 'Italian', photo: 'bolognese', tag: 'italian' }, mexican: { kind: 'cuisine', label: 'Mexican', photo: 'fajitas', tag: 'mexican' },
+  curry: { kind: 'cuisine', label: 'Curries', photo: 'curry', tag: 'curry' }, asian: { kind: 'cuisine', label: 'Asian', photo: 'noodles-1', tag: 'asian' },
+  mediterranean: { kind: 'cuisine', label: 'Greek & Med', photo: 'pitta', tag: 'mediterranean' }, cold: { kind: 'cuisine', label: 'Cold lunches', photo: 'salad-1', tag: 'cold-lunch' },
+  chicken: { kind: 'protein', label: 'Chicken', ids: ['chicken_breast', 'chicken_thigh', 'chicken_mince', 'chicken_burgers', 'roast_chicken', 'whole_chicken', 'chicken_drumsticks', 'chicken_wings'] }, beef: { kind: 'protein', label: 'Beef', ids: ['beef_mince_5', 'beef_bowl', 'steak', 'thin_cut_steak', 'diced_beef', 'beef_burgers', 'meatballs_ready'] },
+  pork: { kind: 'protein', label: 'Pork', ids: ['pork_mince_5', 'bacon', 'sausages', 'ham', 'chorizo', 'pork_loin', 'gammon'] }, turkey: { kind: 'protein', label: 'Turkey', ids: ['turkey_mince', 'turkey_breast'] },
+  fish: { kind: 'protein', label: 'Fish & prawns', ids: ['tuna', 'salmon', 'prawns', 'cod', 'white_fish_frozen', 'smoked_salmon', 'mackerel_tin', 'sardines_tin', 'fish_fingers'] },
+  eggs: { kind: 'protein', label: 'Eggs', ids: ['egg', 'egg_whites', 'eggs_free_range'] }, veggie: { kind: 'protein', label: 'Meat-free', tag: 'veggie' },
+};
+export const likesOf = (settings) => (Array.isArray(settings?.likes) ? Object.keys(LIKES).filter((k) => settings.likes.includes(k)) : []);
+/** is this recipe one of these? A protein counts when it gives 10g or more of a portion's protein, so the egg in a fried rice does not make every rice an egg dish */
+export function isLiked(recipe, key, byId) {
+  const l = LIKES[key]; if (l.tag) return (recipe.tags || []).includes(l.tag);
+  return (recipe.ingredients || []).reduce((t, { id, qty }) => { const i = l.ids.includes(id) && byId[id]; return i ? t + (i.unit === 'each' ? i.protein * qty : (i.protein * qty) / 100) : t; }, 0) >= 10;
+}
+/** how well a recipe fits what somebody likes: 1 = a cuisine and a protein they picked (or the one kind they answered), 0.5 = one of the two, 0 = neither */
+export function likeScore(recipe, likes, byId) {
+  const kinds = ['cuisine', 'protein'].map((k) => likes.filter((x) => LIKES[x].kind === k)).filter((x) => x.length);
+  return kinds.length ? kinds.filter((ks) => ks.some((k) => isLiked(recipe, k, byId))).length / kinds.length : 0;
+}
+
 // ---------- left from last week ----------
 /** what a week started with: [{ id, amount }], amount true = plenty. rolled = answers from the check-in; staples = carried over by carryStaples */
 export function carriedOver(week, last, isStaple = () => false) {

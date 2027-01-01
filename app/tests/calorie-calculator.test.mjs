@@ -50,8 +50,8 @@ test('set-up: goal, about you, activity, your numbers, budget. Each is asked onc
   for (const t of ['Maintenance calories 2,800', 'Your daily target', '2,250', 'Protein 160 g', 'About 20% under maintenance']) assert.ok(a.words().includes(t), `${t}: ${a.words()}`);
   assert.equal(a.S.settings.kcalTarget, before, 'nothing is changed until they say so'); a.press('intro-targets'); assert.equal(a.step(), 5); assert.match(a.words(), /Weekly food budget/);
   const st = a.saved().settings; assert.deepEqual([st.sex, st.age, st.height, st.weight, st.activity, st.goal, st.kcalTarget, st.proteinTarget], ['m', 22, 180, 80, 'active', 'lose', 2250, 160]);
-  a.press('intro-budget', { budget: 40 }); assert.equal(a.step(), 6); a.press('intro-next'); assert.equal(a.step(), 7); assert.match(a.words(), /160g of protein and 2,250 kcal a day, on £40/);
-  a.press('intro-back'); a.press('intro-back'); a.press('intro-back'); assert.equal(a.step(), 4); assert.match(a.words(), /2,800/, 'Back keeps the answers'); a.press('intro-done'); assert.equal(a.saved().settings.onboarded, true);
+  a.press('intro-budget', { budget: 40 }); while (a.step() < a.run('LAST_STEP')) a.press('intro-next'); assert.match(a.words(), /160g of protein and 2,250 kcal a day, on £40/);
+  while (a.step() > 4) a.press('intro-back'); assert.match(a.words(), /2,800/, 'Back keeps the answers'); a.press('intro-done'); assert.equal(a.saved().settings.onboarded, true);
 });
 test('set-up again: what they said before is filled in, in the units they used, and a weight from before the calculator too', async () => {
   const a = await openApp({ at: '2026-12-30T12:00', state: { settings: { onboarded: true, goal: 'build', avoid: [], budget: 40, ...man, heightUnit: 'ft', weightUnit: 'st', kcalTarget: 3100, proteinTarget: 160 } } });
