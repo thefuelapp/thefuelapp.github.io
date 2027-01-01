@@ -3,7 +3,7 @@
 import { db, reset, load, stripe } from './helpers/functions.mjs';
 let ok = 0, bad = 0; const expect = (name, cond, got) => { if (cond) ok++; else { bad++; console.log('FAIL', name, JSON.stringify(got)); } };
 const send = stripe(await load('payment-webhook')), id = '11111111-1111-4111-8111-111111111111', busy = { status: 503, message: 'busy' }, none = { status: 0, message: 'fetch failed' }, users = [{ id, email: 'a@example.com' }];
-const once = { id: 'cs_1', mode: 'payment', payment_status: 'paid', payment_intent: 'pi_1', client_reference_id: id, customer_details: { email: 'a@example.com' } }, sub = { ...once, mode: 'subscription', subscription: 'sub_A1', payment_intent: null };
+const once = { id: 'cs_1', mode: 'payment', payment_link: 'plink_old', payment_status: 'paid', payment_intent: 'pi_1', client_reference_id: id, customer_details: { email: 'a@example.com' } }, sub = { ...once, mode: 'subscription', subscription: 'sub_A1', payment_intent: null };
 let r;
 for (const [name, sale] of [['one-off', once], ['subscription', sub]]) for (const e of [busy, none]) {
   reset({ users, fail: (w) => (/getUserById|listUsers/.test(w) ? e : null) }); r = await send('checkout.session.completed', sale); expect(`${name}, lookups failing (${e.status}): try again`, r >= 500 && !db.rows.length, r);

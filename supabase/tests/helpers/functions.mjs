@@ -23,7 +23,7 @@ globalThis.pretendSupabase = { from: table, rpc: async (name, args) => { db.call
   auth: { admin: { getUserById: async (id) => { const error = db.fail('getUserById'); const user = db.users.find((u) => u.id === id); return error || !user ? { data: { user: null }, error: error || { status: 404, message: 'User not found' } } : { data: { user }, error: null }; },
     listUsers: async ({ page, perPage }) => { const error = db.fail('listUsers'); return error ? { data: { users: [] }, error } : { data: { users: db.users.slice((page - 1) * perPage, page * perPage) }, error: null }; } } } };
 registerHooks({ resolve: (s, c, next) => (s.startsWith('https://esm.sh/@supabase/supabase-js') ? { url: 'data:text/javascript,export const createClient = () => globalThis.pretendSupabase;', format: 'module', shortCircuit: true } : next(s, c)) });
-const env = { SUPABASE_URL: 'http://pretend', SUPABASE_SERVICE_ROLE_KEY: 'x', STRIPE_WEBHOOK_SECRET: 'whsec_pretend', REVENUECAT_WEBHOOK_AUTH: 'a-pretend-secret-long-enough' };
+const env = { SUPABASE_URL: 'http://pretend', SUPABASE_SERVICE_ROLE_KEY: 'x', STRIPE_WEBHOOK_SECRET: 'whsec_pretend', STRIPE_LIFETIME_LINKS: 'plink_old', REVENUECAT_WEBHOOK_AUTH: 'a-pretend-secret-long-enough' };
 let handler; globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } }; console.log = ((log) => (...a) => (/^\{"/.test(a[0]) ? null : log(...a)))(console.log); // the functions' own log lines
 export async function load(name) { await import(`../../functions/${name}/index.ts`); const h = handler; return h; }
 /** one signed Stripe event → the answer's status */

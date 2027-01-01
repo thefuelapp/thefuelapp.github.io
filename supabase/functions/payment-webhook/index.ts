@@ -1,18 +1,19 @@
-// Supabase Edge Function: Stripe webhook. The version with subscriptions (27 Dec 2026) is NOT DEPLOYED YET: the one that is live gives lifetime access
-// for any paid checkout, so deploy this BEFORE a subscription Payment Link exists (README, "Website subscriptions"). What each event means is in lib.mjs.
-// Events to send it: checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid, invoice_payment.paid, customer.subscription.deleted,
-// charge.refunded.
-// On a one-off checkout it grants lifetime access to the buyer; on a subscription, Premium to the end of the paid period. Then (since 3 Oct 2026)
+// Supabase Edge Function: Stripe webhook. This version (1 Jan 2027: the card up front, a free week or pay straight away) is NOT DEPLOYED YET. The one that
+// is live gives lifetime access for any paid checkout, so deploy this BEFORE a subscription Payment Link exists (README, "Website subscriptions").
+// What each event means is in lib.mjs. Events to send it: checkout.session.completed, checkout.session.async_payment_succeeded,
+// customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice_payment.paid, charge.refunded.
+// Premium is on through the free week and through each period that is paid for, and ends when the subscription does. Then (since 3 Oct 2026)
 // record the payment for the creator whose code they came with (sales.mjs, supabase/growth-3.sql: record_payment). On charge.refunded, take
 // that back off if it hasn't been paid out (refund_payment). Access is always written first. If only the commission step fails, Stripe is
 // asked to send the event again: every step can be repeated safely. Run growth-3.sql BEFORE deploying this.
 // Deploy:  npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk
 // Secrets: npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_... --project-ref htdmdthyrehhvzflajuk
+// Optional: STRIPE_LIFETIME_LINKS=plink_...,plink_...   the old £4.99 one-off link, only if it is still switched on. Without it no payment gives lifetime access.
 //          (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to functions automatically.)
 // The app sends the buyer to the Payment Link with ?client_reference_id=<supabase user id>&prefilled_email=<email>,
 // so the session carries the user id. If it's missing, we fall back to matching the email.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { decide, later, mayWrite, subsOf, subSource } from './lib.mjs';
+import { decide, endedSource, hasEnded, later, mayWrite, onTrial, subsOf, subSource } from './lib.mjs';
 import { checkoutSale, invoiceLink, invoiceSale, refundOf } from './sales.mjs';
 
 async function verifyStripe(req: Request, body: string): Promise<boolean> {
@@ -41,7 +42,7 @@ async function commission(admin: any, fn: string, args: object | null): Promise<
 }
 // The row a subscription belongs to. The database narrows it down; subsOf makes sure it is that id and not a longer one.
 // deno-lint-ignore no-explicit-any
-async function rowOf(admin: any, sub: string) { const { data, error } = await admin.from('entitlements').select('user_id, expires_at, source').like('source', `stripe:%${sub}%`); return { row: (data || []).find((r: { source: string }) => subsOf(r.source).includes(sub)) || null, error }; }
+async function rowOf(admin: any, sub: string) { const { data, error } = await admin.from('entitlements').select('user_id, expires_at, source').like('source', `stripe:%${sub}%`); return { row: (data || []).find((r: { source: string }) => subsOf(r.source).includes(sub)) || null, over: (data || []).some((r: { source: string }) => hasEnded(r.source, sub)), error }; }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
@@ -65,24 +66,27 @@ Deno.serve(async (req) => {
   }
   const link = invoiceLink(evt);
   if (link) return commission(createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!), 'link_payment', link);
-  const act = decide(evt);
-  if (act.do === 'ignore') return new Response(`ignored: ${act.why}`);
+  const act = decide(evt, Date.now(), (Deno.env.get('STRIPE_LIFETIME_LINKS') || '').split(',').map((x) => x.trim()).filter(Boolean));
+  if (act.do === 'ignore') { if (act.check) console.log(JSON.stringify({ sale: evt.data?.object?.id, problem: `${act.why}: check whether to refund` })); return new Response(`ignored: ${act.why}`); }
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   if (act.do === 'end') {
     const { row, error } = await rowOf(admin, act.sub);
     if (error) return new Response(error.message, { status: 500 });
     const left = subsOf(row?.source).filter((x: string) => x !== act.sub), t = admin.from('entitlements'); // paid twice: the other one still counts
-    const { data: gone, error: e2 } = !row ? { data: [], error: null } : await (left.length ? t.update({ source: subSource(left.join('+')) }) : t.delete()).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
+    const { data: gone, error: e2 } = !row ? { data: [], error: null } : await t.update(left.length ? { source: subSource(left.join('+')) } : { source: endedSource(act.sub), expires_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
     if (e2 || (row && !gone?.length)) return new Response(e2?.message || 'changed meanwhile, try again', { status: 503 });
     console.log(JSON.stringify({ sub: act.sub, ended: true, accessRemoved: left.length ? 0 : gone?.length || 0 })); return new Response('ok');
   }
   if (act.do === 'extend') {
-    const { row, error } = await rowOf(admin, act.sub);
+    const { row, over, error } = await rowOf(admin, act.sub);
     if (error) return new Response(error.message, { status: 500 });
+    if (over) return new Response('that subscription is over'); // a late event: it must not open the app again
     // The first invoice can arrive before the checkout that says whose it is. Ask Stripe to send it again; the checkout gives a short pass meanwhile.
-    if (!row) { console.log(JSON.stringify({ sub: act.sub, problem: 'invoice paid, no account yet' })); return new Response('no account for this subscription yet', { status: act.first ? 503 : 202 }); }
-    const { data: done, error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
+    if (!row) { console.log(JSON.stringify({ sub: act.sub, problem: `${evt.type}, no account yet` })); return new Response('no account for this subscription yet', { status: act.first ? 503 : 202 }); }
+    const ids = subsOf(row.source), trial = ids.length === 1 && (act.trial ?? onTrial(row.source)); // the free week is over once something is paid, or Stripe says so
+    const { data: done, error: e2 } = await admin.from('entitlements').update({ plan: 'premium', expires_at: later(row.expires_at, act.until), source: subSource(ids.join('+'), trial), updated_at: new Date().toISOString() }).eq('user_id', row.user_id).eq('source', row.source).select('user_id');
     if (e2 || !done?.length) return new Response(e2?.message || 'changed meanwhile, try again', { status: 503 });
+    if (evt.type !== 'invoice.paid') return new Response('ok');
     const paid = invoiceSale(evt.data.object); return commission(admin, 'record_payment', paid && { p_user: row.user_id, ...paid });
   }
   const s = act.session;
@@ -103,9 +107,11 @@ Deno.serve(async (req) => {
   if (act.do === 'start') {
     const { data: row, error: e0 } = await admin.from('entitlements').select('plan, expires_at, source').eq('user_id', userId).maybeSingle();
     if (e0) return new Response(e0.message, { status: 500 });
+    if (subsOf(row?.source).includes(act.sub) || hasEnded(row?.source, act.sub)) return new Response('already known'); // the same event again: it must not add days, or open one that is over
+    if (act.free && hasEnded(row?.source)) console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'a second free week on this account' }));
     if (!mayWrite(row, act.sub)) { console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'this account already has access another way: check whether to refund' })); return new Response('already has access'); }
-    const had = subsOf(row?.source), all = [...new Set([...had, act.sub])], second = had.length > 0 && !had.includes(act.sub) && Date.parse(row!.expires_at) > Date.now();
-    const { error: e1 } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: had.length ? later(row!.expires_at, act.until) : act.until, source: subSource(all.join('+')), updated_at: new Date().toISOString() });
+    const had = subsOf(row?.source), second = had.length > 0 && Date.parse(row!.expires_at) > Date.now(); // one whose card failed is carried along: it may still be paid
+    const { error: e1 } = await admin.from('entitlements').upsert({ user_id: userId, plan: 'premium', expires_at: had.length ? later(row!.expires_at, act.until) : act.until, source: subSource([...had, act.sub].join('+'), act.free && !had.length), updated_at: new Date().toISOString() });
     if (e1) return new Response(e1.message, { status: 500 });
     if (second) { console.log(JSON.stringify({ sale: s.id, sub: act.sub, problem: 'this account now pays for two subscriptions: check whether to refund one' })); return new Response('ok'); } // no second commission
   } else {
