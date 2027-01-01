@@ -44,6 +44,7 @@ may ever be committed: see "Secrets" below.
 | `supabase/prices.sql` | Live prices, the owner's price queue and "Price wrong?" reports. Run after `hardening.sql`. **Not run yet** (27 Dec 2026): until it is, the app uses its bundled prices and hides the report button. |
 | `supabase/shared-plans.sql` | Weeks shared as a link (`/?plan=<id>`). Run after `prices.sql`. **Not run yet** (27 Dec 2026): until it is, the app hides "Share a link to this week" and shares the picture as before. **Run `community.sql` straight after it:** the word filter is in there, and without it nothing checks the names, titles and recipes strangers see. |
 | `supabase/community.sql` | Lock-In: the feed, the January Challenge, reports, blocks, the word filter and the owner's queue. Run after `shared-plans.sql` (it needs it, and `hardening.sql`). **Not run yet** (27 Dec 2026): until it is, the app shows no sign of Lock-In. To block another word: `insert into blocked_terms (term) values ('word');` |
+| `supabase/lock-in-faster.sql` | OPTIONAL, and only worth running once thousands of people have signed up. The same January table and feed, with far less read each time the app opens. Run after `community.sql`, and again after any later run of it. It checks what is in the database first and changes nothing if that is not what it was written for. **Not run yet** (31 Dec 2026). |
 | `supabase/functions/price-refresh/` | The weekly price refresh. **Not deployed.** How to switch it on is below. |
 | `supabase/functions/payment-webhook/` | The Stripe webhook: a paid checkout becomes a row in `entitlements`. The copy here handles subscriptions (`lib.mjs` decides what each event means for access, `sales.mjs` for a creator's commission); **the one that is live does not**, see below. |
 | `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase, with creator commission (`sales.mjs`). Not deployed. |
@@ -75,6 +76,7 @@ node supabase/tests/commission.test.mjs  # expect: 100 passed, 0 failed
 node supabase/tests/prices.test.mjs      # expect: 38 passed, 0 failed
 node supabase/tests/shared-plans.test.mjs # expect: 30 passed, 0 failed
 node supabase/tests/community.test.mjs   # expect: 269 passed, 0 failed
+node supabase/tests/lock-in-faster.test.mjs # expect: 739 passed, 0 failed
 node supabase/tests/payment-webhook.test.mjs # expect: 24 passed, 0 failed (needs no PGlite)
 node supabase/tests/price-refresh.test.mjs  # expect: 57 passed, 0 failed (needs no PGlite)
 ```
