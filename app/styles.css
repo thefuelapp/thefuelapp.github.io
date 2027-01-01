@@ -1735,3 +1735,11 @@ body.joining #sheet { z-index: 45; } body.joining #hint { z-index: 50; }
 #intro .lk-h, .sheet-inner .lk-h { margin: 0 0 9px; font-size: 16px; font-weight: 700; color: var(--text); }
 @media (max-height: 740px) { #intro .wrap:has(.likes) .pline { margin-bottom: 18px; } #intro .wrap:has(.likes) h1 { font-size: 34px; margin-bottom: 8px; } #intro .wrap:has(.likes) h1 + p { margin-bottom: 14px; } .likes { gap: 7px; margin-bottom: 14px; } #intro .opt.like.pic { min-height: 58px; } .opt.like img { width: 44px; height: 44px; } .opt.like > i { left: 35px; } }
 @media (prefers-reduced-motion: reduce) { .opt.like, .opt.like > i { transition: none; } }
+/* v112: set-up, your kitchen */
+.kits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0 0 16px; } .kits .kit:last-child { grid-column: 1 / -1; }
+#intro .opt.kit { position: relative; display: flex; flex-direction: column; justify-content: space-between; width: auto; min-height: 96px; margin: 0; padding: 13px 14px 12px; transition: background .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; } .opt.kit > span { line-height: 1.1; }
+#intro .kits .kit:last-child { flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; min-height: 62px; }
+.opt.kit > i { position: absolute; top: 13px; right: 13px; display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: var(--accent); color: var(--onac); transform: scale(0); transition: transform .22s cubic-bezier(.2, 1.4, .4, 1); } .opt.kit.on > i { transform: none; } .kits .kit:last-child > i { top: calc(50% - 11.5px); } .opt.kit:not(.on) > .ico, .opt.kit:not(.on) > span { opacity: .62; }
+#intro .kit-n { margin: 0 0 16px; font-size: 15px; } #intro .kit-n b { color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-height: 740px) { #intro .wrap:has(.kits) .pline { margin-bottom: 18px; } #intro .wrap:has(.kits) h1 { font-size: 34px; } #intro .opt.kit { min-height: 82px; } }
+@media (prefers-reduced-motion: reduce) { .opt.kit, .opt.kit > i { transition: none; } }

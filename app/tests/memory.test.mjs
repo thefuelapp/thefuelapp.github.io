@@ -6,7 +6,7 @@ const recipes = read('recipes.json').items, ingredients = read('ingredients.json
 test('kit: everything by default, and never a recipe that needs something missing', () => {
   assert.deepEqual(M.kitOf({}), M.KIT); assert.deepEqual(M.kitOf({ kit: [] }), []);
   assert.equal(recipes.filter((r) => M.missingKit(r, M.kitOf({})).length).length, 0, 'default hides nothing');
-  for (const kit of [[], ['microwave'], ['hob'], ['oven', 'hob'], ['air-fryer']]) for (const r of recipes.filter((x) => !M.missingKit(x, kit).length)) assert.ok(r.equipment.every((e) => kit.includes(e)), r.id);
+  for (const kit of [[], ['microwave'], ['hob'], ['oven', 'hob'], ['air-fryer']]) for (const r of recipes.filter((x) => !M.missingKit(x, kit).length)) assert.ok(r.equipment.every((e) => kit.includes(e) || (r.either || []).includes(e)) && (!r.either || r.either.some((e) => kit.includes(e))), r.id);
   assert.ok(recipes.some((r) => !M.missingKit(r, []).length), 'something can always be made'); assert.deepEqual(M.missingKit({ equipment: ['blender'] }, []), []); assert.deepEqual(M.missingKit({}, []), []);
   assert.equal(M.needsText(['oven']), 'Needs an oven'); assert.equal(M.needsText(['hob', 'air-fryer']), 'Needs a hob and an air fryer'); assert.equal(M.needsText([]), '');
 });

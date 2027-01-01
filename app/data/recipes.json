@@ -98,6 +98,11 @@
    "freezer": false,
    "cookMinutes": 45,
    "equipment": [
+    "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
     "oven",
     "air-fryer"
    ],
@@ -176,8 +181,7 @@
    "freezer": true,
    "cookMinutes": 35,
    "equipment": [
-    "hob",
-    "air-fryer"
+    "hob"
    ],
    "source": "https://www.instagram.com/reel/DORlsYCkwpK/",
    "ingredients": [
@@ -374,8 +378,12 @@
    "freezer": false,
    "cookMinutes": 25,
    "equipment": [
-    "air-fryer",
-    "hob"
+    "hob",
+    "air-fryer"
+   ],
+   "either": [
+    "hob",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -442,6 +450,10 @@
    "freezer": false,
    "cookMinutes": 50,
    "equipment": [
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
     "oven",
     "air-fryer"
    ],
@@ -916,6 +928,11 @@
    "freezer": true,
    "cookMinutes": 35,
    "equipment": [
+    "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
     "oven",
     "air-fryer"
    ],
@@ -990,7 +1007,6 @@
    "freezer": true,
    "cookMinutes": 35,
    "equipment": [
-    "air-fryer",
     "hob"
    ],
    "source": "https://www.instagram.com/reel/DbbOb8oOSe9/",
@@ -1207,8 +1223,13 @@
    "freezer": true,
    "cookMinutes": 40,
    "equipment": [
-    "air-fryer",
-    "oven"
+    "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
+    "oven",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -1833,8 +1854,7 @@
    "freezer": true,
    "cookMinutes": 40,
    "equipment": [
-    "hob",
-    "air-fryer"
+    "hob"
    ],
    "source": "basic",
    "ingredients": [
@@ -1981,8 +2001,7 @@
    "freezer": true,
    "cookMinutes": 40,
    "equipment": [
-    "hob",
-    "air-fryer"
+    "hob"
    ],
    "source": "https://www.instagram.com/reel/DYM4rW7Nq3x/",
    "ingredients": [
@@ -2218,7 +2237,12 @@
    "freezer": false,
    "cookMinutes": 10,
    "equipment": [
-    "hob"
+    "hob",
+    "air-fryer"
+   ],
+   "either": [
+    "hob",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -2268,8 +2292,12 @@
    "freezer": false,
    "cookMinutes": 25,
    "equipment": [
-    "air-fryer",
-    "hob"
+    "hob",
+    "air-fryer"
+   ],
+   "either": [
+    "hob",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -3043,8 +3071,13 @@
    "freezer": false,
    "cookMinutes": 30,
    "equipment": [
-    "air-fryer",
-    "oven"
+    "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
+    "oven",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -3310,8 +3343,13 @@
    "freezer": true,
    "cookMinutes": 30,
    "equipment": [
-    "air-fryer",
-    "oven"
+    "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
+    "oven",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -3482,7 +3520,6 @@
    "freezer": true,
    "cookMinutes": 25,
    "equipment": [
-    "air-fryer",
     "hob"
    ],
    "source": "basic",
@@ -3546,7 +3583,6 @@
    "freezer": true,
    "cookMinutes": 30,
    "equipment": [
-    "air-fryer",
     "hob"
    ],
    "source": "basic",
@@ -4051,6 +4087,10 @@
     "hob",
     "air-fryer"
    ],
+   "either": [
+    "hob",
+    "air-fryer"
+   ],
    "source": "basic",
    "ingredients": [
     {
@@ -4434,6 +4474,11 @@
    "freezer": true,
    "cookMinutes": 35,
    "equipment": [
+    "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
     "oven",
     "air-fryer"
    ],
@@ -4743,8 +4788,13 @@
    "freezer": true,
    "cookMinutes": 30,
    "equipment": [
-    "air-fryer",
-    "oven"
+    "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
+    "oven",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -4954,6 +5004,10 @@
     "hob",
     "air-fryer"
    ],
+   "either": [
+    "hob",
+    "air-fryer"
+   ],
    "source": "basic",
    "ingredients": [
     {
@@ -5090,6 +5144,7 @@
    "freezer": true,
    "cookMinutes": 45,
    "equipment": [
+    "hob",
     "oven"
    ],
    "source": "basic",
@@ -5226,6 +5281,11 @@
    "cookMinutes": 45,
    "equipment": [
     "hob",
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
+    "oven",
     "air-fryer"
    ],
    "source": "basic",
@@ -6310,8 +6370,12 @@
    "freezer": false,
    "cookMinutes": 45,
    "equipment": [
-    "air-fryer",
-    "oven"
+    "oven",
+    "air-fryer"
+   ],
+   "either": [
+    "oven",
+    "air-fryer"
    ],
    "source": "basic",
    "ingredients": [
@@ -6361,6 +6425,10 @@
    "freezer": false,
    "cookMinutes": 10,
    "equipment": [
+    "hob",
+    "air-fryer"
+   ],
+   "either": [
     "hob",
     "air-fryer"
    ],
@@ -6794,7 +6862,9 @@
    "fridgeDays": 1,
    "freezer": false,
    "cookMinutes": 0,
-   "equipment": [],
+   "equipment": [
+    "hob"
+   ],
    "source": "basic",
    "ingredients": [
     {
@@ -7536,6 +7606,7 @@
    "freezer": true,
    "cookMinutes": 20,
    "equipment": [
+    "hob",
     "slow cooker"
    ],
    "source": "https://www.instagram.com/reel/DdmHU_ZuXMx/",
@@ -7720,6 +7791,7 @@
    ],
    "cookMinutes": 25,
    "equipment": [
+    "hob",
     "slow cooker"
    ],
    "source": "https://www.instagram.com/reel/DaOdP97Trzf/",

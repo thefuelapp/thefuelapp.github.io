@@ -7,9 +7,16 @@ export const KIT = ['hob', 'oven', 'microwave', 'air-fryer', 'slow cooker'];
 export const KIT_NAMES = { hob: 'Hob', oven: 'Oven', microwave: 'Microwave', 'air-fryer': 'Air fryer', 'slow cooker': 'Slow cooker' };
 /** the kit a saved setting means: never set = everything */
 export const kitOf = (settings) => (Array.isArray(settings?.kit) ? settings.kit : KIT);
-/** what this recipe needs that the kitchen does not have. A recipe with no equipment can be made anywhere; kit we do not ask about never rules one out */
-export const missingKit = (recipe, kit) => (recipe.equipment || []).filter((e) => KIT.includes(e) && !kit.includes(e));
-export const needsText = (missing) => (missing.length ? `Needs ${missing.map((k) => `${/^[aeiou]/.test(k) ? 'an' : 'a'} ${KIT_NAMES[k].toLowerCase()}`).join(' and ')}` : '');
+/** what this recipe needs that the kitchen does not have. A recipe with no equipment can be made anywhere; kit we do not ask about never rules one out.
+ *  either = the ones in its list where any one does the job ("air-fry or bake"): with none of them, they come back together as one list */
+export const missingKit = (recipe, kit) => {
+  const any = (recipe.either || []).filter((e) => KIT.includes(e)), must = (recipe.equipment || []).filter((e) => KIT.includes(e) && !any.includes(e) && !kit.includes(e));
+  return any.length && !any.some((e) => kit.includes(e)) ? [...must, any] : must;
+};
+const kitWord = (k) => `${/^[aeiou]/.test(k) ? 'an' : 'a'} ${KIT_NAMES[k].toLowerCase()}`;
+export const needsText = (missing) => (missing.length ? `Needs ${missing.map((k) => [k].flat().map(kitWord).join(' or ')).join(' and ')}` : '');
+/** the kit in words: "hob, oven or air fryer" */
+export const kitText = (recipe) => { const any = recipe.either || [], name = (k) => (KIT_NAMES[k] || k).toLowerCase(); return [...(recipe.equipment || []).filter((k) => !any.includes(k)).map(name), any.map(name).join(' or ')].filter(Boolean).join(', '); };
 export const FEW = 3; // under this many cookable meals in a slot, the others are shown greyed instead of leaving a near-empty page
 
 // ---------- allergens ----------
