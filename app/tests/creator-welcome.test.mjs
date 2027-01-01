@@ -6,7 +6,7 @@ async function visit(answer) {
 }
 const SAM = { kind: 'creator', name: 'Sam' };
 test('the welcome screen says whose code it is and 14 days as soon as the answer is there', async () => { const v = await visit(SAM); assert.match(v.words(), /Free for 7 days/); await v.arrive(); assert.match(v.words(), /Sam’s code · Free for 14 days/); });
-test('so does the last step of the set-up', async () => { const v = await visit(SAM); v.app.run('introStep(5)'); assert.match(v.words(), /first week is free/); await v.arrive(); assert.match(v.words(), /first 14 days are free/); });
+test('so does the last step of the set-up', async () => { const v = await visit(SAM); v.app.run('introStep(7)'); assert.match(v.words(), /first week is free/); await v.arrive(); assert.match(v.words(), /first 14 days are free/); });
 test('a step with something to fill in is left alone, and so is a friend’s code', async () => {
   const v = await visit(SAM); v.app.run('introStep(2)'); v.app.page.intro.innerHTML += '<!-- typed -->'; await v.arrive(); assert.match(v.app.page.intro.innerHTML, /typed/); v.app.run('introStep(0)'); assert.match(v.words(), /Free for 14 days/);
   for (const other of [{ kind: 'mate' }, null, new Error('no signal')]) { const f = await visit(other); await f.arrive(); assert.match(f.words(), /Free for 7 days/); }

@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { openApp } from './helpers/open-app.mjs'; import { SHOPS, SHOP_NAMES } from '../planner.js';
 
 async function sheet({ premium = false, iPhone = true, myShop } = {}) {
-  const a = await openApp({ settings: { onboarded: true, ...(myShop ? { myShop } : {}) } }, { iapWanted: () => iPhone, storePremium: () => (premium ? { until: null } : null), cloud: { enabled: true }, hasAccess: () => premium, matesHtml: () => '' }), w = a.S.weeks[a.S.thisMon];
+  const a = await openApp({ settings: { onboarded: true, ...(myShop ? { myShop } : {}) } }, { iapWanted: () => iPhone, storePremium: () => (premium ? { until: null } : null), cloud: { enabled: true }, hasAccess: () => premium, matesHtml: () => '' }), w = a.S.weeks[a.S.activeWeek]; // the week on screen: from Friday that is next week
   for (const d of w.grid) { d.lunch = 'chicken_curry'; d.dinner = 'bolognese'; } a.run('portionsFromGrid')(w); await a.run('autoPlanSheet')({}, 1);
   const html = a.el('sheet-inner').innerHTML; return { html, rows: html.match(/<div class="shoprows onp">(.*?)<\/div><\/div>|<div class="shoprows onp">(.*)/s)[0].split(/(?=<div class="(?:best)?")/).slice(1) };
 }

@@ -61,14 +61,55 @@ export function proteinTargetFor(weightKg, goal) {
   const perKg = goal === 'lose' ? 2.2 : goal === 'build' ? 2.0 : goal === 'lean' ? 1.9 : 1.4;
   return Math.round((weightKg * perKg) / 5) * 5;
 }
+// ---------- maintenance calories and daily targets ----------
+// Maintenance = Mifflin-St Jeor resting energy × an activity factor. The daily target moves it by goal. Everything is worked out from the settings each
+// time (sex, age, height, weight, activity, goal), so nothing here can go stale. Somebody set up before these were asked keeps the weight-only rule above.
+export const ACTIVITY = { sitting: 1.2, light: 1.375, active: 1.55, very: 1.725, athlete: 1.9 };
+export const GOAL_CHANGE = { lose: -0.2, build: 0.1, lean: 0, eatwell: 0 };
+const PROTEIN_PER_KG = { lose: 2, build: 2, lean: 1.9, eatwell: 1.4 };
+export const BODY_LIMITS = { age: [16, 80], height: [120, 220], weight: [30, 200] }; // years, cm, kg
+export const KCAL_LIMITS = { min: 1200, max: 4500 }; // also the ends of the calorie slider in Settings
+/** The lowest a cut is taken to without a professional: 1,500 kcal for men, 1,200 for women. */
+export const kcalFloor = (sex) => (sex === 'm' ? 1500 : KCAL_LIMITS.min);
+export const LB = 0.45359237, INCH = 2.54;
+/** Whole years, whole centimetres, a tenth of a kilo: what is shown, used and saved are the same numbers. */
+export const tidyBody = ({ sex, age, height, weight, activity }) => ({ sex, age: Math.floor(age), height: Math.round(height), weight: Math.round(weight * 10) / 10, activity });
+/** The first answer that is missing or cannot be right: 'sex', 'age', 'height', 'weight', or 'both' when height and weight do not go together. '' = fine. */
+export function bodyProblem(b) {
+  if (!['m', 'f'].includes(b?.sex)) return 'sex';
+  const t = tidyBody(b); for (const k of ['age', 'height', 'weight']) if (!(t[k] >= BODY_LIMITS[k][0] && t[k] <= BODY_LIMITS[k][1])) return k;
+  const bmi = t.weight / (t.height / 100) ** 2; return bmi >= 12 && bmi <= 90 ? '' : 'both';
+}
+/** { carbs, fat } in grams that, with this protein, add up to exactly these calories (4, 4 and 9 kcal a gram). Fat is about 30%, and carbs are the rest. */
+export function macrosFor(kcal, protein) {
+  const left = Math.max(0, kcal - protein * 4); let fat = Math.min(Math.round((kcal * 0.3) / 9), Math.floor(left / 9));
+  const r = (((left - fat) % 4) + 4) % 4; fat += r === 3 ? -1 : r; // 9 × fat leaves a remainder of fat over 4, so this is the nearest fat that leaves whole grams of carbs
+  while (fat > 0 && fat * 9 > left) fat -= 4;
+  return { fat: Math.max(0, fat), carbs: Math.max(0, Math.round((left - Math.max(0, fat) * 9) / 4)) };
+}
+/** Maintenance and the day's targets, or null when an answer is missing. held = why the target is not the goal's usual change: 'young' (under 18) and
+ *  'light' (already under a healthy weight) are not given a cut, 'floor' and 'cap' are the lowest and highest we set. */
+export function energyFor(st) {
+  if (!st || bodyProblem(st) || !Object.hasOwn(ACTIVITY, st.activity)) return null;
+  const { sex, age, height, weight, activity } = tidyBody(st), goal = Object.hasOwn(GOAL_CHANGE, st.goal) ? st.goal : 'eatwell', bmi = weight / (height / 100) ** 2;
+  const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === 'm' ? 5 : -161), tdee = bmr * ACTIVITY[activity], near = (x) => Math.round(x / 50) * 50; // an estimate: to the nearest 50
+  let want = tdee * (1 + GOAL_CHANGE[goal]), held = '';
+  if (goal === 'lose' && (age < 18 || bmi < 18.5)) { want = tdee; held = age < 18 ? 'young' : 'light'; }
+  else if (goal === 'lose' && want < Math.min(kcalFloor(sex), tdee)) { want = Math.min(kcalFloor(sex), tdee); held = 'floor'; }
+  if (want < KCAL_LIMITS.min) { want = KCAL_LIMITS.min; held = 'floor'; } else if (want > KCAL_LIMITS.max) { want = KCAL_LIMITS.max; held = 'cap'; }
+  const kcal = near(want), lean = Math.min(weight, 30 * (height / 100) ** 2); // protein follows weight up to a BMI of 30: above that the extra weight does not need more
+  const prot = Math.min(Math.round((lean * PROTEIN_PER_KG[goal]) / 5) * 5, Math.floor((kcal * 0.4) / 20) * 5, 260); // never over 40% of the calories
+  return { bmr: Math.round(bmr), maintenance: near(tdee), kcal, prot, ...macrosFor(kcal, prot), held };
+}
+/** The targets these settings ask for: the calculator's when its questions have been answered, otherwise the weight-only rule. */
+export function targetsFor(st) { const e = energyFor(st); return e ? { kcal: e.kcal, prot: e.prot } : { kcal: kcalTargetFor(st.weight, st.goal), prot: proteinTargetFor(st.weight, st.goal) }; }
 // Goal or bodyweight changed in Settings: the targets the set-up questions would give now, or null when there is nothing to change (or no sensible weight).
 // byHand = the current targets are not what the OLD weight and goal suggest, so the user moved the sliders and must be asked before they are overwritten. Needs no saved flag, so it works on old data.
 export function retargetFor(st, oldWeight, oldGoal) {
   if (!st || !(st.weight >= 30 && st.weight <= 200)) return null;
-  const kcal = kcalTargetFor(st.weight, st.goal), prot = proteinTargetFor(st.weight, st.goal);
+  const { kcal, prot } = targetsFor(st), old = targetsFor({ ...st, weight: oldWeight, goal: oldGoal });
   if (kcal === st.kcalTarget && prot === st.proteinTarget) return null;
-  const byHand = st.kcalTarget !== kcalTargetFor(oldWeight, oldGoal) || st.proteinTarget !== proteinTargetFor(oldWeight, oldGoal);
-  return { kcal, prot, byHand };
+  return { kcal, prot, byHand: st.kcalTarget !== old.kcal || st.proteinTarget !== old.prot };
 }
 
 export function proteinPerPortion(recipe, ingredients) {

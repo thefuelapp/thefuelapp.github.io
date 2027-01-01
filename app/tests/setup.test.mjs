@@ -9,6 +9,6 @@ function setup() {
 }
 test('every set-up step opens at its top, and ticking something on a step leaves the page where it is', () => {
   const { intro, step } = setup(); step(0);
-  for (const n of [1, 2, 3, 4, 5, 4]) { intro.scrollTop = 180; step(n); assert.equal(intro.scrollTop, 0, `step ${n}`); }
-  intro.scrollTop = 120; step(4); assert.equal(intro.scrollTop, 120, 'the same step drawn again');
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 6]) { intro.scrollTop = 180; step(n); assert.equal(intro.scrollTop, 0, `step ${n}`); }
+  intro.scrollTop = 120; step(6); assert.equal(intro.scrollTop, 120, 'the same step drawn again');
 });
