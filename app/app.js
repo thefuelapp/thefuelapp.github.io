@@ -98,6 +98,7 @@ function cleanBody(st) {
 }
 function cleanMemory(st) {
   if ('kit' in st) { if (Array.isArray(st.kit)) st.kit = M.KIT.filter((k) => st.kit.includes(k)); else delete st.kit; }
+  if ('people' in st && !(Number.isInteger(st.people) && st.people >= 1 && st.people <= M.MAX_PEOPLE)) delete st.people;
   if ('likes' in st) st.likes = M.likesOf(st);
   if ('allergens' in st) st.allergens = Array.isArray(st.allergens) ? Object.keys(M.ALLERGENS).filter((k) => st.allergens.includes(k)) : [];
   cleanBody(st); if ('calcAsked' in st && st.calcAsked !== true) delete st.calcAsked;
@@ -749,7 +750,7 @@ function spendSeries() {
     const v = log[k];
     if (v && v.total > 0) { pts.push({ key: k, total: v.weekly ?? v.total, kind: v.source === 'till' ? 'till' : 'shop', meals: v.meals || 0 }); continue; }
     const wk = S.weeks[k]; if (!wk || !wk.grid || !Object.values(wk.portions || {}).some((n) => n > 0)) continue;
-    const c = shopTotals(wk, { whole: k < S.thisMon }).chosen; if (c && c.lines.length) pts.push({ key: k, total: c.weekly, kind: 'list', meals: P.gridStats(wk.grid, REC(), ING(), snackExtra(wk), wk.days).filled });
+    const c = shopTotals(wk, { whole: k < S.thisMon }).chosen; if (c && c.lines.length) pts.push({ key: k, total: c.weekly, kind: 'list', meals: P.gridStats(wk.grid, REC(), ING(), snackExtra(wk), wk.days).filled * people() });
   }
   return pts.slice(-8);
 }
@@ -829,12 +830,12 @@ function renderHome() {
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
   if (!planned) return `${head}${memoryChips()}${next}${calcCard()}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen; const budget = st0.budget, target = st0.proteinTarget;
-  const food = c ? c.weekly : 0; const pm = mealCost(c ? mealsFood(w, c) : 0, st.filled); const over = food > budget + 0.004;
+  const food = c ? c.weekly : 0; const pm = mealCost(c ? mealsFood(w, c) : 0, st.filled * people()); const over = food > budget + 0.004;
   const live = w.days.map((on, i) => on && !isPast(i)); const lowDays = st.perDay.map((p, i) => ({ p, i })).filter(({ p, i }) => live[i] && p < target);
   const noneLeft = !live.some(Boolean); // every planned day has gone: there is nothing left to be under budget or on target with
   const pair = `<div class="pair"><div class="pc onp pcshop"><button class="pcmain" data-action="go-tab" data-to="shop"><small>Food at ${c ? esc(P.SHOP_NAMES[c.shop]) : 'the shop'}</small><b>${P.gbp(food)}</b><span class="${over ? 'bad' : ''}">${noneLeft && !food ? 'Nothing left to buy' : over ? `${P.gbp(food - budget)} over your ${P.gbp(budget)}` : `${P.gbp(budget - food)} under your ${P.gbp(budget)}`}</span></button>${c ? `<button class="pcswap" ${isLocked() ? 'data-action="set-sheet" data-sheet="myshop"' : 'data-action="shop-sheet"'}>Change shop${ic('right', 14)}</button>` : ''}</div><button class="pc" data-action="go-tab" data-to="plan"><small>Protein a day</small><b>${noneLeft ? '–' : `${st.avg}g`}</b><span class="${lowDays.length ? 'bad' : ''}">${noneLeft ? 'No days left' : lowDays.length ? `${lowDays.length} day${lowDays.length > 1 ? 's' : ''} short of ${target}g` : `On target · ${target}g`}</span></button></div>`;
   const daysLeft = live.filter(Boolean).length; const freezer = Object.values(S.tubs || {}).reduce((t, n) => t + n, 0);
-  const rows = `<div class="hrows"><div><span>Meals to go</span><b>${st.filled}${S.activeWeek === S.thisMon && todayIdx() > 0 ? ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : ''}</b></div>${pm ? `<div><span>A meal costs</span><b>${P.gbp(pm)}</b></div>` : ''}<div><span>Cook day</span><b>${cookShort(w)}</b></div>${freezer ? `<div><span>In the freezer</span><b>${freezer} tub${freezer > 1 ? 's' : ''}</b></div>` : ''}</div>`;
+  const rows = `<div class="hrows"><div><span>Meals to go</span><b>${st.filled}${people() > 1 ? ' each' : ''}${S.activeWeek === S.thisMon && todayIdx() > 0 ? ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : ''}</b></div>${pm ? `<div><span>A meal costs</span><b>${P.gbp(pm)}</b></div>` : ''}<div><span>Cook day</span><b>${cookShort(w)}</b></div>${freezer ? `<div><span>In the freezer</span><b>${freezer} tub${freezer > 1 ? 's' : ''}</b></div>` : ''}</div>`;
   const max = Math.max(target * 1.2, ...st.perDay);
   const bars = st.perDay.map((p, i) => `<div class="bar ${p < target ? 'low' : ''} ${live[i] ? '' : 'off'}"><b>${live[i] ? p : ''}</b><i style="height:${Math.round((p / max) * 100)}%"></i></div>`).join('');
   const first = lowDays[0]; const fixLine = first ? `${DAY_FULL[first.i]} is ${target - first.p}g short: a snack fixes it.` : '';
@@ -1140,10 +1141,10 @@ function defaultPortions(r) { return r.slots[0] === 'breakfast' ? 4 : 3; }
 const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
 const REHEAT = { none: 'Eat it cold', microwave: 'Microwave 2–3 min, stir halfway', hob: 'Warm it through in a pan', 'air-fryer': 'Air-fryer 6 min at 180°C' };
 function cookData(w) { // the days still to come, the same meals Shop buys for
-  const all = weekCounts(w, { live: true }), fm = freshMap(w);
-  const rs = P.runSheet(weekCounts(w, { fresh: fm, skipFresh: true, live: true }), REC());
+  const all = forAll(weekCounts(w, { live: true })), fm = freshMap(w);
+  const rs = P.runSheet(forAll(weekCounts(w, { fresh: fm, skipFresh: true, live: true })), REC());
   const fresh = Object.entries(all).filter(([rid, n]) => n > 0 && recById(rid)?.cookMinutes === 0).map(([rid, n]) => ({ recipe: recById(rid), portions: n }));
-  for (const c of P.freshCells(liveGrid(w), fm)) { const r = recById(c.id); if (r) fresh.push({ recipe: r, portions: 1, day: P.DAYS[c.day] }); }
+  for (const c of P.freshCells(liveGrid(w), fm)) { const r = recById(c.id); if (r) fresh.push({ recipe: r, portions: people(), day: P.DAYS[c.day] }); }
   const grouped = {};
   for (const x of fresh) { const g = (grouped[x.recipe.id] ||= { recipe: x.recipe, portions: 0, days: [] }); g.portions += x.portions; if (x.day && !g.days.includes(x.day)) g.days.push(x.day); }
   return { rs, fm, fresh: Object.values(grouped) };
@@ -1176,27 +1177,29 @@ function renderCook() {
   <div style="margin-top:22px">${nextRow}</div>`;
 }
 // One recipe on its own page: the photo, three numbers, what to get out (tick as you go), the method, where the tubs go. Start cooking stays at the bottom.
+const tubsFor = (days) => { const n = days.length * people(); return `${n} tub${n > 1 ? 's' : ''} for ${dayList(days)}${people() > 1 ? `, ${people()} each time` : ''}`; };
+const BIG_POT = 10; // portions: more than one pan holds, and the minutes on the recipe are for an ordinary batch
 function cookPage(w, id, rs, fm, fresh) {
   const r = recById(id); const ing = ING(); const batch = rs.list.find((x) => x.recipe.id === id); const fr = fresh.find((x) => x.recipe.id === id);
-  const n = batch ? batch.portions : 1; const mt = metaFor(r);
+  const all = people(), n = batch ? batch.portions : all; const mt = metaFor(r);
   const scaled = P.scaleIngredients(asBought(r), n, ing); const tp = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, fm) : null; const cooked = !!(w.cooked || {})[id];
   const late = batch ? P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w, true)).late : []; // rice cooked again on the day is said here too
   const eye = batch ? `${rs.list.indexOf(batch) + 1} of ${rs.list.length} · ${cooked ? 'cooked' : `batch on ${P.DAYS[w.cookDay]}`}` : `Made fresh${fr && fr.days.length ? ` on ${fr.days.join(', ')}` : ''}`;
   const fact = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
-  const facts = batch ? `<div class="rp-facts">${fact(n, n === 1 ? 'portion' : 'portions')}${fact(r.cookMinutes, 'minutes')}${fact(tp.total, tp.total === 1 ? 'tub' : 'tubs')}</div>`
+  const facts = batch ? `<div class="rp-facts">${fact(n, n === 1 ? 'portion' : 'portions')}${fact(r.cookMinutes, 'minutes')}${fact(tp.total * all, tp.total * all === 1 ? 'tub' : 'tubs')}</div>`
     : `<div class="rp-facts">${fact(fr ? fr.portions : 1, 'this week')}${fact(`${Math.round(mt.pp)}g`, 'protein each')}${r.cookMinutes ? fact(r.cookMinutes, 'minutes') : fact(Math.round(mt.kcal), 'kcal each')}</div>`;
   const seg = r.cookMinutes > 0 && (batch || S.freshDefault?.[id]) ? `<div class="seg"><button class="${batch ? 'on' : ''}" ${batch ? '' : `data-action="fresh-default" data-id="${id}" data-on="0"`}>Batch on ${P.DAYS[w.cookDay]}</button><button class="${batch ? '' : 'on'}" ${batch ? `data-action="fresh-default" data-id="${id}" data-on="1"` : ''}>Make fresh each time</button></div>` : '';
   const ingRows = scaled.map((x, i) => { const k = `${id}:${i}`; return `<label class="gr tickrow ${cookGot.has(k) ? 'done' : ''}"><input type="checkbox" data-cookgot="${k}" ${cookGot.has(k) ? 'checked' : ''}><span class="gr-l">${esc(x.name)}</span><span class="gr-v">${P.fmtQty(x.qty, x.unit)}</span></label>`; }).join('');
-  const store = tp ? [tp.fridge.length ? ['Fridge', `${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.`] : null, tp.freezer.length ? ['Freezer', `${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.`] : null, REHEAT[r.reheat] ? ['Reheat', `${REHEAT[r.reheat]}.`] : null].filter(Boolean) : [];
+  const store = tp ? [tp.fridge.length ? ['Fridge', `${tubsFor(tp.fridge)}. Eat by ${tp.eatBy}.`] : null, tp.freezer.length ? ['Freezer', `${tubsFor(tp.freezer)}. Move each one to the fridge the night before.`] : null, REHEAT[r.reheat] ? ['Reheat', `${REHEAT[r.reheat]}.`] : null].filter(Boolean) : [];
   return `<div class="rp-hero">${photoImg(r)}<span class="mt-scrim"></span><button class="rp-back" data-action="cook-back" aria-label="Back to Cook">${ic('left', 20)}</button><div class="rp-t"><small>${eye}</small><h1>${esc(r.name)}</h1></div></div>
   ${hasNote(r)}${facts}${seg}
-  <h2>${batch ? `Get out, for ${n}` : 'Get out, for each portion'}</h2><div class="gl onp">${ingRows}</div>
+  <h2>${batch ? `Get out, for ${n}` : all > 1 ? `Get out, for ${allOfYou()}` : 'Get out, for each portion'}</h2><div class="gl onp">${ingRows}</div>${all > 1 && n >= BIG_POT ? `<p class="small muted" style="margin:8px 0 0">${n} portions is a lot for one pan. Use two, or cook it in two goes, and allow longer than ${r.cookMinutes} minutes.</p>` : ''}
   <h2>Method</h2><ol class="rp-steps">${r.method.map((m, i) => `<li><b>${i + 1}</b><p>${esc(m)}</p></li>`).join('')}</ol>
   ${r.notes ? `<p class="rp-note">${esc(r.notes)}</p>` : ''}
   ${store.length ? `<h2>Then box it up</h2><div class="gl">${store.map(([a, b]) => `<div class="gr"><span class="gr-l">${a}<small>${b}</small></span></div>`).join('')}</div>` : ''}
   ${late.length ? `<div class="warn-box">${dayList(late)}: past its fridge life by then and it does not freeze. Cook ${late.length > 1 ? 'those' : 'that one'} fresh, or move ${late.length > 1 ? 'them' : 'it'} earlier on the Plan tab.</div>` : ''}
   ${batch && fr ? `<p class="small muted">Not in this batch: ${fr.portions} made fresh on ${fr.days.join(', ')}.</p>` : ''}
-  ${tp && tp.total < n ? `<p class="small muted">${n - tp.total} portion${n - tp.total > 1 ? 's' : ''} not in the week grid.</p>` : ''}
+  ${tp && tp.total * all < n ? `<p class="small muted">${n - tp.total * all} portion${n - tp.total * all > 1 ? 's' : ''} not in the week grid.</p>` : ''}
   ${batch ? `<button class="btn ghost block" style="margin-top:18px" data-action="cook-done" data-id="${id}" data-on="${cooked ? 0 : 1}">${cooked ? 'Cooked. Tap to undo' : 'Mark as cooked'}</button>` : ''}
   ${r.method.length ? `<div class="ckdock"><button class="btn block" data-action="cm-open" data-id="${id}">Start cooking<span> · one step at a time</span></button></div>` : ''}`;
 }
@@ -1205,7 +1208,7 @@ const CM = { id: null, step: 0, n: 0, timer: null, tick: null, lock: null };
 function cmSteps(r, w) {
   const tp = P.tubPlan(r, liveGrid(w), w.cookDay, freshMap(w));
   const reheat = REHEAT[r.reheat] || '';
-  const box = !(weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id] > 0) ? [] : [tp.fridge.length ? `Fridge: ${tp.fridge.length} tub${tp.fridge.length > 1 ? 's' : ''} for ${dayList(tp.fridge)}. Eat by ${tp.eatBy}.` : '', tp.freezer.length ? `Freezer: ${tp.freezer.length} tub${tp.freezer.length > 1 ? 's' : ''} for ${dayList(tp.freezer)}. Move each one to the fridge the night before.` : '', reheat ? `To reheat: ${reheat.charAt(0).toLowerCase() + reheat.slice(1)}.` : ''].filter(Boolean);
+  const box = !(weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id] > 0) ? [] : [tp.fridge.length ? `Fridge: ${tubsFor(tp.fridge)}. Eat by ${tp.eatBy}.` : '', tp.freezer.length ? `Freezer: ${tubsFor(tp.freezer)}. Move each one to the fridge the night before.` : '', reheat ? `To reheat: ${reheat.charAt(0).toLowerCase() + reheat.slice(1)}.` : ''].filter(Boolean);
   return [...r.method.map((t) => ({ t })), ...(box.length ? [{ t: `Box it up. ${box.join(' ')}`, box: true }] : [])];
 }
 // The first sentence is what to do now: it is bright, the rest of the step sits back a little.
@@ -1215,7 +1218,7 @@ const cmClock = (ms) => { const sec = Math.max(0, Math.round(ms / 1000)); const 
 function cmRender() {
   const el = document.getElementById('cookmode'); const w = W(); const r = recById(CM.id); if (!el || !r) { cmClose(); return; }
   const steps = cmSteps(r, w); const k = Math.min(CM.step, steps.length - 1); const stp = steps[k]; const last = k === steps.length - 1;
-  const n = CM.n ||= (r.cookMinutes > 0 && weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id]) || 1; // a batch, or one portion of a meal made fresh, as its page says; kept until cook mode closes: midnight must not change the amounts half way through
+  const n = CM.n ||= (r.cookMinutes > 0 && weekCounts(w, { fresh: freshMap(w), skipFresh: true, live: true })[r.id]) * people() || people(); // a batch, or one portion each of a meal made fresh, as its page says; kept until cook mode closes: midnight must not change the amounts half way through
   const low = stp.t.toLowerCase();
   const amounts = P.scaleIngredients(asBought(r), n, ING()), names = r.ingredients.map((x) => ingById(x.id)); // found by the name the method uses
   const need = stp.box ? [] : amounts.filter((x, i) => inStep(low, names[i])), also = k ? [] : amounts.filter((x, i) => !r.method.some((t) => inStep(t.toLowerCase(), names[i]))); // named in no step: said at the start, so nothing is left out
@@ -1261,9 +1264,12 @@ function chosenFor(w, it) {
   v = (v || []).filter((c) => it.choices.includes(c));
   return v.length ? v : [it.choices[0]];
 }
-function shopNeeds(w, recipes, thigh = S.settings.preferThigh, whole = false) {
+// The week on Plan is one person's: every slot is one meal, sized to their targets. Cooking for more people means that many of each meal, so the amounts to buy and to cook
+// are multiplied here and in cookData, and nowhere else. Extras are not: two litres of milk is two litres for the house.
+const people = () => M.peopleOf(S.settings), forAll = (counts, n = people()) => (n === 1 ? counts : Object.fromEntries(Object.entries(counts).map(([id, k]) => [id, k * n])));
+function shopNeeds(w, recipes, thigh = S.settings.preferThigh, whole = false, feed = people()) {
   if (w === S.weeks[S.nextMon]) carryOn();
-  const counts = weekCounts(w, { live: !whole }); // days already eaten don't need buying (whole = what the full week took, for the check-in)
+  const counts = forAll(weekCounts(w, { live: !whole }), feed); // days already eaten don't need buying (whole = what the full week took, for the check-in)
   const base = resolveFor(w, thigh);
   const rawNeeds = P.aggregateNeeds(counts, recipes);
   const needsAll = P.aggregateNeeds(counts, recipes, base);
@@ -1321,8 +1327,8 @@ async function askExtraQty(it, current) {
 }
 // ONE place that prices a week's shop. Every screen that shows a shop total (Shop, Pantry bar, Settings, the shared list, the spend log) reads chosen.comparable from here, so two different totals can never show again.
 // comparable = what you pay if you go to that shop, with anything it doesn't sell priced at the cheapest other shop. all = true prices the week as if the Pantry were empty.
-function shopTotals(w, { recipes = REC(), all = false, thigh = S.settings.preferThigh, whole = false } = {}) {
-  const sn = shopNeeds(w, recipes, thigh, whole); const isStock = (id) => !!ingById(id)?.staple;
+function shopTotals(w, { recipes = REC(), all = false, thigh = S.settings.preferThigh, whole = false, feed = people() } = {}) {
+  const sn = shopNeeds(w, recipes, thigh, whole, feed); const isStock = (id) => !!ingById(id)?.staple;
   const ranked = P.compareShops(all ? sn.needsAll : sn.needs, ING()).map((b) => { const notSold = b.missing.filter((m) => (ingById(m.id)?.unavailable || []).includes(b.shop)); return { ...b, notSold, unpriced: b.missing.filter((m) => !notSold.includes(m)) }; });
   const byShop = Object.fromEntries(ranked.map((b) => [b.shop, b]));
   const cheapestElsewhere = (id, not) => { let m = null; for (const s of P.SHOPS) { if (s === not) continue; const l = byShop[s]?.lines.find((x) => x.id === id); if (l && (m === null || l.cost < m)) m = l.cost; } return m || 0; };
@@ -1399,7 +1405,7 @@ function autoPlan(seed = 1, opts = {}) {
     const raw = RAW(), learn = learnFromMeals(S.meals); // what the Sunday check-ins taught us: skipped-twice mains are left out, eaten-every-time ones get a nudge
     const eats = raw.filter((r) => !r.slots.includes('snack') && canSuggest(r) && !(learn.dropped.has(r.id) && r.slots[0] !== 'breakfast'));
     const mine = poolFor(eats, (r) => inLibrary(r.id), liveDays(w).filter(Boolean).length), pool = premium() ? eats : mine; // the free version plans from its own recipes, and from others only for a kind of meal its own cannot fill
-    const args = { P, ING: ING(), core: new Set(raw.filter((r) => r.core).map((r) => r.id)), liked: learn.liked, favour: favours(raw), days: liveDays(w), cookDay: w.cookDay, kcal: S.settings.kcalTarget, protein: S.settings.proteinTarget, budget: S.settings.budget,
+    const args = { P, ING: ING(), core: new Set(raw.filter((r) => r.core).map((r) => r.id)), liked: learn.liked, favour: favours(raw), days: liveDays(w), cookDay: w.cookDay, kcal: S.settings.kcalTarget, protein: S.settings.proteinTarget, budget: S.settings.budget, people: people(),
       pantry: w.pantry || {}, resolve: resolveFor(w), choiceOf: (id) => { const it = ingById(id); return it?.choices?.length ? chosenFor(w, it) : null; }, seed, differentFrom: before };
     const wants = M.likesOf(S.settings).length > 0; // likes look past their own list too: that is where most of the curries or fakeaways are
     let r = planWeek({ ...args, pool: before || wants ? pool : mine }); // "Try another week" draws on every recipe they eat, so it really is another week
@@ -1426,7 +1432,7 @@ async function autoPlanSheet(r, seed, extra = {}) {
   const w = W(); const st = P.gridStats(liveGrid(w), REC(), ING(), snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen; if (!c) return;
   const food = c.weekly, stock = c.stock, shop = P.SHOP_NAMES[c.shop];
   const notes = [];
-  if (food > S.settings.budget + 0.004) notes.push(`£${S.settings.budget} is tight for ${st.filled} high-protein meals, so this is the cheapest sensible week FU£L could find.`);
+  if (food > S.settings.budget + 0.004) notes.push(`£${S.settings.budget} is tight for ${st.filled * people()} high-protein meals, so this is the cheapest sensible week FU£L could find.`);
   if (st.avg < S.settings.proteinTarget) notes.push(`It comes to ${S.settings.proteinTarget - st.avg}g a day under your protein target. ${extra.noBreakfast ? 'Your own breakfast helps close' : 'A snack closes'} the gap.`);
   if (S.settings.kcalTarget && st.avgKcal < S.settings.kcalTarget * 0.93) notes.push(`It comes to ${st.avgKcal.toLocaleString()} kcal a day against your ${S.settings.kcalTarget.toLocaleString()}: meals stay in line with the recipes, so ${extra.noBreakfast ? 'your own breakfast and a snack fill' : 'a snack or two fills'} the rest.`);
   { const f = favours(RAW()), mains = Object.entries(weekCounts(w)).filter(([id]) => recById(id) && !recById(id).slots.includes('breakfast')), all = mains.reduce((t, [, n]) => t + n, 0), n = mains.reduce((t, [id, k]) => t + (f[id] > 0 ? k : 0), 0); if (n) notes.push(`${n === all ? `All ${n}` : `${n} of the ${all}`} lunches and dinners are food you said you like.`); }
@@ -1434,7 +1440,7 @@ async function autoPlanSheet(r, seed, extra = {}) {
   // the iPhone app's free version: your own shop's price, a padlock on the others, and a fixed order that gives nothing away (as in shop-switcher.js)
   const free = isLocked(), top = free ? T.chosen : T.best, list = free ? P.SHOPS.map((s) => T.byShop[s]).filter(Boolean) : T.ranked;
   const shops = list.filter((x) => x.lines.length).map((x) => `<div class="${x === top ? 'best' : ''}"${free && x !== top ? ' role="button" data-action="paywall" data-lock="compare"' : ''}><b>${esc(P.SHOP_NAMES[x.shop])}</b>${x === top && !free ? '<em>Cheapest</em>' : ''}<span>${free && x !== top ? lockMark() : P.gbp(x.weekly)}</span></div>`).join('');
-  const img = `<p class="lit">${numWord(st.filled)} meal${st.filled === 1 ? '' : 's'}. <b>${st.avg}g</b> of protein a day. <b>${P.gbp(food)}</b> at ${esc(shop)}${under > 0.004 ? `, <b>${P.gbp(under)}</b> under your budget` : ''}.</p><div class="shoprows onp">${shops}</div>`;
+  const img = `<p class="lit">${numWord(st.filled)} meal${st.filled === 1 ? '' : 's'}${people() > 1 ? ` each for ${numWord(people()).toLowerCase()}` : ''}. <b>${st.avg}g</b> of protein a day. <b>${P.gbp(food)}</b> at ${esc(shop)}${under > 0.004 ? `, <b>${P.gbp(under)}</b> under your budget` : ''}.</p><div class="shoprows onp">${shops}</div>`;
   const changed = (extra.changed || []).filter(Boolean);
   openSheet(`<span class="lbl">Your week is planned</span>
     ${img}
@@ -1448,7 +1454,8 @@ async function autoPlanSheet(r, seed, extra = {}) {
 
 // ----- Share my week (v108): a picture for a Story, and a link that opens the week in anyone's FU£L. Both live in share-plan.js. -----
 // The whole week, not only the days still to come, so the picture, the link and the page the link opens all say the same thing.
-function weekNumbers(w) { const st = P.gridStats(w.grid, REC(), ING(), snackExtra(w), w.days), T = shopTotals(w, { whole: true }), c = st.filled ? T.chosen : null; return { meals: st.filled, protein: st.avg, kcal: st.avgKcal, cost: c ? c.weekly : 0, shop: c?.shop || '', checked: c ? dateRange(listDates(T, c)) : '' }; }
+// A shared week is one person's, whoever it is shared by: it goes into somebody else's Fuel, and that one knows how many they cook for.
+function weekNumbers(w) { const st = P.gridStats(w.grid, REC(), ING(), snackExtra(w), w.days), T = shopTotals(w, { whole: true, feed: 1 }), c = st.filled ? T.chosen : null; return { meals: st.filled, protein: st.avg, kcal: st.avgKcal, cost: c ? c.weekly : 0, shop: c?.shop || '', checked: c ? dateRange(listDates(T, c)) : '' }; }
 async function matesCode() { if (S.mate?.code || !cloud.enabled) return S.mate?.code || ''; try { const m = await mateCode(); S.mate = { ...(S.mate || {}), ...m }; save(); return m.code; } catch { return ''; } }
 async function shareCard(w, link = '') {
   const n = weekNumbers(w); if (!n.meals || !n.shop) return null;
@@ -1524,7 +1531,7 @@ function saveIdeas(w) {
     const cands = pool.filter((c) => c.r.id !== m.r.id && canSuggest(c.r) && !counts[c.r.id] && c.cost > 0 && c.cost < m.pp && c.protein >= m.protein * 0.8 && [...slots].every((sl) => c.r.slots.includes(sl))).sort((a, b) => a.cost - b.cost).slice(0, 12);
     const ideas = [];
     for (const c of cands) {
-      const idea = { kind: 'swap', key: `swap:${m.r.id}:${c.r.id}`, from: m.r.id, to: c.r.id, title: `Swap ${m.r.short || m.r.name} for ${c.r.short || c.r.name}`, sub: `${m.n} portion${m.n > 1 ? 's' : ''} · ${c.protein}g protein each instead of ${m.protein}g` };
+      const idea = { kind: 'swap', key: `swap:${m.r.id}:${c.r.id}`, from: m.r.id, to: c.r.id, title: `Swap ${m.r.short || m.r.name} for ${c.r.short || c.r.name}`, sub: `${m.n * people()} portion${m.n * people() > 1 ? 's' : ''} · ${c.protein}g protein each instead of ${m.protein}g` };
       const x = whatIf(w); applyIdeas(x, [idea]); if (!P.keepsInPlace(c.r, x.grid, x.cookDay, freshMap(x, true))) continue; // it would go off where the old meal sits
       const t = tillNow(x)?.total ?? null; idea.save = t === null ? 0 : P.round2(now.total - t); if (idea.save >= 1) ideas.push(idea);
     }
@@ -1655,7 +1662,7 @@ function renderShop() {
     : `<div class="rowbtns"><button class="btn ghost" data-action="cup-open">I've got some already</button><button class="btn" data-action="cup-done">I need them all</button></div>`}</div>`;
   }
   // The two numbers people screenshot: the cheapest protein on the list, and what a meal works out at (the meal deal is a reference, not a claim).
-  const stS = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const cp = cheapestProtein(chosen.lines.filter((l) => ['protein', 'dairy'].includes(ingById(l.id)?.category)), ingById); const pm = mealCost(mealsFood(w, chosen), stS.filled);
+  const stS = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const cp = cheapestProtein(chosen.lines.filter((l) => ['protein', 'dairy'].includes(ingById(l.id)?.category)), ingById); const pm = mealCost(mealsFood(w, chosen), stS.filled * people());
   const factsHtml = cp || pm ? `<div class="pair ${cp && pm ? '' : 'one'}" style="margin-top:22px">${pm ? `<div class="pc onp"><small>A meal costs</small><b>${P.gbp(pm)}</b><span>Tesco meal deal £3.85, Clubcard price (Which?, 2026)</span></div>` : ''}${cp ? `<div class="pc"><small>Cheapest protein</small><b>${cp.pencePer30g >= 100 ? P.gbp(cp.pencePer30g / 100) : `${cp.pencePer30g}p`}</b><span>for 30g · ${esc(cp.name.replace(/\s*\([^)]*\)/g, '').toLowerCase())}</span></div>` : ''}</div>` : '';
   const toolRows = gl('', gr('Add something to this shop', '', 'data-action="extra-add"', { icon: 'plus' }) + gr('Share the list', '', 'data-action="share-list"', { icon: 'share' }) + gr('Copy the list', '', 'data-action="copy-list"', { icon: 'copy', plain: true }) + (online[chosen.shop] ? grLink(`Shop online at ${P.SHOP_NAMES[chosen.shop]}`, online[chosen.shop](''), { icon: 'basket', blank: true }) : ''));
   const cd = cookData(w).rs; const nextRow = `<button class="nextrow" data-action="go-tab" data-to="cook"><span class="grow"><small>Next · step 3 of 3</small><b>Cook ${cookShort(w)}</b><span>${cd.list.length ? `${cd.list.length} recipe${cd.list.length === 1 ? '' : 's'} · ${hm(cd.minutes)}` : 'Nothing to batch cook'}</span></span><i>${ic('go', 20)}</i></button>`;
@@ -1797,7 +1804,7 @@ function checkinStep(n) {
 }
 // The check-in's last page: this week and the running total against the meal the person compares with, and the run of weeks this one makes.
 function checkinSaved() {
-  const b = M.benchmarkOf(S.settings), k = CI.week, one = { planned: CI.planned, eaten: CI.eaten, till: CI.till != null && CI.till >= 0 ? CI.till : null }, log = { ...(S.spendLog || {}), [k]: { total: CI.listPrice } };
+  const b = M.benchmarkOf(S.settings), k = CI.week, one = { people: people(), planned: CI.planned, eaten: CI.eaten, till: CI.till != null && CI.till >= 0 ? CI.till : null }, log = { ...(S.spendLog || {}), [k]: { total: CI.listPrice } };
   const wk = M.savedTotal(log, { [k]: one }, b), all = M.savedTotal(log, { ...(S.checkins || {}), [k]: one }, b), run = M.streakFor({ ...S, checkins: { ...(S.checkins || {}), [k]: one } }, S.thisMon).weeks;
   if (!wk.weeks) return '';
   return `<div class="card"><span class="lbl">Saved, estimated</span><div class="row" style="margin-top:6px"><div class="grow"><b class="mid">${P.gbp(wk.saved)}</b><span class="sub muted">this week</span></div><div class="grow"><b class="mid">${P.gbp(all.saved)}</b><span class="sub muted">so far</span></div>${run ? `<div class="grow"><b class="mid">${run}</b><span class="sub muted">${run === 1 ? 'week done' : 'in a row'}</span></div>` : ''}</div><p class="small muted" style="margin:6px 0 0">${wk.meals} meal${wk.meals === 1 ? '' : 's'} against ${benchTxt()} each time.</p></div>`;
@@ -1809,10 +1816,10 @@ function checkinFinish() {
   S.meals = checkinMealsAfter(); rollLeftovers();
   const tubs = {}; S.tubs ||= {}; for (const rid of Object.keys(CI.planned)) { const k = newTubs(rid); if (k) tubs[rid] = k; if (k !== lastTubs(rid)) S.tubs[rid] = tubsAfter(rid); }
   const till = CI.till != null && CI.till >= 0 ? P.round2(CI.till) : null; const total = till ?? CI.listPrice;
-  S.spendLog ||= {}; if (total != null) S.spendLog[key] = { ...(S.spendLog[key] || {}), shop: CI.shop, total, weekly: till ?? (w?.done?.weekly ?? total), budget: S.settings.budget, date: S.spendLog[key]?.date || today, source: till != null ? 'till' : 'list', meals: Object.values(CI.planned).reduce((t, n) => t + n, 0) };
+  S.spendLog ||= {}; if (total != null) S.spendLog[key] = { ...(S.spendLog[key] || {}), shop: CI.shop, total, weekly: till ?? (w?.done?.weekly ?? total), budget: S.settings.budget, date: S.spendLog[key]?.date || today, source: till != null ? 'till' : 'list', meals: Object.values(CI.planned).reduce((t, n) => t + n, 0) * people() };
   const kg = +CI.weight, was = CI.last?.weight; if (kg >= 30 && kg <= 200 && kg !== was) { S.weights = (S.weights || []).filter((x) => x.date !== today && !(was && x.date === (CI.last.weighed || CI.last.at.slice(0, 10)) && x.kg === Math.round(was * 10) / 10)); S.weights.push({ date: today, kg: Math.round(kg * 10) / 10 }); S.weights.sort((a, b) => a.date.localeCompare(b.date)); S.weights = S.weights.slice(-60); }
   let kcal = CI.last?.kcal; if (newPortions()) { const from = kcalBefore(); setTargets(CI.portions === 'same' ? from : Math.round((from * (CI.portions === 'more' ? 1.1 : 0.9)) / 50) * 50, S.settings.proteinTarget); kcal = { from, to: S.settings.kcalTarget }; }
-  S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null, ...(kg >= 30 ? { weighed: kg === was ? CI.last.weighed || CI.last.at.slice(0, 10) : today } : {}), tubs, ...(kcal ? { kcal } : {}) };
+  S.checkins ||= {}; S.checkins[key] = { at: new Date().toISOString(), ...(people() > 1 ? { people: people() } : {}), planned: { ...CI.planned }, eaten: { ...CI.eaten }, out: CI.out, till, shop: CI.shop, portions: CI.portions, weight: kg >= 30 ? kg : null, ...(kg >= 30 ? { weighed: kg === was ? CI.last.weighed || CI.last.at.slice(0, 10) : today } : {}), tubs, ...(kcal ? { kcal } : {}) };
   { const { due, ...k } = M.streakFor(S, S.thisMon); S.streak = k; } // so the best run outlives old check-ins
   if (food != null && S.spendLog[key]) S.spendLog[key].weekly = food;
   track('checkin'); save(); LOCK.checkedIn();
@@ -2434,7 +2441,7 @@ function renderSettings() {
   const log = Object.values(S.spendLog || {}); const avg = log.length ? log.reduce((t, v) => t + v.total, 0) / log.length : 0;
   return `<div class="navbar"><button class="navback" data-action="settings-back">${ic('left', 18)}Back</button></div><h1>Settings</h1>
   ${gl('', account)}
-  ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change your weight or goal and FU£L offers targets to match.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
+  ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Cooking for', peopleWord(people()), open('people')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change your weight or goal and FU£L offers targets to match.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
   ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')) + gr(P.energyFor(st) ? 'Work them out again' : 'Work them out for me', '', 'data-action="calc-start"'), `Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.${P.energyFor(st) ? ` Your maintenance is about ${P.energyFor(st).maintenance.toLocaleString()} kcal a day.` : ''}`)}
   ${gl('Look', gr('Colours', `<i class="lchip mini" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></i>${L.name}`, open('look')))}
   ${gl('Food', gr('Food you like', M.likesOf(st).length > 2 ? `${M.likesOf(st).length} picked` : M.likesOf(st).map((k) => M.LIKES[k].label).join(', ') || 'No favourites', open('likes')) + gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Allergens', (st.allergens || []).length > 2 ? `${st.allergens.length} chosen` : (st.allergens || []).map((a) => M.ALLERGENS[a]).join(', ') || 'None', open('allergens')) + gr('My kitchen', !st.kit ? 'Everything' : st.kit.length > 2 ? `${st.kit.length} of ${M.KIT.length}` : st.kit.map((k) => M.KIT_NAMES[k]).join(', ') || 'No cooking', open('kit')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() && !st.preferThigh ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
@@ -2454,7 +2461,7 @@ function settingsSheet(kind) {
   const opts = (key, list, cur) => `<div class="gl">${list.map(([k, l]) => `<button class="gr opt ${cur === k ? 'on' : ''}" data-action="set-pick" data-key="${key}" data-val="${k}"><span class="gr-l">${l}</span>${cur === k ? ic('check', 18) : ''}</button>`).join('')}</div>`;
   const num = (key, title, note, unit, val, attrs) => `<h3>${title}</h3><p class="small muted" style="margin:0 0 12px">${note}</p><form id="set-num" data-key="${key}"><div class="numfield"><input class="big" name="v" type="number" ${attrs} value="${val}" enterkeyhint="done" autocomplete="off" required><span>${unit}</span></div><button class="btn block" type="submit" style="margin-top:14px">Save</button></form>`;
   if (kind === 'weight') return num('weight', 'Bodyweight', 'We offer new calorie and protein targets to match.', 'kg', st.weight, 'inputmode="decimal" step="0.1" min="30" max="200"');
-  if (kind === 'budget') return num('budget', 'Weekly food budget', 'What you want to spend on food in a week.', '£ a week', st.budget, 'inputmode="numeric" step="1" min="10" max="300"');
+  if (kind === 'budget') return num('budget', 'Weekly food budget', people() > 1 ? `What you want to spend on food in a week, for ${allOfYou()}.` : 'What you want to spend on food in a week.', '£ a week', st.budget, 'inputmode="numeric" step="1" min="10" max="300"');
   if (kind === 'goal') return `<h3>Your goal</h3><p class="small muted" style="margin:0 0 12px">We offer new targets to match.</p>${opts('goal', Object.entries(GOAL_NAMES), st.goal)}`;
   if (kind === 'milk') return `<h3>Milk</h3><p class="small muted" style="margin:0 0 12px">Every recipe and shop line switches.</p>${opts('milk', MILKS, st.milk || 'milk')}`;
   if (kind === 'targets') return `<h3>Daily targets</h3><p class="small muted" style="margin:0 0 14px">Protein sizes the meat, fish and eggs; calories size the rice, pasta and bread. Never more than 1.5× a recipe.</p>
@@ -2465,6 +2472,7 @@ function settingsSheet(kind) {
   if (kind === 'look') return `<h3>Colours</h3><p class="small muted" style="margin:0 0 12px">Tap one. It changes straight away.</p><div class="looks">${Object.entries(LOOKS).map(([k, L]) => `<button class="look ${lookKey() === k ? 'on' : ''}" data-action="look" data-look="${k}" aria-pressed="${lookKey() === k}"${k !== lookKey() && k !== DEFAULT_LOOK ? lockAttr('looks') : ''}><span class="lchip" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></span><b>${L.name}</b>${lookKey() === k ? ic('check', 16) : k !== DEFAULT_LOOK ? lockMark() : ''}</button>`).join('')}</div>${done}`;
   if (kind === 'avoid') return `<h3>Things you do not eat</h3><p class="small muted" style="margin:0 0 12px">Hidden from every list.</p><div class="chip-row">${Object.entries(AVOID).map(([k, v]) => `<button class="chip ${st.avoid.includes(k) ? 'on' : ''}" data-action="avoid" data-id="${k}">${v.label}</button>`).join('')}</div>
     <div class="row" style="margin-top:12px;gap:8px"><input class="grow" id="settings-avoid-text" maxlength="40" placeholder="Anything else, e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn small" data-action="settings-avoid-add">Add</button></div>${avoidTextChips('settings-avoid-rm')}${clashNote()}${done}`;
+  if (kind === 'people') return `<h3>Cooking for</h3><p class="small muted" style="margin:0 0 12px">The shopping list, the cooking amounts and the cost are for this many. Your calories and protein stay yours, and everyone gets your portion size.</p><div class="gl">${PEOPLE.map((n) => `<button class="gr opt ${people() === n ? 'on' : ''}" data-action="people" data-n="${n}" aria-pressed="${people() === n}"><span class="gr-l">${peopleWord(n)}</span>${people() === n ? ic('check', 18) : ''}</button>`).join('')}</div><p class="gl-foot">Your weekly budget is for everyone: <b>£${st.budget}</b>${people() > 1 ? `, about £${Math.round(st.budget / people())} each` : ''}. ${S.loan ? 'It comes from the money you have left, so it stays the same.' : 'It moves with the number of people.'}</p>${done}`;
   if (kind === 'likes') return `<h3>Food you like</h3><p class="small muted" style="margin:0 0 12px">The next week Fuel plans leans towards these. What you do not eat, your budget and your protein still come first.</p>${likeTiles('like')}${done}`;
   if (kind === 'kit') { const kit = M.kitOf(st); return `<h3>My kitchen</h3><p class="small muted" style="margin:0 0 12px">Untick what you do not have. Meals that need it are left out of plans and ideas.</p><div class="gl">${M.KIT.map((k) => `<button class="gr opt ${kit.includes(k) ? 'on' : ''}" data-action="kit" data-id="${k}" aria-pressed="${kit.includes(k)}"><span class="gr-l">${M.KIT_NAMES[k]}</span>${kit.includes(k) ? ic('check', 18) : ''}</button>`).join('')}</div><p class="gl-foot">${RAW().filter((r) => !isAvoided(r) && canCook(r)).length} meals and snacks fit this kitchen.</p>${done}`; }
   if (kind === 'allergens') { const on = st.allergens || [];
@@ -2571,7 +2579,7 @@ function askText(title, placeholder) {
 }
 // First-open questionnaire, full screen, in the order of STEPS.
 const INTRO = { step: 1, goal: null, body: {}, redo: false }; // body: the calculator's answers, in cm and kg whatever is on screen. Saved with the targets, when they press "Use these targets"
-const STEPS = ['welcome', 'goal', 'body', 'activity', 'numbers', 'budget', 'likes', 'avoid', 'kitchen', 'done'], STEP = Object.fromEntries(STEPS.map((k, i) => [k, i]));
+const STEPS = ['welcome', 'goal', 'body', 'activity', 'numbers', 'people', 'budget', 'likes', 'avoid', 'kitchen', 'done'], STEP = Object.fromEntries(STEPS.map((k, i) => [k, i]));
 const LAST_STEP = STEPS.length - 1, REDO_STEPS = STEP.numbers; // redo: somebody already set up who only wants their numbers again. Goal to numbers, then back where they were; nothing is saved until they take them
 // Answers already given are filled in, never asked for again: a weight only once it is really theirs (everybody starts with 85 saved).
 function savedBody() { const st = S.settings; return { sex: st.sex, age: st.age, height: st.height, activity: st.activity, weight: st.onboarded || st.height ? st.weight : undefined, hu: st.heightUnit || 'cm', wu: st.weightUnit || 'kg' }; }
@@ -2589,18 +2597,19 @@ function introStep(n) {
   const freeDays = cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
   const goals = [['build', 'Build muscle', 'Rugby, lifting, bulking. 2g protein per kilo, calories up.'], ['lean', 'Stay lean and strong', 'Training most days, not bulking.'], ['lose', 'Lose fat, keep muscle', 'Calories down, protein high so you stay full.'], ['eatwell', 'Just eat well', 'Healthy, cheap, sorted. No targets to chase.']];
   const picked = INTRO.goal; // nothing looks chosen until they choose
-  const budgets = [30, 40, 50, 60];
+  const budgets = [30, 40, 50, 60].map((b) => b * people()).filter((b) => b <= 300);
   const step = {
     welcome: `<div class="wl" style="position:relative">${cloud.enabled && !cloud.user ? '<button class="back" data-action="account" data-mode="signin" style="position:absolute;top:-6px;right:0;padding:10px 0 10px 14px;text-align:right">Sign in</button>' : ''}<span class="wlmark" aria-label="Fuel">FU<b>£</b>L</span>${freeDays ? `<span class="wl-badge">${S.trial?.codeName ? esc(S.trial.codeName) + '\u2019s code · ' : ''}Free for ${freeDays} days</span>` : ''}<h1>A week of meals, sorted on Sunday.</h1><p>Plan high-protein meals, shop at the cheapest price, cook once.</p><div class="wl-arc">${arc}</div><span class="ring"><button class="go" data-action="intro-start">Build my week</button></span><p class="wl-fine">${freeDays ? 'No account. No card.' : 'A few quick questions.'}</p></div>`,
     goal: `${INTRO.redo ? '' : gateInstallHint()}<h1>What's the goal?</h1><p>This sets your daily protein and calorie targets. You can change them any time.</p>${goals.map(([k, t, d]) => `<button class="opt ${picked === k ? 'on' : ''}" data-action="intro-goal" data-goal="${k}">${t}<small>${d}</small></button>`).join('')}${INTRO.redo ? '<button class="back" data-action="calc-close">Cancel</button>' : ''}`,
     body: bodyStep(),
     activity: activityStep(),
     numbers: numbersStep(),
-    budget: `<h1>Weekly food budget?</h1><p>The shop list always shows what's left against it.</p><div class="chips">${budgets.map((b) => `<button class="opt ${S.settings.budget === b ? 'on' : ''}" data-action="intro-budget" data-budget="${b}">£${b}</button>`).join('')}</div><p style="margin-bottom:6px">Or type your own</p><input class="big" type="number" id="intro-budget" inputmode="numeric" placeholder="£" min="10" max="300"><p style="margin:14px 0 6px">Or work it out from what's left</p><div class="row" style="gap:8px;align-items:flex-start"><label class="grow small">Money left<input class="big" type="number" id="intro-loan-left" inputmode="numeric" placeholder="£ left" value="${S.loan?.left || ''}" style="margin:4px 0 0"></label><label class="grow small">It has to last until<input class="big" type="date" id="intro-loan-until" value="${S.loan?.until || ''}" style="margin:4px 0 0;font-size:16px"></label></div><p class="small" id="intro-loan-out" style="margin:8px 0 0;min-height:1.4em"></p><button class="go" data-action="intro-budget-custom">Next</button><button class="back" data-action="intro-back">Back</button>`,
+    people: peopleStep(),
+    budget: `<h1>Weekly food budget?</h1><p>${people() > 1 ? `For ${allOfYou()} together. ` : ''}The shop list ${people() > 1 ? '' : 'always '}shows what's left against it.</p><div class="chips">${budgets.map((b) => `<button class="opt ${S.settings.budget === b ? 'on' : ''}" data-action="intro-budget" data-budget="${b}">£${b}</button>`).join('')}</div><p style="margin-bottom:6px">Or type your own</p><input class="big" type="number" id="intro-budget" inputmode="numeric" placeholder="£" min="10" max="300"><p style="margin:14px 0 6px">Or work it out from what's left</p><div class="row" style="gap:8px;align-items:flex-start"><label class="grow small">Money left<input class="big" type="number" id="intro-loan-left" inputmode="numeric" placeholder="£ left" value="${S.loan?.left || ''}" style="margin:4px 0 0"></label><label class="grow small">It has to last until<input class="big" type="date" id="intro-loan-until" value="${S.loan?.until || ''}" style="margin:4px 0 0;font-size:16px"></label></div><p class="small" id="intro-loan-out" style="margin:8px 0 0;min-height:1.4em"></p><button class="go" data-action="intro-budget-custom">Next</button><button class="back" data-action="intro-back">Back</button>`,
     likes: likesStep(),
     avoid: `<h1>Anything you don't eat?</h1><p>Recipes with these are hidden. Tap all that apply.</p><div class="chips">${Object.entries(AVOID).map(([k, v]) => `<button class="opt ${S.settings.avoid.includes(k) ? 'on' : ''}" data-action="intro-avoid" data-id="${k}">${v.label}</button>`).join('')}</div><p style="margin:16px 0 6px">Anything else? Allergies, or things you just don't like.</p><div class="row"><input class="big grow" id="intro-avoid-text" data-enter="intro-avoid-add" maxlength="40" placeholder="e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" style="font-size:18px;text-align:left;margin:0"><button class="go" style="width:auto;margin:0;padding:14px 18px;font-size:16px" data-action="intro-avoid-add">Add</button></div>${avoidTextChips('intro-avoid-rm')}<p style="margin:16px 0 6px">Which milk?</p><div class="chips">${[['milk', 'Dairy'], ['oat_milk', 'Oat'], ['almond_milk', 'Almond'], ['soya_milk', 'Soya']].map(([k, l]) => `<button class="opt ${(S.settings.milk || 'milk') === k ? 'on' : ''}" data-action="intro-milk" data-id="${k}">${l}</button>`).join('')}</div><button class="go" data-action="intro-next">Next</button><button class="back" data-action="intro-back">Back</button>`,
     kitchen: kitchenStep(),
-    done: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days > TRIAL_DAYS ? `${S.trial.days} days are` : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
+    done: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week${people() > 1 ? ` for ${people()}` : ''}. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days > TRIAL_DAYS ? `${S.trial.days} days are` : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
   }[STEPS[n]];
   el.innerHTML = `<div class="wrap ${n ? slide : 'welcome'}">${dots}${step}</div>`; el.hidden = false; if (moved) el.scrollTop = 0; // a small phone was scrolled down to press Next
   el.querySelectorAll('.dial').forEach(wireDial); if (STEPS[n] === 'numbers' && moved) tickUp(el);
@@ -2611,6 +2620,13 @@ function introStep(n) {
   // Enter / Go on a keyboard behaves like the Next button.
   el.querySelectorAll('input.big, .dial input').forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (inp.dataset.enter ? el.querySelector(`[data-action="${inp.dataset.enter}"]`) : el.querySelector('button.go'))?.click(); } }));
 }
+// ---------- set-up: how many they cook for. One tap and on. The targets stay the person's own: the shop, the cooking and the cost are what grow ----------
+const allOfYou = () => (people() === 2 ? 'both of you' : `all ${people()} of you`);
+const PEOPLE = Array.from({ length: M.MAX_PEOPLE }, (_, i) => i + 1), peopleWord = (n) => (n === 1 ? 'Just me' : `${n} people`);
+const heads = (n) => `<svg class="heads" viewBox="0 0 ${n * 13 + 5} 22" width="${n * 13 + 5}" height="22" fill="currentColor" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<circle cx="${i * 13 + 9}" cy="6" r="4"/><path d="M${i * 13 + 3.5} 21v-3.5a5.5 5.5 0 0 1 11 0V21z"/>`).join('')}</svg>`;
+function peopleStep() { return `<h1>Cooking for how many?</h1><p>We scale the shop, the cooking and the cost. Your own targets stay the same.</p><div class="heads-g">${PEOPLE.map((n) => `<button class="opt head ${S.settings.people === n ? 'on' : ''}" data-action="intro-people" data-n="${n}" aria-pressed="${S.settings.people === n}">${heads(n)}<span>${peopleWord(n)}</span></button>`).join('')}</div><p class="heads-n">Everyone gets your portion size. Change it any time in Settings.</p><button class="back" data-action="intro-back">Back</button>`; }
+// The weekly budget is for everybody, so it grows and shrinks with them. Money left that has to last until a date (S.loan) is a real sum and stays as it is.
+function setPeople(n) { const was = people(); if (!PEOPLE.includes(n)) return; S.settings.people = n; if (n !== was && !S.loan) S.settings.budget = Math.min(300, Math.max(10, Math.round((S.settings.budget * n) / was))); save(); }
 // ---------- set-up: food they like (memory.js LIKES; the week search leans towards it) ----------
 const likeTile = (k, act) => { const on = M.likesOf(S.settings).includes(k), l = M.LIKES[k]; return `<button class="opt like ${l.photo ? 'pic' : ''} ${on ? 'on' : ''}" data-action="${act}" data-id="${k}" aria-pressed="${on}">${l.photo ? `<img src="img/meals/${l.photo}.jpg" alt="" loading="lazy">` : ''}<span>${l.label}</span>${l.photo ? `<i>${ic('check', 16)}</i>` : ''}</button>`; };
 const likeTiles = (act) => { const of = (kind) => Object.keys(M.LIKES).filter((k) => M.LIKES[k].kind === kind).map((k) => likeTile(k, act)).join(''); return `<div class="likes">${of('cuisine')}</div><p class="lk-h">And to build it around?</p><div class="chips lk-p">${of('protein')}</div>`; };
@@ -3051,7 +3067,7 @@ function onAction(e) {
   else if (a === 'intro-unit') { INTRO.body[el.dataset.k] = el.dataset.v; haptic('tick'); redrawDial(el.dataset.k === 'hu' ? 'height' : 'weight'); }
   else if (a === 'intro-body') { const no = P.bodyProblem(INTRO.body); if (no) { toast(bodyAsk(no), 3500); haptic('warn'); nudgeDial(no); return; } hideHint(); Object.assign(INTRO.body, P.tidyBody(INTRO.body)); introStep(3); }
   else if (a === 'intro-activity') { INTRO.body.activity = el.dataset.v; introStep(4); }
-  else if (a === 'intro-targets') { useNumbers(); if (!INTRO.redo) introStep(STEP.budget); }
+  else if (a === 'intro-targets') { useNumbers(); if (!INTRO.redo) introStep(STEP.people); }
   else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; delete S.loan; save(); introStep(STEP.budget + 1); }
   else if (a === 'intro-budget-custom') {
     const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value;
@@ -3064,6 +3080,8 @@ function onAction(e) {
   else if (a === 'intro-avoid-rm') { removeAvoidText(el.dataset.term); introStep(STEP.avoid); }
   else if (a === 'settings-avoid-add') { if (addAvoidText('settings-avoid-text')) { if (!refreshSet()) render(); } else toast('Type something first'); }
   else if (a === 'settings-avoid-rm') { removeAvoidText(el.dataset.term); if (!refreshSet()) render(); }
+  else if (a === 'intro-people') { setPeople(+el.dataset.n); haptic('tick'); introStep(STEP.people + 1); }
+  else if (a === 'people') { const was = S.settings.budget; setPeople(+el.dataset.n); if (!refreshSet()) render(); if (S.settings.budget !== was) toast(`Budget is now £${S.settings.budget} a week for ${people() > 1 ? `${people()} people` : 'you'}`, 3500); }
   else if (a === 'intro-like') { flipLike(id); const on = M.likesOf(S.settings).includes(id); el.classList.toggle('on', on); el.ariaPressed = String(on); const go = document.querySelector('#intro .go'); if (go) go.textContent = likesGo(); haptic('tick'); } // the tile itself changes: a redraw would load its photos again
   else if (a === 'like') { flipLike(id); if (!refreshSet()) render(); }
   else if (a === 'intro-next') { introStep(INTRO.step + 1); }

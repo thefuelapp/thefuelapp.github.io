@@ -1743,3 +1743,8 @@ body.joining #sheet { z-index: 45; } body.joining #hint { z-index: 50; }
 #intro .kit-n { margin: 0 0 16px; font-size: 15px; } #intro .kit-n b { color: var(--text); font-variant-numeric: tabular-nums; }
 @media (max-height: 740px) { #intro .wrap:has(.kits) .pline { margin-bottom: 18px; } #intro .wrap:has(.kits) h1 { font-size: 34px; } #intro .opt.kit { min-height: 82px; } }
 @media (prefers-reduced-motion: reduce) { .opt.kit, .opt.kit > i { transition: none; } }
+/* v112: set-up, how many they cook for */
+.heads-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0 0 16px; }
+#intro .opt.head { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; width: auto; min-height: 92px; margin: 0; padding: 15px 14px 12px; } .opt.head .heads { height: 22px; max-width: 100%; color: var(--mark); transform-origin: left; } .opt.head.on .heads { color: inherit; } .opt.head > span { font-size: 18px; }
+#intro .heads-n { margin: 0 0 6px; font-size: 14px; }
+@media (max-height: 740px) { #intro .wrap:has(.heads-g) .pline { margin-bottom: 18px; } #intro .wrap:has(.heads-g) h1 { font-size: 34px; } #intro .opt.head { min-height: 80px; } }

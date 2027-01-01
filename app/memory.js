@@ -42,6 +42,10 @@ export const AVOID = {
   coconut: { label: 'Coconut', ids: ['coconut_milk', 'light_coconut_milk', 'coconut_cream', 'coconut_oil'] },
 };
 
+// ---------- how many they cook for ----------
+export const MAX_PEOPLE = 6;
+export const peopleOf = (settings) => (Number.isInteger(settings?.people) && settings.people >= 1 && settings.people <= MAX_PEOPLE ? settings.people : 1);
+
 // ---------- food people like ----------
 // Asked in set-up and kept in settings.likes as a plain list of these keys. A like is a push, never a rule: the week search (autoplan.js) still keeps to what they
 // do not eat, their budget and their targets, and mixes in other meals. cuisine = a tag on the recipe (fakeaway = the kind of dish a takeaway sells, made at home).
@@ -110,12 +114,12 @@ export function benchmarkOf(settings) {
   if (settings?.savedVs === 'takeaway') return settings.takeawayPrice > 0 ? settings.takeawayPrice : TAKEAWAY_DEFAULT;
   return settings?.savedClubcard ? MEAL_DEAL.clubcard : MEAL_DEAL.normal;
 }
-/** { saved, weeks, meals, spent } over the checked-in weeks: meals eaten × benchmark, less what the food cost (the till, or the list when no till
+/** { saved, weeks, meals, spent } over the checked-in weeks: meals eaten (by everybody they cooked for) × benchmark, less what the food cost (the till, or the list when no till
  *  was given), never below 0 for a week. A week with no figure at all is left out. */
 export function savedTotal(spendLog, checkins, benchmark) {
   const out = { saved: 0, weeks: 0, meals: 0, spent: 0 }; if (!(benchmark > 0)) return out;
   for (const [k, c] of Object.entries(checkins || {})) {
-    const meals = total(c?.eaten), spend = typeof c?.till === 'number' ? c.till : spendLog?.[k]?.total; if (!(spend >= 0) || spend === null) continue;
+    const meals = total(c?.eaten) * peopleOf(c), spend = typeof c?.till === 'number' ? c.till : spendLog?.[k]?.total; if (!(spend >= 0) || spend === null) continue;
     out.weeks++; out.meals += meals; out.spent = round2(out.spent + spend); out.saved = round2(out.saved + Math.max(0, meals * benchmark - spend));
   }
   return out;

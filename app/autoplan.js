@@ -47,6 +47,7 @@ function splitsFor(n) {
  * @param o.days       which days to fill (7 booleans)
  * @param o.cookDay    the week's batch-cook day
  * @param o.kcal, o.protein, o.budget  the person's targets and weekly budget
+ * @param o.people     how many they cook for: the same meals, that many of each. The budget is for all of them; the targets are one person's
  * @param o.pantry     the week's pantry ticks
  * @param o.resolve    id → id actually bought (thighs for breast, oat milk for milk)
  * @param o.choiceOf   generic id → the picked option(s) (frozen fruit), as shopNeeds splits them
@@ -55,7 +56,7 @@ function splitsFor(n) {
  * @param o.budgetMs   time budget for the search
  */
 export function planWeek(o) {
-  const { P, ING, pool, core = new Set(), liked = new Set(), favour = {}, days, cookDay = 6, kcal, protein, budget = Infinity, pantry = {}, resolve = (id) => id, choiceOf = () => null, seed = 1, budgetMs = 1600, differentFrom = null } = o;
+  const { P, ING, pool, core = new Set(), liked = new Set(), favour = {}, days, cookDay = 6, kcal, protein, budget = Infinity, pantry = {}, resolve = (id) => id, choiceOf = () => null, people = 1, seed = 1, budgetMs = 1600, differentFrom = null } = o;
   const t0 = Date.now();
   const ingById = Object.fromEntries(ING.map((i) => [i.id, i]));
   const recById = Object.fromEntries(pool.map((r) => [r.id, r]));
@@ -71,7 +72,7 @@ export function planWeek(o) {
     const { grid } = P.autoLayout(portions, pool, cookDay, days, {});
     const st = P.gridStats(grid, S2.list, ING, { protein: 0, kcal: 0 }, days);
     let late = 0; for (const id of Object.keys(P.gridCounts(grid))) late += P.tubPlan(S2.byId[id], grid, cookDay, {}).late.length;
-    const needsAll = P.aggregateNeeds(P.gridCounts(grid), S2.list, resolve);
+    const needsAll = P.aggregateNeeds(P.gridCounts(grid), S2.list, resolve); if (people > 1) for (const id of Object.keys(needsAll)) needsAll[id] *= people;
     const genericOf = {};
     for (const id of Object.keys(needsAll)) { const picks = choiceOf(id); if (!picks) continue; const q = needsAll[id]; delete needsAll[id]; for (const c of picks) { needsAll[c] = (needsAll[c] || 0) + q / picks.length; genericOf[c] = id; } }
     const pf = {}; for (const id of Object.keys(needsAll)) { const g = genericOf[id]; pf[id] = pantry[id] !== undefined ? pantry[id] : (g && pantry[g] !== undefined ? pantry[g] : undefined); }
@@ -107,7 +108,7 @@ export function planWeek(o) {
     const shared = differentFrom ? c.m.filter(([id]) => differentFrom[id]).length : 0; // mains kept from the week just shown (breakfast can stay)
     const uses = {}; const ids = [...c.b, ...c.m].map(([id]) => id); for (const id of ids) for (const x of new Set(recById[id].ingredients.map((y) => y.id))) if (!isStock(x)) uses[x] = (uses[x] || 0) + 1;
     const others = Object.fromEntries(Object.entries(uses).map(([x, n]) => [x, n - 1])), overlap = ids.reduce((t, id) => t + P.overlapScore(recById[id], others), 0) / ids.length; // how much the meals share fresh food with each other
-    const merit = r.total - TIE * overlap - 0.6 * classics - FAVOUR * wanted - FIRST * Math.min(4, wanted) - 0.3 * Math.max(0, Math.min(r.st.avg, cap) - protein) + 6 * shared;
+    const merit = r.total / people - TIE * overlap - 0.6 * classics - FAVOUR * wanted - FIRST * Math.min(4, wanted) - 0.3 * Math.max(0, Math.min(r.st.avg, cap) - protein) + 6 * shared;
     const score = merit + problems.length * 1000 + (over > 0 ? 200 + over * 50 : 0) + short * 20 + kShort * 0.02;
     return { ...r, problems, short, over, merit, score, ok: !problems.length && !short && !over, portions: portionsOf(c) };
   }

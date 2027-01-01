@@ -6,7 +6,7 @@ const AT = '2026-12-28T12:00', loan = (left, until) => ({ left, until, perWeek: 
 const next = async ({ typed = '', left = '', until = '', was = null }) => { const app = await openApp({ at: AT }); if (was) { app.S.loan = was; app.S.settings.budget = was.perWeek; } app.fill('intro-budget', typed); app.fill('intro-loan-left', left); app.fill('intro-loan-until', until); app.press('intro-budget-custom'); return app; };
 
 test('a typed budget is used even when the "what\'s left" boxes are filled in', async () => {
-  const app = await next({ typed: 45, left: 900, until: '2026-12-31', was: loan(900, '2026-12-31') }); assert.equal(app.S.settings.budget, 45); assert.equal(app.S.loan, undefined); assert.equal(app.run('INTRO.step'), 6);
+  const app = await next({ typed: 45, left: 900, until: '2026-12-31', was: loan(900, '2026-12-31') }); assert.equal(app.S.settings.budget, 45); assert.equal(app.S.loan, undefined); assert.equal(app.run('STEPS[INTRO.step]'), 'likes');
 });
 test('"what\'s left" still works out the week, but not under £10 or over £300', async () => {
   const ok = await next({ left: 200, until: '2027-01-25' }); assert.equal(ok.S.settings.budget, 50); assert.equal(ok.S.loan.left, 200);

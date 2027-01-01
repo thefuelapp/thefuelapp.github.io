@@ -48,7 +48,7 @@ test('set-up: goal, about you, activity, your numbers, budget. Each is asked onc
   a.press('intro-sex', { v: 'm' }); a.tell({ age: 22, height: 180.34, weight: 80 }); a.press('intro-body'); assert.equal(a.step(), 3); assert.match(a.words(), /How active are you/);
   const before = a.S.settings.kcalTarget; a.press('intro-activity', { v: 'active' }); assert.equal(a.step(), 4);
   for (const t of ['Maintenance calories 2,800', 'Your daily target', '2,250', 'Protein 160 g', 'About 20% under maintenance']) assert.ok(a.words().includes(t), `${t}: ${a.words()}`);
-  assert.equal(a.S.settings.kcalTarget, before, 'nothing is changed until they say so'); a.press('intro-targets'); assert.equal(a.step(), 5); assert.match(a.words(), /Weekly food budget/);
+  assert.equal(a.S.settings.kcalTarget, before, 'nothing is changed until they say so'); a.press('intro-targets'); assert.equal(a.step(), 5); assert.match(a.words(), /Cooking for how many/); a.press('intro-people', { n: 1 }); assert.match(a.words(), /Weekly food budget/);
   const st = a.saved().settings; assert.deepEqual([st.sex, st.age, st.height, st.weight, st.activity, st.goal, st.kcalTarget, st.proteinTarget], ['m', 22, 180, 80, 'active', 'lose', 2250, 160]);
   a.press('intro-budget', { budget: 40 }); while (a.step() < a.run('LAST_STEP')) a.press('intro-next'); assert.match(a.words(), /160g of protein and 2,250 kcal a day, on £40/);
   while (a.step() > 4) a.press('intro-back'); assert.match(a.words(), /2,800/, 'Back keeps the answers'); a.press('intro-done'); assert.equal(a.saved().settings.onboarded, true);
