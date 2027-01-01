@@ -53,13 +53,13 @@ You can launch without B4 to B7. Then nobody can pay on the website, and nobody 
 ```sh
 cd ~/fuel-launch && npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk
 ```
-**B5. Stripe → Developers → Webhooks → your existing endpoint.** Address: `https://htdmdthyrehhvzflajuk.supabase.co/functions/v1/payment-webhook`. Tick exactly these six events:
+**B5. Stripe → Developers → Webhooks → your existing endpoint.** Address: `https://htdmdthyrehhvzflajuk.supabase.co/functions/v1/payment-webhook`. Tick exactly these eight events:
 
-`checkout.session.completed` · `checkout.session.async_payment_succeeded` · `invoice.paid` · `invoice_payment.paid` · `customer.subscription.deleted` · `charge.refunded`
+`checkout.session.completed` · `checkout.session.async_payment_succeeded` · `customer.subscription.created` · `customer.subscription.updated` · `invoice.paid` · `invoice_payment.paid` · `customer.subscription.deleted` · `charge.refunded`
 
 If the signing secret changes, copy it and run `~/fuel-launch/tools/set-stripe-secret.sh`.
 
-**B6. Stripe → Product catalogue → "FU£L Premium", two recurring prices, no trial on either** (the free week comes first, with no card):
+**B6. Stripe → Product catalogue → "FU£L Premium", two recurring prices, and two Payment Links for each** (one with a 7-day free trial that asks for the card first, one with no trial):
 
 | Plan | Price | Payment Link returns to |
 | --- | --- | --- |
@@ -69,9 +69,10 @@ If the signing secret changes, copy it and run `~/fuel-launch/tools/set-stripe-s
 - Settings → Checkout and Payment Links → limit customers to one subscription: **on**.
 - Settings → Billing → Customer portal: **on**, with cancelling allowed. Copy its login link.
 - If a £4.99 monthly price exists, leave its subscribers alone and make a new £3.99 price.
-- Try both links in Stripe's test mode first: pay, check Premium opens, refund, cancel, check it closes.
+- Settings → Billing: when every retry fails, cancel the subscription.
+- Try all four links in Stripe's test mode first: pay, check Premium opens, refund, cancel, check it closes.
 
-**B7. Give Claude the three links** and say "put these in `app/config.js` on `feat/launch-candidate`". They go in `CHECKOUT.yearly`, `CHECKOUT.monthly` and `BILLING_PORTAL_URL`.
+**B7. Give Claude the five links** and say "put these in `app/config.js`". The two with a trial go in `CHECKOUT_TRIAL.yearly` and `.monthly`, the two without in `CHECKOUT.yearly` and `.monthly`, and the portal in `BILLING_PORTAL_URL`.
 
 ### Go live (Laptop)
 

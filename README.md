@@ -81,17 +81,21 @@ node supabase/tests/price-refresh.test.mjs  # expect: 57 passed, 0 failed (needs
 
 ## Website subscriptions
 
-The website shows £3.99 a month (it was £4.99 until 30 December 2026) and £19.99 a year, but `CHECKOUT` in `app/config.js` is empty, so nobody can pay yet. While it is empty nobody is locked out after
-their free week either. In this order, because the webhook that is live today gives **lifetime** access for any paid checkout:
+£3.99 a month or £19.99 a year, each with two buttons: **Start free week** (card first, 7 days free, then charged by itself) and **Pay now, skip trial**. That is four Stripe Payment Links:
+`CHECKOUT_TRIAL` (the two WITH a 7-day trial) and `CHECKOUT` (the two without) in `app/config.js`. While they are empty nobody can pay, nobody is locked out, and the old free week without a card still runs.
+In this order, because an older webhook gives **lifetime** access for any paid checkout:
 
-1. Run `./tools/growth-3-setup.sh`, then deploy the new webhook: `npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk`.
-2. Stripe → Developers → Webhooks → the existing endpoint: also send `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice_payment.paid` and `customer.subscription.deleted` (it already sends
-   `checkout.session.completed` and `charge.refunded`). `invoice_payment.paid` is how a refund finds the creator's commission.
-3. Stripe → Product catalogue: "FU£L Premium" with two recurring prices, £19.99 a year and **£3.99** a month. If a £4.99 monthly price was made already, see "Changing a price" below. No trial: the free week, which needs no card, comes first.
-4. A Payment Link for each, returning to `https://thefuelapp.github.io/app/`. Test both in Stripe's test mode first.
-5. Turn on Stripe's customer portal, so people can cancel by themselves. Put its login link in `BILLING_PORTAL_URL` and the two links in `CHECKOUT`.
-   Also turn on Stripe → Settings → Checkout and Payment Links → limit customers to one subscription. It goes by email, so it does not catch everybody.
-6. Switch off the old £4.99 one-off Payment Link. People who used it keep their access.
+1. Run `./tools/growth-3-setup.sh`. Switch off the old £4.99 one-off Payment Link (people who used it keep their access; a one-off payment opens nothing any more unless its link's id is in the secret `STRIPE_LIFETIME_LINKS`).
+2. Deploy the webhook: `npx supabase functions deploy payment-webhook --no-verify-jwt --project-ref htdmdthyrehhvzflajuk`.
+3. Stripe → Webhooks → the existing endpoint, exactly these eight events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.paid`, `invoice_payment.paid`, `charge.refunded`. `invoice_payment.paid` is how a refund finds the creator's commission.
+4. Stripe → Product catalogue: "FU£L Premium" with two recurring prices, £19.99 a year and **£3.99** a month. If a £4.99 monthly price was made already, see "Changing a price" below.
+5. Two Payment Links for each price, returning to `https://thefuelapp.github.io/app/`: one with "Include a free trial", 7 days, and "Let customers start trial without payment method" **not** ticked; one with no trial. Test all four in test mode first.
+6. Turn on the customer portal with cancelling allowed, and put its login link in `BILLING_PORTAL_URL`. Turn on Settings → Checkout and Payment Links → limit customers to one subscription. It goes by email, so it does not catch everybody.
+7. Settings → Billing: when every retry of a failed payment fails, **cancel the subscription**.
+
+What the webhook does: a trial opens Premium until the trial's end plus 3 days; each paid invoice moves the end on; a failed payment (`past_due`) adds nothing, so access runs out 3 days after the last paid period; cancelled closes it.
+`npm run check` fails if the same link is pasted twice.
 
 To refund a subscriber, refund the payment **and** cancel the subscription: the cancellation is what closes their access. A refund takes the creator's
 commission off by itself if it has not been paid out yet. A lost card dispute does not: check for those in Stripe before paying creators.

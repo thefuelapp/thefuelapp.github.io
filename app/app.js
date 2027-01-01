@@ -15,9 +15,10 @@ import { lockIn } from './community.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue, savePhone, cannotSaveText } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v112';
+const APP_VERSION = 'v113';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v113', '1 Jan 2027', 'A softer look: rounder corners, calmer headings and clearer buttons on every screen. Everything works the way it did.'],
   ['v112', '1 Jan 2027', 'Three new questions in set-up and in Settings: the food you like, what is in your kitchen, and how many you cook for. Your weeks lean towards your favourites, use only the kit you have, and the shopping list, cooking amounts and cost fit up to six people. Most Aldi and ASDA prices checked again on 1 January.'],
   ['v111', '1 Jan 2027', 'A proper calorie calculator. Tell FU£L your age, height, weight and how active you are, and it works out your maintenance calories and your daily targets. You will find it on Home and under Settings, Daily targets. Also new: sign up for the January Challenge from Home as soon as it opens. FU£L is now £19.99 a year or £3.99 a month for new people, and if you already have it, nothing changes for you.'],
   ['v110', '27 Dec 2026', 'You can sign up for the January Challenge as soon as it opens: look on Home. FU£L is now £19.99 a year or £3.99 a month for new people, and if you already have it, nothing changes for you. Meal names fit on the week grid, and your shop list shows the whole product name.'],
@@ -831,8 +832,8 @@ function calcCard() {
 }
 function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
-  const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
-  const head = `<div class="hhead"><h1 class="stack">${sp > 0 ? `${lab.slice(0, sp)}<br>` : ''}<span>${sp > 0 ? lab.slice(sp + 1) : lab}<sup>${/^Week of/.test(lab) ? 'to' : `${fmtDate(S.activeWeek)} –`} ${fmtDate(addDays(S.activeWeek, 6))}</sup></span></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
+  const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek);
+  const head = `<div class="hhead"><h1 class="stack"><span>${lab}</span><sup>${/^Week of/.test(lab) ? 'to' : `${fmtDate(S.activeWeek)} –`} ${fmtDate(addDays(S.activeWeek, 6))}</sup></h1><button class="hswitch" data-action="week" data-week="${other}"${weekLocked(other) ? ' data-lock="ahead"' : ''}>${weekLabel(other)}${weekLocked(other) ? lockMark() : ic('go', 14)}</button></div>`;
   const next = clashNote() + homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
@@ -1025,7 +1026,7 @@ function planTop(w) {
   return `${clashNote()}${tips}${nudge}${dueOnPlan().length ? useUpCard(w, true) : ''}${strip}
   ${hasGrid ? `<div class="card gridcard">${gridHtml}${gridTip}${tubHtml}${snackBar(w)}
     <div class="rowbtns"><button class="btn" data-action="plan-add">Change meals</button></div>
-    <div class="rowbtns"><button class="btn ghost" data-action="cookday-sheet">${ic('pan', 16)}Cook day: ${P.DAYS[w.cookDay]} ${fmtDate(cookDate(w, S.activeWeek))}${gone0 ? ' <span style="color:#c81e4a;white-space:nowrap">· gone</span>' : ''}</button></div>${early.length ? `<p class="small muted" style="margin:8px 0 0">No tubs until the ${DAY_FULL[w.cookDay]} cook, so these are made fresh on the day: ${early.join(', ')}.</p>` : ''}
+    <div class="rowbtns"><button class="btn ghost" data-action="cookday-sheet">${ic('pan', 16)}Cook day: ${P.DAYS[w.cookDay]} ${fmtDate(cookDate(w, S.activeWeek))}${gone0 ? ' <span style="color:var(--badtx);opacity:1;white-space:nowrap">· gone</span>' : ''}</button></div>${early.length ? `<p class="small muted" style="margin:8px 0 0">No tubs until the ${DAY_FULL[w.cookDay]} cook, so these are made fresh on the day: ${early.join(', ')}.</p>` : ''}
     <div class="rowbtns quiet">${st.filled ? '<button class="btn ghost small" data-action="share-week">Share my week</button>' : ''}<button class="btn ghost small" data-action="relayout">Re-arrange</button><button class="btn ghost small" data-action="clear-week">Clear week</button></div></div>${midweek}<button class="btn block big sun nextbtn" data-action="go-tab" data-to="shop">Next: Shop</button>` : ''}
   ${installCard()}${overflow}${lateWarnings(w)}`;
 }
@@ -3213,7 +3214,7 @@ function onAction(e) {
     const r = P.isRecipeCell(cur) ? recById(cur) : null;
     const freshRow = r && r.cookMinutes > 0 && P.beforeCook(day, slot, w.cookDay) ? `<p class="small muted">Eaten before the ${DAY_FULL[w.cookDay]} cook, so it is made fresh on the day.</p>` : r && r.cookMinutes > 0 ? `<label class="check"><input type="checkbox" id="cell-fresh" ${w.fresh[`${day}-${slot}`] ? 'checked' : ''}><span>Make this one fresh on the day<span class="sub">Left out of the batch cook; still on the shop list.</span></span></label>` : '';
     const has = P.isRecipeCell(cur) || P.isTub(cur);
-    const quick = `<div class="cellquick">${has ? `<button class="btn ghost" data-action="cell-move" data-day="${day}" data-slot="${slot}"><b>↔ Move it</b><span>then tap its new slot</span></button>` : ''}${P.isOut(cur) ? `<button class="btn ghost" data-action="cell-unskip" data-day="${day}" data-slot="${slot}"><b>↩ Un-skip</b><span>make this slot free again</span></button>` : `<button class="btn ghost" data-action="cell-skip" data-day="${day}" data-slot="${slot}"><b>✕ Skip this meal</b><span>nothing is bought for it</span></button>`}</div>`;
+    const quick = `<div class="cellquick">${has ? `<button class="btn ghost" data-action="cell-move" data-day="${day}" data-slot="${slot}"><b>Move it</b><span>then tap its new slot</span></button>` : ''}${P.isOut(cur) ? `<button class="btn ghost" data-action="cell-unskip" data-day="${day}" data-slot="${slot}"><b>Un-skip</b><span>make this slot free again</span></button>` : `<button class="btn ghost" data-action="cell-skip" data-day="${day}" data-slot="${slot}"><b>Skip this meal</b><span>nothing is bought for it</span></button>`}</div>`;
     openSheet(`<h3>${P.DAYS[day]} ${slot}</h3>${quick}<label class="field">${has ? 'Or swap it for' : 'Or put a meal here'}<select id="cell-pick"><option value="" ${!cur ? 'selected' : ''}>— empty —</option><option value="out" ${P.isOut(cur) ? 'selected' : ''}>Skip this meal (or eating out)</option>${tubOpts ? `<optgroup label="From the freezer">${tubOpts}</optgroup>` : ''}<optgroup label="Picked this week">${planned.map(opt).join('')}</optgroup><optgroup label="Everything else">${others.map(opt).join('')}</optgroup></select></label>${locked ? `<button class="btn ghost block" data-action="paywall" data-why="library" style="margin:0 0 10px">More ideas · ${locked}${lockMark()}</button>` : ''}${freshRow}<button class="btn block" data-action="cell-set" data-day="${day}" data-slot="${slot}">Set</button>`);
   } else if (a === 'cell-move') { // same as press-and-hold: lift it, then the next tap on the grid is where it goes
     const c = cellAt(+el.dataset.day, el.dataset.slot); closeSheet(); if (c) { pickUp(c); c.scrollIntoView({ block: 'nearest' }); }

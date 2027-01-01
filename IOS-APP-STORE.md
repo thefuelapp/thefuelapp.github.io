@@ -354,7 +354,7 @@ Subscriptions, in order:
    refund.
 4. ~~Pick the colours.~~ Done 28 Nov: dark navy (Midnight) stays the default. Locks confirmed 28 Nov, including next week staying open to free users Friday to Sunday.
 5. Ask Monetise the questions in "Paid acquisition"; then pick an attribution route.
-6. The website sells the same two plans through Stripe: README, "Website subscriptions". It keeps its own free week (no card) instead of a trial on yearly.
+6. The website sells the same two plans through Stripe: README, "Website subscriptions". There, both plans can start with a 7-day free week (card first) or be paid straight away.
 
 From phase 1:
 
