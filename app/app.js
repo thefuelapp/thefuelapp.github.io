@@ -1,6 +1,6 @@
 import * as P from './planner.js';
 import { CONFIG } from './config.js';
-import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, basis, pairUp, stored, timeIt, firstNote, freshNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, guestChanged, drops, setReferral, claimMates } from './cloud.js';
+import { cloud, initCloud, onCloudChange, signIn, signUp, resetPassword, updatePassword, redeemCode, signOut, deleteAccount, hasAccess, refreshAccess, pullState, pushState, pushStateSoon, signedInHere, maySend, startSending, onUnsent, noteActive, stampAfter, agreed, agree, basis, pairUp, stored, timeIt, firstNote, freshNote, ticksOf, addTicks, planOf, joinInto, asItStands, owing, newHere, guestChanged, drops, setReferral, claimMates, onCardTrial, hadSubscription } from './cloud.js';
 import { anonId, captureAttribution, carryCodeToHomeScreen, attribution, track, setOptOut, mateCode, savedMateCode, mateStatus, growthReady, codeKind } from './growth.js';
 import { planWeek, poolFor, mainsIn } from './autoplan.js';
 import { isNative, nativeHaptic, nativeShare, setReminders, setTimerNote } from './native.js';
@@ -153,20 +153,27 @@ function takeOtherTab() {
 }
 
 // ---------- the free first week, and who can use the app ----------
+// v113, once config.js has the CHECKOUT_TRIAL links: set-up and planning are free with no account. To shop and cook the week, they start the free week (a card on
+// Stripe, charged by itself when it ends) or pay straight away: the door, shown when they leave Plan with a week planned (S.trial.card, S.trial.asked).
+// Before those links exist, and for anybody whose free week had already started, it is the old free week, below.
 // Everyone gets every feature free: no account, no card. Since v86 the clock starts at the first PLANNED week (7+ meals), not at
 // first open, and always ends on a Sunday night (insights.trialEndFor), so nobody is cut off mid-week with a list half ticked.
 // Then FU£L Premium by the month or the year, or free for life once 3 mates have planned a week with their code. A creator's code makes
 // it longer (S.trial.days: CREATOR_TRIAL_DAYS in config.js, given by growth.js codeKind). Saves from before v86 keep S.stepPlanned as their planAt; the old end
 // (first open + 7 days) still counts if it is later, so nobody's free week got shorter.
 const TRIAL_DAYS = 7;
+const trialLink = (k) => (CONFIG.CHECKOUT_TRIAL || {})[k] || '';
+const cardTrial = () => !iapWanted() && !!(trialLink('yearly') || trialLink('monthly')); // the website's free week takes a card first
+const cardWeek = () => cardTrial() && (!!S.trial?.card || !trialPlanAt()); // and that is the one this person gets
 function trialStart() { if (!S.trial?.start) { S.trial = { start: new Date().toISOString() }; saveHere(lastEdits); } return S.trial.start; }
 const trialPlanAt = () => S.trial?.planAt || S.stepPlanned || null;
 function trialEnd() {
+  if (S.trial?.card) return null;
   const t = S.trial || {}; const e = trialEndFor({ planAt: trialPlanAt(), planWeek: t.planWeek || null, days: t.days || TRIAL_DAYS }); if (!e) return null;
   const old = t.start ? new Date(Date.parse(t.start) + TRIAL_DAYS * 86400000) : null; return old && old > e ? old : e;
 }
 function trialLeft() { const e = trialEnd(); if (!e) return TRIAL_DAYS; return Math.max(0, Math.ceil((e.getTime() - Date.now()) / 86400000)); }
-const trialActive = () => { const e = trialEnd(); return !e || Date.now() < e.getTime(); };
+const trialActive = () => { if (S.trial?.card) return !S.trial.asked; const e = trialEnd(); return !e || Date.now() < e.getTime(); };
 const trialTotalDays = () => { const e = trialEnd(), a = trialPlanAt(); return e && a ? Math.max(TRIAL_DAYS, Math.round((e.getTime() - Date.parse(a)) / 86400000)) : TRIAL_DAYS; };
 const trialDay = () => Math.min(trialTotalDays(), Math.max(1, trialTotalDays() - trialLeft() + 1));
 const dayName = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d - Date.now() > 180 * 864e5 ? { year: 'numeric' } : {}) }).replace(',', ''); // the year once it is months away: a yearly plan renews on today's date
@@ -188,7 +195,7 @@ const webPlans = () => planFacts({ yearly: webPrice('yearly', 'P1Y'), monthly: w
 const plansNow = () => (iapWanted() ? iapPlans() : webPlans());
 const fromTxt = () => { const p = plansNow(); return p.yearly ? `${esc(p.yearly.perMonth)} a month, billed ${esc(p.yearly.price)} a year` : ''; };
 const webLink = (k) => (CONFIG.CHECKOUT || {})[k] || '';
-const canSell = () => iapWanted() || !!(webLink('yearly') || webLink('monthly'));
+const canSell = () => iapWanted() || cardTrial() || !!(webLink('yearly') || webLink('monthly'));
 const paidUp = () => cloud.enabled && hasAccess(); // an account with access: bought, a code, or claimed mates
 function canUse() { return !cloud.enabled || tiered() || hasAccess() || trialActive() || matesUnlocked() || !canSell(); } // with nothing on sale yet, nobody is locked out of a plan they cannot pay to keep
 // ---------- v104: the iPhone app has a free version and FU£L Premium (an Apple subscription, iap.js). The website keeps the free week and the door. ----------
@@ -211,7 +218,7 @@ function notePlanned() {
   if (S.stepPlanned) return;
   const key = Object.keys(S.weeks || {}).sort().find((k) => Object.values(S.weeks[k].portions || {}).reduce((t, n) => t + n, 0) >= 7);
   if (!key) return;
-  S.stepPlanned = new Date().toISOString(); S.trial = { ...(S.trial || {}), planAt: S.stepPlanned, planWeek: key }; track('planned');
+  S.stepPlanned = new Date().toISOString(); S.trial = { ...(S.trial || {}), planAt: S.stepPlanned, planWeek: key, ...(cardTrial() ? { card: true } : {}) }; track('planned');
   saveHere(lastEdits);
   refreshTrialPill();
 }
@@ -509,11 +516,11 @@ async function boot() {
     document.getElementById('view').innerHTML = `<div class="bad-box">Couldn't load the recipe data. ${esc(e.message)}</div>`;
     return;
   }
-  setupWeeks();
+  setupWeeks(); if (S.trial?.card) S.trial.asked = true;
   // v87: until the first week is planned, the app opens on Plan (Home has nothing to answer yet), and "what's new" is only for people who were here before
   if (!everPlanned() && S.tab === 'home') S.tab = 'plan';
   if (!S.settings.onboarded) S.seenVersion = APP_VERSION;
-  document.getElementById('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { haptic('tick'); if (b.dataset.tab === S.tab && !(S.tab === 'cook' && cookView) && document.getElementById('view').scrollTop > 0) { document.getElementById('view').scrollTo({ top: 0, behavior: 'smooth' }); return; } justAdded.clear(); if (b.dataset.tab !== S.tab) pantryBase = null; if (b.dataset.tab === 'cook') cookView = null; if (S.tab === 'plan' && b.dataset.tab !== 'plan') firstPaywall(); S.tab = b.dataset.tab; planAdd = null; save(); render({ top: true }); } });
+  document.getElementById('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { haptic('tick'); if (b.dataset.tab === S.tab && !(S.tab === 'cook' && cookView) && document.getElementById('view').scrollTop > 0) { document.getElementById('view').scrollTo({ top: 0, behavior: 'smooth' }); return; } justAdded.clear(); if (b.dataset.tab !== S.tab) pantryBase = null; if (b.dataset.tab === 'cook') cookView = null; const leaving = S.tab === 'plan' && b.dataset.tab !== 'plan'; if (leaving) firstPaywall(); S.tab = b.dataset.tab; planAdd = null; save(); render({ top: true }); if (leaving) toTheDoor(); } });
   const v = document.getElementById('view');
   v.addEventListener('click', onAction); v.addEventListener('change', onChange); v.addEventListener('input', onInput);
   // Shop's "Where can I save?" fold: its switches are only worked out once it is opened. 'toggle' doesn't bubble, hence capture; the equality test stops the redrawn, already-open fold looping.
@@ -531,7 +538,7 @@ async function boot() {
   PLANS.fromAddress(); LOCK.fromAddress(); // ?plan=… and ?challenge=january open over everything, set-up and the door included
   onCloudChange(async () => {
     drawCannotSave(); // what it says depends on being signed in
-    const gated = gateScreen(); pwOver();
+    const gated = gateScreen(); pwOver(); if (paywallOpen() && !tiered()) renderPaywall(); // signed in from the pricing screen: its buttons now go to Stripe
     if (introOpen() && !INTRO.step) introStep(0); // the welcome screen: "Sign in" goes once they have
     if (cloud.user && !S.settings.onboarded && !S.owner) { if (S.setupFirst) S.signedOutEdits = 1; else S.updatedAt = null; } // signed in on the welcome screen: only a week from a shared link is worth asking about, or the account's copy it is
     if (cloud.user && document.querySelector('#sheet-inner #signin-form') && !document.getElementById('sheet').hidden) closeSheet(); // signed in from a sheet
@@ -544,7 +551,7 @@ async function boot() {
     if (cloud.user && !gated) noteOpen();
     if (!gated) ensureIntro();
     if (S.tab === 'pantry' || S.tab === 'settings' || isLocked() !== drawnLocked) render(); else refreshTrialPill(); // the page was drawn before the account had answered
-    if (S.pendingBuy && cloud.user && !hasAccess()) { S.pendingBuy = false; save(); closeSheet(); buySheet(); }
+    if (S.pendingBuy && cloud.user) { const want = S.pendingBuy; S.pendingBuy = false; save(); if (!hasAccess()) { closeSheet(); const url = want.how ? checkoutUrl(want.plan, want.how === 'trial') : ''; if (url) { S.buyStarted = Date.now(); save(); location.href = url; } else if (!gateScreen()) buySheet(); } } // they had picked a plan before making the account: on to Stripe. No address = that free week is not theirs to have (they have had one), so they choose again
   });
   if (cloud.enabled) { cloud.status = 'loading'; gateScreen(); }
   initCloud();
@@ -605,7 +612,7 @@ async function recheckAccess(manual) {
   if (!cloud.enabled || !cloud.user || hasAccess() || recheckBusy) return;
   recheckBusy = true;
   try { await refreshAccess(); } catch {} finally { recheckBusy = false; }
-  if (hasAccess()) { S.buyStarted = 0; save(); track('paid'); closeSheet(); closePaywall(); gateScreen(); toast(cloud.planExpires ? 'Payment received. Premium is on. Thank you.' : 'You are in. FU£L is yours for life.'); if (!S.settings.onboarded) ensureIntro(); else render({ top: true }); }
+  if (hasAccess()) { S.buyStarted = 0; save(); if (!onCardTrial(cloud)) track('paid'); closeSheet(); closePaywall(); gateScreen(); toast(onCardTrial(cloud) ? `Your free week has started.${paidUntil(cloud) ? ` Nothing is charged until ${dayName(paidUntil(cloud))}.` : ''}` : cloud.planExpires ? 'Payment received. Premium is on. Thank you.' : 'You are in. FU£L is yours for life.'); if (!S.settings.onboarded) ensureIntro(); else render({ top: true }); }
   else if (manual) toast('Not unlocked yet. Give it a few seconds and try again.');
 }
 
@@ -1450,7 +1457,7 @@ async function autoPlanSheet(r, seed, extra = {}) {
     ${changed.length ? `<div class="changed"><span class="lbl">What changed</span><ul class="clean small">${changed.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     <p class="small muted">Tap any meal in the week to swap it.</p>
     ${matesHtml(false)}
-    <div class="stack" style="margin-top:14px"><button class="btn block" data-action="autoplan-keep">${onTrial() ? 'Start my free week' : 'Looks good'}</button><div class="row" style="gap:8px"><button class="btn ghost grow" data-action="autoplan" data-seed="${seed + 1}">Try another</button><button class="btn ghost grow" data-action="share-week">Share it</button></div></div>`);
+    <div class="stack" style="margin-top:14px"><button class="btn block" data-action="autoplan-keep">${onTrial() && !cardWeek() ? 'Start my free week' : 'Looks good'}</button><div class="row" style="gap:8px"><button class="btn ghost grow" data-action="autoplan" data-seed="${seed + 1}">Try another</button><button class="btn ghost grow" data-action="share-week">Share it</button></div></div>`);
 }
 
 // ----- Share my week (v108): a picture for a Story, and a link that opens the week in anyone's FU£L. Both live in share-plan.js. -----
@@ -2020,7 +2027,7 @@ async function savedToAccount(ms, again) {
 }
 // The door. Since v81 nobody meets it on the way in: the first week is free with no account. It appears only when the free week is over
 // and nothing else unlocks the app (a purchase, a code, or three mates), and offers exactly that: pick a plan, or get it free.
-function checkoutUrl(plan = PW.plan) { const link = webLink(plan); return link && cloud.user ? `${link}${link.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(cloud.user.id)}&prefilled_email=${encodeURIComponent(cloud.user.email)}` : ''; }
+function checkoutUrl(plan = PW.plan, trial = false) { const link = trial ? (trialNow(plan) ? trialLink(plan) : '') : webLink(plan); return link && cloud.user ? `${link}${link.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(cloud.user.id)}&prefilled_email=${encodeURIComponent(cloud.user.email)}` : ''; }
 function authFormHtml(mode, dark) {
   const link = '';
   return `<form id="signin-form" data-mode="${mode}"><input class="big ${dark ? '' : 'field'}" name="email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required maxlength="254" placeholder="you@uni.ac.uk" autocomplete="email" style="font-size:18px;text-align:left"><input class="big ${dark ? '' : 'field'}" name="password" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required minlength="8" maxlength="72" placeholder="${mode === 'signup' ? 'Choose a password (8+ characters)' : 'Password'}" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" style="font-size:18px;text-align:left;margin-top:10px"><button class="${dark ? 'go' : 'btn block'}" type="submit" style="margin-top:10px">${mode === 'signup' ? 'Make my account' : 'Sign in'}</button><div id="signin-msg" class="signin-msg" hidden></div></form>
@@ -2051,20 +2058,17 @@ function matesHtml(dark) {
 function gateScreen() {
   const el = document.getElementById('gate');
   if (canUse()) { el.hidden = true; el.innerHTML = ''; el.dataset.key = ''; return false; }
-  const key = [cloud.status, cloud.user?.id || '', S.authMode || 'signup', cloud.error || '', S.mate?.planned || 0, PW.plan].join('|');
+  const key = [cloud.status, cloud.user?.id || '', S.authMode || 'signup', cloud.error || '', S.mate?.planned || 0, PW.plan, hadSubscription(cloud)].join('|');
   if (!el.hidden && el.dataset.key === key) return true;
   el.dataset.key = key;
   const name = esc(CONFIG.APP_NAME);
   // A signed-in buyer coming back after their free week: wait for the account to load rather than flash the door at them.
   if (cloud.status === 'off' || cloud.status === 'loading') { el.innerHTML = `<div class="wrap"><div class="logo wordmark" aria-label="${name}">FU<b>£</b>L</div><h1>One moment…</h1></div>`; el.hidden = false; return true; }
   const weeks = Object.values(S.weeks).filter((w) => Object.keys(w.portions || {}).length).length;
-  const buy = !canSell() ? '' : cloud.user
-    ? `${planCards()}${webCta()}<p class="gfoot"><button class="back" data-action="gate-refresh">I've paid, refresh</button><span>·</span><button class="back" data-action="signout">Sign out</button></p>`
-    : `${planCards()}${(S.authMode || 'signup') === 'signup' ? `<div class="gcard"><b>Make an account to keep it</b><small>Then you pay on Stripe. ${ownedNote() || 'Your plan comes with you.'}</small>${authFormHtml('signup', true)}</div>`
-      : `<div class="gcard"><b>Sign in to keep it</b><small>Already have FU£L or used a code? Sign in and it opens.</small>${authFormHtml('signin', true)}</div>`}`;
+  const buy = !canSell() ? '' : `${planCards()}${webCta()}<p class="gfoot">${cloud.user ? '<button class="back" data-action="gate-refresh">I’ve paid, refresh</button><button class="back" data-action="signout">Sign out</button>' : '<button class="back" data-action="account" data-mode="signin">I have an account</button>'}${S.trial?.card ? '<button class="back" data-action="door-back">Back to my plan</button>' : ''}</p>`;
   const code = cloud.user && !codesHidden() ? `<form id="code-form" class="gcard codecard"><label for="gate-code"><b>Have a code?</b><small>From a friend, a club, or the founder.</small></label><div class="row"><input id="gate-code" class="big grow" name="code" required maxlength="40" placeholder="ENTER CODE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="go" type="submit">Use it</button></div><div id="code-msg" class="signin-msg" hidden></div></form>` : '';
-  el.innerHTML = `<div class="wrap gate-access"><div class="logo wordmark" aria-label="${name}">FU<b>£</b>L</div><h1>Your free week's up.</h1>
-    <p>${weeks ? `Your ${weeks > 1 ? `${weeks} weeks` : 'week'}, your recipes and your shop lists are all still here.` : 'Everything you set up is still here.'} Pick a plan to carry on.</p>
+  el.innerHTML = `<div class="wrap gate-access"><div class="logo wordmark" aria-label="${name}">FU<b>£</b>L</div><h1>${S.trial?.card ? 'Your week is planned.' : 'Your free week’s up.'}</h1>
+    <p>${S.trial?.card ? `${offerNow().trial ? 'Start your free week to shop it and cook it.' : 'Pick a plan to shop it and cook it.'} Every price, recipe and step is ready.` : weeks ? `Your ${weeks > 1 ? `${weeks} weeks` : 'week'}, your recipes and your shop lists are all still here. Pick a plan to carry on.` : 'Everything you set up is still here. Pick a plan to carry on.'}</p>
     ${buy}${matesHtml(true)}${code}
     <p class="small" style="margin-top:16px"><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="support.html">Help</a></p></div>`;
   el.hidden = false; return true;
@@ -2074,16 +2078,16 @@ function gateScreen() {
 const ownedNote = () => (S.owner && !cloud.user ? 'The plan on this phone belongs to the account that was signed in here before. Sign in to that one to carry on with it. A different account starts with its own plan.' : '');
 function accountSheet(mode = 'signup', why = '') {
   S.authMode = mode;
-  if (!why && S.pendingBuy) why = 'Premium is saved to your account, so it works on any phone. You pay on the next screen.';
+  if (!why && S.pendingBuy) why = 'Premium is saved to your account, so it works on any phone. Your card goes in on the next screen, on Stripe.';
   openSheet(`<h3>${mode === 'signup' ? 'Save your plan to an account' : 'Sign in'}</h3><p class="small muted" style="margin:0 0 12px">${[why, ownedNote()].filter(Boolean).join(' ') || 'Then it syncs to any phone or laptop, and nothing is lost if this phone is.'}</p>${authFormHtml(mode, false)}<button class="btn ghost block" data-action="close-sheet" style="margin-top:6px">Not now</button>`);
 }
 function buySheet() {
   if (!canSell()) { toast('Premium opens soon. Everything stays free until then.', 3500); return; }
-  if (!cloud.user) { S.pendingBuy = true; save(); accountSheet('signup', 'Make an account first, so Premium is saved to it and works on any phone. You pay on the next screen.'); return; }
   paywall('upgrade');
 }
 function trialSheet() {
-  if (paidUp() && cloud.planExpires) { openSheet(`<h3>Premium is on</h3><p class="small muted">${paidUntil(cloud) ? `Until ${dayName(paidUntil(cloud))}, on` : 'On'} ${esc(cloud.user?.email || 'your account')}.</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
+  if (!paidUp() && !matesUnlocked() && cardWeek()) { buySheet(); return; }
+  if (paidUp() && cloud.planExpires) { openSheet(`<h3>${onCardTrial(cloud) ? 'Your free week' : 'Premium is on'}</h3><p class="small muted">${paidUntil(cloud) ? `Until ${dayName(paidUntil(cloud))}, on` : 'On'} ${esc(cloud.user?.email || 'your account')}.${onCardTrial(cloud) ? ' Your card is charged when it ends, unless you cancel before.' : ''}</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
   if (paidUp() || matesUnlocked()) { openSheet(`<h3>FU£L is yours for life</h3><p class="small muted">${paidUp() ? esc(cloud.user?.email || '') : 'Three mates planned a week with your link.'}</p><button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">Close</button>`); return; }
   const left = trialLeft();
   const e = trialEnd(), days = S.trial?.days || TRIAL_DAYS;
@@ -2098,7 +2102,7 @@ function trialSheet() {
     <button class="btn ghost block" data-action="close-sheet" style="margin-top:8px">${left ? 'Carry on free' : 'Close'}</button>`);
 }
 // The small "Free week · 5 days left" pill in the top bar (tap: the sheet above). Gone once paid.
-function trialPill() { if (tiered()) return premiumPill(); if (!cloud.enabled || paidUp() || matesUnlocked()) return ''; const left = trialLeft(); const e = trialEnd(); return `<button class="trialpill ${e && left <= 2 ? 'soon' : ''}" data-action="trial">${!e ? `Free week${S.trial?.days > TRIAL_DAYS ? ` · ${S.trial.days} days` : ''}` : left ? `Free until ${dayName(e)}` : canSell() ? 'Free week over' : 'Free for now'}</button>`; }
+function trialPill() { if (tiered()) return premiumPill(); if (!cloud.enabled || paidUp() || matesUnlocked()) return ''; if (cardWeek()) return `<button class="trialpill" data-action="trial">${offerNow().trial ? 'Free week' : 'Premium'}</button>`; const left = trialLeft(); const e = trialEnd(); return `<button class="trialpill ${e && left <= 2 ? 'soon' : ''}" data-action="trial">${!e ? `Free week${S.trial?.days > TRIAL_DAYS ? ` · ${S.trial.days} days` : ''}` : left ? `Free until ${dayName(e)}` : canSell() ? 'Free week over' : 'Free for now'}</button>`; }
 function refreshTrialPill() { const b = document.querySelector('.brandbar .trialpill'); const html = S.tab === 'settings' ? '' : trialPill(); if (b) b.outerHTML = html || ''; else if (html) document.querySelector('.brandbar')?.insertAdjacentHTML('beforeend', html); }
 // ---------- the paywall. The iPhone app: once after the first week is planned, and from any lock. The website: from Upgrade, and on the door ----------
 // App Review 3.1.2: the amount billed ("£19.99 a year") is the biggest price on each plan; the per-month figure and the saving sit under it, smaller.
@@ -2147,7 +2151,7 @@ function pwGets(own) {
 }
 const PW_PLUS = '<p class="pwplus">Premium also lets you swap any ingredient, set your own calories and protein, and see your weight and spending week by week.</p>';
 function paywall(why = '') {
-  if (!tiered() && (!canSell() || !cloud.user)) { buySheet(); return; }
+  if (!tiered() && !canSell()) { buySheet(); return; }
   const el = document.getElementById('paywall'), from = document.activeElement;
   Object.assign(PW, { why, busy: false, note: null, from: from && from !== document.body ? from : null }); if (!S.pwSeen) { S.pwSeen = true; save(); }
   closeSheet(); el.innerHTML = ''; el.hidden = true; pwLoad(); renderPaywall(); haptic('tap');
@@ -2162,6 +2166,8 @@ function pwLoad() {
 // Fresh prices, and whether the trial is still on offer. Also the paywall's Try again, for when the App Store did not answer or had nothing to sell.
 // The paywall once, the first time someone leaves Plan with a week planned (or keeps a "Plan my week for me" week).
 function firstPaywall() { if (tiered() && !premium() && !S.pwSeen && everPlanned()) setTimeout(() => { if (!S.pwSeen && !premium()) paywall('first'); }, 450); }
+// The website's version of it: the first time they leave Plan with a week planned, the door (gateScreen) asks for the free week or a plan. "Back to my plan" is on it.
+function toTheDoor() { if (!cardWeek() || !S.trial?.card || S.trial.asked || paidUp() || matesUnlocked()) return; S.trial.asked = true; saveHere(lastEdits); gateScreen(); }
 const behindPaywall = (on) => ['view', 'tabs'].forEach((id) => { document.getElementById(id).inert = on; });
 function closePaywall() {
   const el = document.getElementById('paywall'), was = !el.hidden; el.hidden = true; el.innerHTML = ''; PW.busy = false; PW.note = null; behindPaywall(false);
@@ -2176,17 +2182,17 @@ function pwOver() {
 }
 // What is really on offer: the plans the App Store answered with, or the website plans that have a checkout link.
 function offerNow() {
-  const all = plansNow(), plans = Object.fromEntries(Object.entries(all).filter(([k]) => iapWanted() || webLink(k)));
+  const all = plansNow(), plans = Object.fromEntries(Object.entries(all).filter(([k]) => iapWanted() || webLink(k) || trialLink(k)));
   if (!plans[PW.plan] && Object.keys(plans).length) PW.plan = plans.yearly ? 'yearly' : 'monthly';
   return { plans, sel: PW.plan, f: plans[PW.plan], trial: plans[PW.plan] ? trialNow(PW.plan) : 0 };
 }
-const trialNow = (k) => (iapWanted() ? iapTrialDays(k) : 0); // the website's free week comes before any of this, with no card
+const trialNow = (k) => (iapWanted() ? iapTrialDays(k) : trialLink(k) && !hadSubscription(cloud) ? CONFIG.TRIAL_DAYS || TRIAL_DAYS : 0); // one free week for each account
 // The two plans, drawn as what a year costs on each: the bars are to scale, so the gap after the yearly one IS the saving.
 function planCards() {
   const { plans, sel } = offerNow(), save = plans.yearly?.save || 0, both = save && plans.monthly;
   const row = (k) => { const p = plans[k]; if (!p) return ''; const on = k === sel, td = trialNow(k), year = k === 'yearly';
-    const under = year ? `<strong>${amt(p.perMonth)} a month</strong>${td ? `, <span class="amt">${td} days</span> free first` : ''}` : both ? `${amt(p.yearTotal)} over a year` : 'Cancel any time';
-    const say = year ? `Yearly, ${p.price} a year. Works out at ${p.perMonth} a month${save ? `, ${save}% less than paying monthly` : ''}.${td ? ` ${td} days free first.` : ''}` : `Monthly, ${p.price} a month${both ? `, ${p.yearTotal} over a year` : ''}. No free trial.`;
+    const under = year ? `<strong>${amt(p.perMonth)} a month</strong>${td && iapWanted() ? `, <span class="amt">${td} days</span> free first` : ''}` : both ? `${amt(p.yearTotal)} over a year` : 'Cancel any time'; // the website has the same free week on both, so it is said once, above the button
+    const say = year ? `Yearly, ${p.price} a year. Works out at ${p.perMonth} a month${save ? `, ${save}% less than paying monthly` : ''}.${td ? ` ${td} days free first.` : ''}` : `Monthly, ${p.price} a month${both ? `, ${p.yearTotal} over a year` : ''}. ${td ? `${td} days free first.` : 'No free trial.'}`;
     return `<button class="pwplan${on ? ' on' : ''}" role="radio" data-action="pw-plan" data-plan="${k}" aria-checked="${on}" tabindex="${on ? 0 : -1}" aria-label="${esc(say)}"><span class="pwtick" aria-hidden="true">${on ? ic('check', 15) : ''}</span>
       <span class="pwname">${year ? 'Yearly' : 'Monthly'}</span><span class="pwprice"><b>${esc(p.price)}</b> a&nbsp;${p.per}</span>
       ${both ? `<span class="pwbar" aria-hidden="true"><i style="width:${year ? 100 - save : 100}%"></i>${year ? `<em>Save ${save}%</em>` : ''}</span>` : ''}<span class="pwunder">${under}</span></button>`; };
@@ -2194,14 +2200,21 @@ function planCards() {
 }
 // When money moves: today, and the next date. A trial shows what it turns into; paying now shows the amount once, then the day it renews.
 function payDates(f, trial, now = new Date()) {
-  const next = nextCharge(now, trial, f.per), d = `${dayName(next).replace(' ', '\u00a0').replace(' ', '\u00a0')}${next.getFullYear() !== now.getFullYear() && f.per === 'year' && !trial ? ` ${next.getFullYear()}` : ''}`;
+  const next = nextCharge(now, trial, f.per); let d = `${dayName(next).replace(' ', '\u00a0').replace(' ', '\u00a0')}`, year = ` ${next.getFullYear()}`; if (next.getFullYear() !== now.getFullYear() && f.per === 'year' && !trial && !d.endsWith(year)) d += year; // dayName adds the year itself once it is months away
   const side = (small, b) => `<span><small>${small}</small><b>${b}</b></span>`;
   return { d, html: `<div class="pwdates">${trial ? side('Today', 'Free') : side('Pay today', amt(f.price))}<i aria-hidden="true"></i>${trial ? side(`Trial ends ${d}`, `${amt(f.price)} a ${f.per}`) : side('Renews', d)}</div>` };
 }
-// The website's way to pay: Stripe, in a new tab. Coming back re-checks the account.
-function webCta() { const { f } = offerNow(); return f ? `${payDates(f, 0).html}<a class="pwcta" href="${esc(checkoutUrl())}" target="_blank" rel="noopener" data-action="buy"><span>Subscribe for ${amt(f.price)} a ${f.per}</span></a><p class="pwfine">You pay on Stripe’s page. ${amt(f.price)} every ${f.per} until you cancel, then Premium runs to the end of what you paid for.</p>` : ''; }
+// The website's way to pay: Stripe. Two ways in: a free week with the card up front, or pay today. Signed in, they are links to Stripe's page (a new tab; coming
+// back re-checks the account). Signed out, they make the account first and then go straight on to Stripe (S.pendingBuy).
+function webCta() {
+  const { f, sel, trial } = offerNow(); if (!f) return '';
+  const go = (how, label, cls = '') => (cloud.user ? `<a class="pwcta${cls}" href="${esc(checkoutUrl(sel, how === 'trial'))}" target="_blank" rel="noopener" data-action="buy">${label}</a>` : `<button class="pwcta${cls}" data-action="web-pick" data-how="${how}">${label}</button>`);
+  const dates = payDates(f, trial);
+  if (!trial) return `${dates.html}${go('now', `<span>Subscribe for ${amt(f.price)} a ${f.per}</span>`)}<p class="pwfine">You pay on Stripe’s page. ${amt(f.price)} every ${f.per} until you cancel, then Premium runs to the end of what you paid for.</p>`;
+  return `${dates.html}${go('trial', 'Start free week')}${webLink(sel) ? go('now', 'Pay now, skip trial', ' second') : ''}<p class="pwfine">Your card goes in on Stripe’s page. Cancel before ${dates.d} and pay nothing. After that it is ${amt(f.price)} a ${f.per}, taken by itself until you cancel.</p>`;
+}
 function pwFoot() {
-  const { f, trial } = offerNow(), web = !tiered(), off = !web && !iapReady(), links = `<p class="pwlinks">${web ? '<button data-action="gate-refresh">I’ve paid, refresh</button>' : '<button data-action="iap-restore">Restore purchases</button>'}<a href="terms.html" data-action="pw-read">Terms</a><a href="privacy.html" data-action="pw-read">Privacy</a></p>`;
+  const { f, trial } = offerNow(), web = !tiered(), off = !web && !iapReady(), links = `<p class="pwlinks">${web ? (cloud.user ? '<button data-action="gate-refresh">I’ve paid, refresh</button>' : '<button data-action="account" data-mode="signin">Sign in</button>') : '<button data-action="iap-restore">Restore purchases</button>'}<a href="terms.html" data-action="pw-read">Terms</a><a href="privacy.html" data-action="pw-read">Privacy</a></p>`;
   const note = `<p class="pwnote${PW.note?.bad ? ' bad' : ''}" role="status">${esc(PW.note?.text || '')}</p>`;
   if (web) return `${webCta()}${links}`;
   if (!f && (off || PW.load === 'none')) return `${note}${off ? '' : '<button class="pwcta" data-action="pw-retry">Try again</button>'}${links}`;
@@ -2221,9 +2234,9 @@ function pwPlans() {
 }
 // Opened by somebody who already has it (bought on another phone, a code, a mate): say so, and never offer to sell it again.
 function pwOwned() {
-  const s = tiered() ? storePremium() : null, until = s?.until || cloud.planExpires, day = until ? dayName(new Date(until)) + (new Date(until).getFullYear() !== new Date().getFullYear() ? ` ${new Date(until).getFullYear()}` : '') : '';
-  const what = s ? (s.trial ? `Free until ${day}.` : `${s.product === PRODUCTS().monthly ? 'Monthly' : 'Yearly'}, ${s.renews ? 'renews' : 'ends'} ${day}.`) : day ? `Until ${day}.` : 'Yours for life.';
-  return { h: 'You have Premium.', sub: what, foot: `<button class="pwcta" data-action="pw-close">Carry on</button>${s ? '<p class="pwlinks"><button data-action="iap-manage">Manage or cancel</button></p>' : ''}` };
+  const s = tiered() ? storePremium() : null, until = s?.until || paidUntil(cloud), day = until ? dayName(new Date(until)) : '', free = !s && onCardTrial(cloud);
+  const what = s ? (s.trial ? `Free until ${day}.` : `${s.product === PRODUCTS().monthly ? 'Monthly' : 'Yearly'}, ${s.renews ? 'renews' : 'ends'} ${day}.`) : free ? `Your free week${day ? ` runs until ${day}. Your card is charged then, unless you cancel before` : ' has started'}.` : day ? `Until ${day}.` : cloud.planExpires ? '' : 'Yours for life.';
+  return { h: 'You have Premium.', sub: what, foot: `<button class="pwcta" data-action="pw-close">Carry on</button>${s || (cloud.plan === 'premium' && !tiered()) ? `<p class="pwlinks"><button data-action="${s ? 'iap-manage' : 'web-manage'}">Manage or cancel</button></p>` : ''}` };
 }
 function renderPaywall() {
   const el = document.getElementById('paywall'), web = !tiered(), own = web ? paidUp() : premium(); if (web && !own && !canSell()) return;
@@ -2427,7 +2440,7 @@ const MILKS = [['milk', 'Dairy (semi-skimmed)'], ['oat_milk', 'Oat'], ['almond_m
 function renderSettings() {
   const st = S.settings; const wt = weightTrend(S.weights); const open = (k) => `data-action="set-sheet" data-sheet="${k}"`;
   const sub = tiered() ? storePremium() : null;
-  const access = !cloud.enabled ? '' : tiered() ? (sub ? (sub.trial ? `Premium · free trial until ${dayName(new Date(sub.until))}` : `Premium · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}`) : premium() ? (paidUntil(cloud) ? `Premium · until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Premium · yours for life') : 'Free version') : paidUp() ? (paidUntil(cloud) ? `Premium until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Yours for life') : matesUnlocked() ? 'Free for life: 3 mates planned a week' : !trialEnd() ? `Free ${S.trial?.days === 14 ? 'fortnight' : 'week'} · starts when you plan a week` : trialLeft() ? `Free week, day ${trialDay()} of ${trialTotalDays()} · free until ${dayName(trialEnd())}` : 'Free week over';
+  const access = !cloud.enabled ? '' : tiered() ? (sub ? (sub.trial ? `Premium · free trial until ${dayName(new Date(sub.until))}` : `Premium · ${sub.renews ? 'renews' : 'ends'} ${dayName(new Date(sub.until))}`) : premium() ? (paidUntil(cloud) ? `Premium · until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Premium · yours for life') : 'Free version') : paidUp() ? (onCardTrial(cloud) ? `Free week${paidUntil(cloud) ? ` until ${dayName(paidUntil(cloud))}, then your plan starts` : ''}` : paidUntil(cloud) ? `Premium until ${dayName(paidUntil(cloud))}` : cloud.planExpires ? 'Premium' : 'Yours for life') : matesUnlocked() ? 'Free for life: 3 mates planned a week' : cardWeek() ? 'Planning is free' : !trialEnd() ? `Free ${S.trial?.days === 14 ? 'fortnight' : 'week'} · starts when you plan a week` : trialLeft() ? `Free week, day ${trialDay()} of ${trialTotalDays()} · free until ${dayName(trialEnd())}` : 'Free week over';
   const webSub = () => paidUp() && cloud.plan === 'premium'; // a subscription, wherever it was bought
   const canBuy = cloud.enabled && !paidUp() && !matesUnlocked();
   const prof = (av, name, sub) => `<div class="gr prof"><span class="avatar">${av}</span><span class="gr-l">${name}${sub ? `<small>${sub}</small>` : ''}${onTrial() && trialEnd() ? trialSegs() : ''}</span></div>`;
@@ -2436,7 +2449,7 @@ function renderSettings() {
       + (!cloud.user ? prof(ic('user', 22), 'Your plan lives on this phone', access) + gr('Save to an account', '', 'data-action="account" data-mode="signup"') + gr('Sign in', '', 'data-action="account" data-mode="signin"')
         : prof(esc((cloud.user.email || '?')[0].toUpperCase()), esc(cloud.user.email), `${access}${cloud.lastSync ? ` · synced ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`) + (paidUp() || codesHidden() ? '' : gr('Have a code?', '', 'data-action="code-sheet"')) + gr('Sign out', '', 'data-action="signout"', { plain: true }) + (HARD_OK || isNative() ? gr('Delete my account', '', 'data-action="delete-account"', { plain: true, cls: 'warnrow' }) : ''))
       + (tiered() ? (sub ? gr('Your subscription', sub.trial ? 'Free trial' : sub.product === PRODUCTS().monthly ? 'Monthly' : 'Yearly', open('premium')) : premium() ? '' : gr('FU£L Premium', iapTrialDays('yearly') ? `${iapTrialDays('yearly')} days free` : 'See plans', 'data-action="paywall" data-why="settings"', { cls: 'accent', sub: 'Every shop compared, plan ahead, swaps, every recipe' }) + gr('Restore purchases', '', 'data-action="iap-restore"', { plain: true }))
-        : webSub() ? gr('Manage or cancel', '', 'data-action="web-manage"') : canBuy && canSell() ? gr('FU£L Premium', `${esc(webPlans().yearly?.perMonth || '')}/month`, 'data-action="buy-open"', { cls: 'accent', sub: `Billed ${esc(webPlans().yearly?.price || '')}/year, or ${esc(webPlans().monthly?.price || '')} monthly` }) : '')
+        : webSub() ? gr('Manage or cancel', '', 'data-action="web-manage"') : canBuy && canSell() ? gr('FU£L Premium', offerNow().trial ? '7 days free' : `${esc(webPlans().yearly?.perMonth || '')}/month`, 'data-action="buy-open"', { cls: 'accent', sub: `Billed ${esc(webPlans().yearly?.price || '')}/year, or ${esc(webPlans().monthly?.price || '')} monthly` }) : '')
       + (canBuy && GROWTH_OK && !matesHidden() ? gr('Or free for life: bring 3 mates', `${Math.min(3, S.mate?.planned || 0)} of 3`, open('mates')) : '');
   const L = LOOKS[lookKey()]; const avoidN = st.avoid.length + (st.avoidText || []).length - idleWords().length;
   const log = Object.values(S.spendLog || {}); const avg = log.length ? log.reduce((t, v) => t + v.total, 0) / log.length : 0;
@@ -2595,12 +2608,12 @@ function introStep(n) {
   const el = document.getElementById('intro'), slide = moved || el.hidden ? (n < was ? 'back' : 'fwd') : 'still'; // the same step drawn again does not slide in again
   const last = INTRO.redo ? REDO_STEPS : LAST_STEP, dots = n ? `<p class="istep">Step ${n} of ${last}${n < last ? ` · ${last - n} to go` : ''}</p><div class="pline"><i style="--was:${Math.round((Math.min(was, n + 1) / last) * 100)}%;width:${Math.round((n / last) * 100)}%"></i></div>` : '';
   const arc = ['curry', 'chilli', 'fajitas', 'bolognese', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
-  const freeDays = cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
+  const card = cardWeek() && !paidUp(), freeDays = card ? CONFIG.TRIAL_DAYS || TRIAL_DAYS : cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
   const goals = [['build', 'Build muscle', 'Rugby, lifting, bulking. 2g protein per kilo, calories up.'], ['lean', 'Stay lean and strong', 'Training most days, not bulking.'], ['lose', 'Lose fat, keep muscle', 'Calories down, protein high so you stay full.'], ['eatwell', 'Just eat well', 'Healthy, cheap, sorted. No targets to chase.']];
   const picked = INTRO.goal; // nothing looks chosen until they choose
   const budgets = [30, 40, 50, 60].map((b) => b * people()).filter((b) => b <= 300);
   const step = {
-    welcome: `<div class="wl" style="position:relative">${cloud.enabled && !cloud.user ? '<button class="back" data-action="account" data-mode="signin" style="position:absolute;top:-6px;right:0;padding:10px 0 10px 14px;text-align:right">Sign in</button>' : ''}<span class="wlmark" aria-label="Fuel">FU<b>£</b>L</span>${freeDays ? `<span class="wl-badge">${S.trial?.codeName ? esc(S.trial.codeName) + '\u2019s code · ' : ''}Free for ${freeDays} days</span>` : ''}<h1>A week of meals, sorted on Sunday.</h1><p>Plan high-protein meals, shop at the cheapest price, cook once.</p><div class="wl-arc">${arc}</div><span class="ring"><button class="go" data-action="intro-start">Build my week</button></span><p class="wl-fine">${freeDays ? 'No account. No card.' : 'A few quick questions.'}</p></div>`,
+    welcome: `<div class="wl" style="position:relative">${cloud.enabled && !cloud.user ? '<button class="back" data-action="account" data-mode="signin" style="position:absolute;top:-6px;right:0;padding:10px 0 10px 14px;text-align:right">Sign in</button>' : ''}<span class="wlmark" aria-label="Fuel">FU<b>£</b>L</span>${freeDays ? `<span class="wl-badge">${S.trial?.codeName ? esc(S.trial.codeName) + '\u2019s code · ' : ''}${card ? `First ${freeDays} days free` : `Free for ${freeDays} days`}</span>` : ''}<h1>A week of meals, sorted on Sunday.</h1><p>Plan high-protein meals, shop at the cheapest price, cook once.</p><div class="wl-arc">${arc}</div><span class="ring"><button class="go" data-action="intro-start">Build my week</button></span><p class="wl-fine">${card ? 'Plan your week first. No card until you start.' : freeDays ? 'No account. No card.' : 'A few quick questions.'}</p></div>`,
     goal: `${INTRO.redo ? '' : gateInstallHint()}<h1>What's the goal?</h1><p>This sets your daily protein and calorie targets. You can change them any time.</p>${goals.map(([k, t, d]) => `<button class="opt ${picked === k ? 'on' : ''}" data-action="intro-goal" data-goal="${k}">${t}<small>${d}</small></button>`).join('')}${INTRO.redo ? '<button class="back" data-action="calc-close">Cancel</button>' : ''}`,
     body: bodyStep(),
     activity: activityStep(),
@@ -2610,7 +2623,7 @@ function introStep(n) {
     likes: likesStep(),
     avoid: `<h1>Anything you don't eat?</h1><p>Recipes with these are hidden. Tap all that apply.</p><div class="chips">${Object.entries(AVOID).map(([k, v]) => `<button class="opt ${S.settings.avoid.includes(k) ? 'on' : ''}" data-action="intro-avoid" data-id="${k}">${v.label}</button>`).join('')}</div><p style="margin:16px 0 6px">Anything else? Allergies, or things you just don't like.</p><div class="row"><input class="big grow" id="intro-avoid-text" data-enter="intro-avoid-add" maxlength="40" placeholder="e.g. mushrooms" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" style="font-size:18px;text-align:left;margin:0"><button class="go" style="width:auto;margin:0;padding:14px 18px;font-size:16px" data-action="intro-avoid-add">Add</button></div>${avoidTextChips('intro-avoid-rm')}<p style="margin:16px 0 6px">Which milk?</p><div class="chips">${[['milk', 'Dairy'], ['oat_milk', 'Oat'], ['almond_milk', 'Almond'], ['soya_milk', 'Soya']].map(([k, l]) => `<button class="opt ${(S.settings.milk || 'milk') === k ? 'on' : ''}" data-action="intro-milk" data-id="${k}">${l}</button>`).join('')}</div><button class="go" data-action="intro-next">Next</button><button class="back" data-action="intro-back">Back</button>`,
     kitchen: kitchenStep(),
-    done: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week${people() > 1 ? ` for ${numWord(people()).toLowerCase()}` : ''}. Plan, shop, cook.</p>${onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days > TRIAL_DAYS ? `${S.trial.days} days are` : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
+    done: `<h1>You're set.</h1><p class="lit"><b>${S.settings.proteinTarget}g</b> of protein and <b>${(S.settings.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${S.settings.budget}</b> a week${people() > 1 ? ` for ${numWord(people()).toLowerCase()}` : ''}. Plan, shop, cook.</p>${card ? '<div class="freebox"><b>Planning is free.</b> When you are ready to shop and cook it, start your free week.</div>' : onTrial() ? `<div class="freebox"><b>${trialEnd() ? `Free until ${dayName(trialEnd())}.` : `Your first ${S.trial?.days > TRIAL_DAYS ? `${S.trial.days} days are` : 'week is'} free, from the day you plan it.`}</b> Every feature. No card, nothing to cancel.</div>` : ''}${S.setupFirst ? '<span class="ring"><button class="go" data-action="intro-done">See my week</button></span>' : '<span class="ring"><button class="go" data-action="intro-auto">Plan my week for me</button></span><button class="go ghostgo" data-action="intro-done">I\'ll pick my own meals</button>'}<button class="back" data-action="intro-back">Back</button>`,
   }[STEPS[n]];
   el.innerHTML = `<div class="wrap ${n ? slide : 'welcome'}">${dots}${step}</div>`; el.hidden = false; if (moved) el.scrollTop = 0; // a small phone was scrolled down to press Next
   el.querySelectorAll('.dial').forEach(wireDial); if (STEPS[n] === 'numbers' && moved) tickUp(el);
@@ -3057,7 +3070,7 @@ function onAction(e) {
   else if (a === 'plan-add') { planAdd = true; render({ top: true }); }
   else if (a === 'plan-week') { planAdd = false; render({ top: true }); }
   // Next-step buttons inside a page. They must not carry data-tab (that lives on the tab bar only), so they name the tab in data-to; data-week also switches week.
-  else if (a === 'go-tab') { if (S.tab === 'plan' && el.dataset.to !== 'plan') firstPaywall(); if (el.dataset.week && S.weeks[el.dataset.week]) S.activeWeek = el.dataset.week; if (el.dataset.to !== S.tab) pantryBase = null; const deeper = SUB_SCREENS.includes(el.dataset.to) && !SUB_SCREENS.includes(S.tab); if (deeper) S.prevTab = S.tab; if (el.dataset.to === 'cook') cookView = null; S.tab = el.dataset.to; planAdd = null; save(); render({ top: true, anim: deeper ? 'push' : '' }); if (S.tab === 'lockin') LOCK.opened(); }
+  else if (a === 'go-tab') { if (S.tab === 'plan' && el.dataset.to !== 'plan') { firstPaywall(); setTimeout(toTheDoor); } if (el.dataset.week && S.weeks[el.dataset.week]) S.activeWeek = el.dataset.week; if (el.dataset.to !== S.tab) pantryBase = null; const deeper = SUB_SCREENS.includes(el.dataset.to) && !SUB_SCREENS.includes(S.tab); if (deeper) S.prevTab = S.tab; if (el.dataset.to === 'cook') cookView = null; S.tab = el.dataset.to; planAdd = null; save(); render({ top: true, anim: deeper ? 'push' : '' }); if (S.tab === 'lockin') LOCK.opened(); }
   else if (a === 'scroll-pick') { const v = document.getElementById('view'), h = document.getElementById('pick-head'); if (h) v.scrollTo({ top: v.scrollTop + h.getBoundingClientRect().top - v.getBoundingClientRect().top - 6 }); }
   else if (a === 'intro') openIntro();
   else if (a === 'calc-start') { S.settings.calcAsked = true; save(); openRedo(); }
@@ -3142,6 +3155,8 @@ function onAction(e) {
   else if (a === 'mock-act') { mockAction(el.dataset.kind).then(() => { render(); refreshSet(); toast({ cancel: 'Test: it will not renew', end: 'Test: jumped to the end of the period', reset: 'Test: purchases forgotten (a fresh Apple ID)' }[el.dataset.kind] || 'Done', 3000); }); }
   else if (a === 'iap-restore') { if (!iapReady()) { toast('Buying is not switched on in this build yet.', 4000); return; } el.disabled = true; toast('Checking with the App Store…', 8000); iapRestore().then((r) => iapDone(r, el, 'No subscription found for this Apple ID.')); }
   else if (a === 'buy') { S.buyStarted = Date.now(); save(); el.style.pointerEvents = 'none'; el.style.opacity = '.6'; setTimeout(() => { el.style.pointerEvents = ''; el.style.opacity = ''; }, 4000); } // one checkout page per tap, however fast you tap
+  else if (a === 'web-pick') { S.pendingBuy = { plan: PW.plan, how: el.dataset.how }; save(); closePaywall(); accountSheet('signup', `Make an account first, so Premium is saved to it and works on any phone. Your card goes in on the next screen, on Stripe.${el.dataset.how === 'trial' ? ' Nothing is taken today.' : ''}`); }
+  else if (a === 'door-back') { S.trial.asked = false; S.tab = 'plan'; save(); gateScreen(); render({ top: true }); }
   else if (a === 'auth-mode') { e.preventDefault(); S.authMode = el.dataset.mode; if (el.closest('#sheet')) accountSheet(el.dataset.mode); else gateScreen(); }
   else if (a === 'auth-forgot') {
     e.preventDefault(); const f = el.closest('form') || document.getElementById('signin-form'); const email = f?.email?.value?.trim(); const msg = f?.querySelector('#signin-msg');

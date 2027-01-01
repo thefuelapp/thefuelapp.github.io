@@ -154,6 +154,10 @@ export function paidUntil({ planExpires, planSource }, now = Date.now()) {
   return web && d <= now ? null : d;
 }
 
+// The website's free week with a card (Stripe says "trialing"): the webhook marks the row. And an account that has had a website subscription before: no second free week.
+export const onCardTrial = ({ plan, planSource }) => !!plan && /^stripe:sub_[^+]*\|trial$/.test(planSource || cachedPlan()?.source || '');
+export const hadSubscription = ({ user, planSource }) => !!user && /^stripe:(sub_|ended:)/.test(planSource || '');
+
 // Which code and source this account came with (first one wins; supabase/growth.sql). Quietly does nothing if growth.sql isn't in yet.
 export async function setReferral(code, src, anon) {
   if (!cloud.user) return null;
