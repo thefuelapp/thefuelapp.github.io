@@ -1,7 +1,7 @@
 // The app always runs as one whole version. Each time it is opened the site is asked for every file in ASSETS. All of them arrive: they replace the kept
 // copy together. Any of them does not (signal lost halfway, the site down): the app runs from the copy it had. Half of each is a blank app.
 // Bump VERSION on every deploy.
-const VERSION = 'fuel-v110';
+const VERSION = 'fuel-v111';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './planner.js', './prices-live.js', './shop-switcher.js', './memory.js', './share-plan.js', './community.js', './config.js', './cloud.js', './growth.js', './autoplan.js', './insights.js', './ios-fit.js', './native.js', './iap.js', './terms.html', './privacy.html', './support.html', './community-guidelines.html', './credits.html', './credits.js', './img/meals/credits.json', './data/ingredients.json', './data/allergens.json', './data/recipes.json', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './sw.js'];
 // The only things kept: the app's own folder, plus the one library and the font it loads from outside.
 const APP = new URL('./', self.location).href, KEEP = [APP, 'https://cdn.jsdelivr.net/npm/', 'https://fonts.googleapis.com/css2', 'https://fonts.gstatic.com/s/'], keeps = (r) => KEEP.some((k) => r.url.startsWith(k));

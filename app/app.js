@@ -15,9 +15,10 @@ import { lockIn } from './community.js';
 import { trialEndFor, loanBudget, cheapestProtein, mealCost, weightTrend, adjustSuggestion, learnFromMeals, checkinDue, savePhone, cannotSaveText } from './insights.js';
 
 const KEY = 'fuel:v1';
-const APP_VERSION = 'v110';
+const APP_VERSION = 'v111';
 // One line per update, newest first: shown once on Home after an update and under More → What's new.
 const WHATS_NEW = [
+  ['v111', '1 Jan 2027', 'A proper calorie calculator. Tell FU£L your age, height, weight and how active you are, and it works out your maintenance calories and your daily targets. You will find it on Home and under Settings, Daily targets. Also new: sign up for the January Challenge from Home as soon as it opens. FU£L is now £19.99 a year or £3.99 a month for new people, and if you already have it, nothing changes for you.'],
   ['v110', '27 Dec 2026', 'You can sign up for the January Challenge as soon as it opens: look on Home. FU£L is now £19.99 a year or £3.99 a month for new people, and if you already have it, nothing changes for you. Meal names fit on the week grid, and your shop list shows the whole product name.'],
   ['v109', '27 Dec 2026', 'Getting ready for January: Lock-In, a place to post your week, your streak or your budget, copy someone else\'s week in a tap, and take on the January Challenge. It shows up under More when it opens.'],
   ['v108', '27 Dec 2026', 'Share your week as a link. Anyone who opens it sees the meals, the cost and the protein, and can copy the whole week into their own FU£L in one tap, sized to their targets. The picture for your Story is new too, with your meals on it.'],
@@ -98,7 +99,7 @@ function cleanBody(st) {
 function cleanMemory(st) {
   if ('kit' in st) { if (Array.isArray(st.kit)) st.kit = M.KIT.filter((k) => st.kit.includes(k)); else delete st.kit; }
   if ('allergens' in st) st.allergens = Array.isArray(st.allergens) ? Object.keys(M.ALLERGENS).filter((k) => st.allergens.includes(k)) : [];
-  cleanBody(st);
+  cleanBody(st); if ('calcAsked' in st && st.calcAsked !== true) delete st.calcAsked;
   if ('savedVs' in st && !['meal-deal', 'takeaway'].includes(st.savedVs)) delete st.savedVs;
   if ('savedClubcard' in st) st.savedClubcard = st.savedClubcard === true;
   if ('takeawayPrice' in st && !(typeof st.takeawayPrice === 'number' && st.takeawayPrice >= 1 && st.takeawayPrice <= 100)) delete st.takeawayPrice;
@@ -803,6 +804,13 @@ function rollCard(w) {
   const words = list.slice(0, 5).map((x) => (x.amount === true ? `${plainName(x.id)} (plenty)` : `about ${P.about(x.amount, ingById(x.id).unit)} of ${plainName(x.id)}`)), more = list.length - words.length;
   return `<div class="card rollcard"><span class="grow"><span class="lbl">From last week</span><span class="rolltxt">${esc(words.join(', ').replace(/^./, (c) => c.toUpperCase()))}${more ? ` and ${more} more` : ''}.</span><small>Already off your list.</small></span><button class="btn ghost small" data-action="go-tab" data-to="pantry" data-week="${S.activeWeek}">Edit</button></div>`;
 }
+// v111: somebody who set up before the calculator existed is offered it, once. Either button puts the card away for good, on their other phones too (it is kept with the settings);
+// after that it is a row in Settings. Somebody new answers the same questions in set-up, so there is never anything to offer them.
+const calcDue = () => !!S.settings.onboarded && S.settings.calcAsked !== true && !P.energyFor(S.settings);
+function calcCard() {
+  if (!calcDue()) return ''; const st = S.settings;
+  return `<div class="card calccard" id="calccard"><div class="cc-top"><span class="cc-ic">${ic('flame', 26)}</span><span class="grow"><span class="lbl">New</span><b>Get more accurate calories</b></span></div><p>Your ${(st.kcalTarget || 0).toLocaleString()} kcal target does not know your age, height or how active you are. Four quick steps and it will.</p><div class="row"><button class="btn grow" data-action="calc-start">Work mine out</button><button class="btn ghost" data-action="calc-no">No thanks</button></div></div>`;
+}
 function renderHome() {
   const w = W(); const recipes = REC(), ing = ING(); const st0 = S.settings;
   const other = S.activeWeek === S.thisMon ? S.nextMon : S.thisMon; const lab = weekLabel(S.activeWeek); const sp = lab.indexOf(' ');
@@ -810,7 +818,7 @@ function renderHome() {
   const next = clashNote() + homeTop(w);
   const wn = S.seenVersion !== APP_VERSION ? `<div class="card whatsnew"><span class="lbl">New in ${APP_VERSION}</span><p class="small" style="margin:4px 0 8px">${esc(WHATS_NEW[0][2])}</p><button class="btn ghost small" data-action="whatsnew-seen">Got it</button></div>` : '';
   const planned = Object.values(w.portions || {}).some((n) => n > 0) || Object.keys(lockedCells(w)).length;
-  if (!planned) return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
+  if (!planned) return `${head}${memoryChips()}${next}${calcCard()}${LOCK.homeCard()}${rollCard(w)}<p class="lit">Nothing planned yet. Your targets are <b>${st0.proteinTarget}g</b> of protein and <b>${(st0.kcalTarget || 0).toLocaleString()}</b> kcal a day, on <b>£${st0.budget}</b> a week.</p><span class="ring"><button class="btn block" data-action="autoplan">Plan my week for me</button></span><button class="btn ghost block" style="margin-top:10px" data-action="go-tab" data-to="plan">Choose meals myself</button>${freeWeekCard()}${wn}`;
   const st = P.gridStats(liveGrid(w), recipes, ing, snackExtra(w), liveDays(w)); const c = shopTotals(w).chosen; const budget = st0.budget, target = st0.proteinTarget;
   const food = c ? c.weekly : 0; const pm = mealCost(c ? mealsFood(w, c) : 0, st.filled); const over = food > budget + 0.004;
   const live = w.days.map((on, i) => on && !isPast(i)); const lowDays = st.perDay.map((p, i) => ({ p, i })).filter(({ p, i }) => live[i] && p < target);
@@ -838,7 +846,7 @@ function renderHome() {
       + (sug ? `<div class="card adjust"><span class="lbl">A nudge, if you want it</span><p class="small" style="margin:4px 0 8px">${esc(sug.reason)} For ${goalName}, the usual move is ${sug.kcal > 0 ? '+' : '−'}200 kcal a day: every portion and the shop list resize. A rule of thumb, not medical advice.</p><div class="row" style="gap:8px"><button class="btn small" data-action="adjust-yes" data-kcal="${sug.kcal}">Yes, ${sug.kcal > 0 ? 'add' : 'take off'} 200 kcal</button><button class="btn ghost small" data-action="adjust-later">Not now</button></div></div>` : '');
   }
   const progress = isLocked() ? `<button class="card lockcard" data-action="paywall" data-why="progress"><span class="grow"><span class="lbl">${ic('scale', 15)}Your progress</span><span class="small muted">Weight trend and spending, week by week.</span></span>${lockMark()}</button>` : `${spend}${weight}`;
-  return `${head}${memoryChips()}${next}${LOCK.homeCard()}${rollCard(w)}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
+  return `${head}${memoryChips()}${next}${calcCard()}${LOCK.homeCard()}${rollCard(w)}${pair}${homeMenu(w)}${rows}${freeWeekCard()}${protCard}${progress}${wn}`;
 }
 // ----- More: everything that isn't a step. Recipes, Pantry and Settings are the same pages as before, reached from here. -----
 // v101: one kind of row everywhere a list of settings or links is shown. A group is a rounded panel; a row shows a label, its value and an arrow.
@@ -2415,7 +2423,7 @@ function renderSettings() {
   return `<div class="navbar"><button class="navback" data-action="settings-back">${ic('left', 18)}Back</button></div><h1>Settings</h1>
   ${gl('', account)}
   ${gl('You', gr('Bodyweight', `${st.weight} kg`, open('weight')) + gr('Weekly food budget', `£${st.budget}`, open('budget')) + gr('Goal', GOAL_NAMES[st.goal] || '', open('goal')), `Change your weight or goal and FU£L offers targets to match.${S.loan ? ` £${S.loan.perWeek} a week from £${S.loan.left} till ${fmtDate(S.loan.until)}. <a href="#" data-action="loan-clear">Forget this</a>` : ''}`)}
-  ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')), `Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.${P.energyFor(st) ? ` Your maintenance is about ${P.energyFor(st).maintenance.toLocaleString()} kcal a day.` : ''}`)}
+  ${gl('Daily targets', gr('Calories', `${(st.kcalTarget || 0).toLocaleString()} kcal${lockMark()}`, open('targets') + lockAttr('macros')) + gr('Protein', `${st.proteinTarget}g${lockMark()}`, open('targets') + lockAttr('macros')) + gr(P.energyFor(st) ? 'Work them out again' : 'Work them out for me', '', 'data-action="calc-start"'), `Protein sizes the meat, fish and eggs. Calories size the rice, pasta and bread.${P.energyFor(st) ? ` Your maintenance is about ${P.energyFor(st).maintenance.toLocaleString()} kcal a day.` : ''}`)}
   ${gl('Look', gr('Colours', `<i class="lchip mini" style="background:rgb(${L.pg})"><i style="background:${L.p}"></i><i style="background:${L.ac}"></i></i>${L.name}`, open('look')))}
   ${gl('Food', gr('Things you do not eat', avoidN ? `${avoidN} hidden` : 'None', open('avoid')) + gr('Allergens', (st.allergens || []).length > 2 ? `${st.allergens.length} chosen` : (st.allergens || []).map((a) => M.ALLERGENS[a]).join(', ') || 'None', open('allergens')) + gr('My kitchen', !st.kit ? 'Everything' : st.kit.length > 2 ? `${st.kit.length} of ${M.KIT.length}` : st.kit.map((k) => M.KIT_NAMES[k]).join(', ') || 'No cooking', open('kit')) + gr('Milk', (MILKS.find(([k]) => k === (st.milk || 'milk')) || MILKS[0])[1], open('milk')) + (isLocked() && !st.preferThigh ? gr('Thigh fillets instead of breast', lockMark(), 'data-action="paywall" data-why="swaps"', { sub: 'Swaps every breast line.' }) : gsw('Thigh fillets instead of breast', 'preferThigh', !!st.preferThigh, 'Swaps every breast line. Breast is cheaper per kilo right now.')) + (isLocked() ? gr('Your supermarket', S.settings.myShop ? P.SHOP_NAMES[S.settings.myShop] : 'Not picked yet', open('myshop')) : ''))}
   ${gl('Weigh-ins', gr('Add a weigh-in', isLocked() ? lockMark() : wt ? `${wt.latest} kg · ${fmtDate(wt.points[wt.points.length - 1].date)}` : 'None yet', 'data-action="weigh-add"' + lockAttr('progress')) + (isLocked() ? gr('Suggest target changes', lockMark(), 'data-action="paywall" data-why="progress"') : gsw('Suggest target changes', 'adjustTargets', st.adjustTargets !== false, 'Offers +200 or −200 kcal from your weigh-ins. Never automatic.')))}
@@ -2549,19 +2557,20 @@ function askText(title, placeholder) {
   });
 }
 // First-open questionnaire, full screen: goal → about you → activity → your numbers → budget → dislikes → summary.
-const INTRO = { step: 1, goal: null, body: {} }; // body: the calculator's answers, in cm and kg whatever is on screen. Saved with the targets, when they press "Use these targets"
-const LAST_STEP = 7;
+const INTRO = { step: 1, goal: null, body: {}, redo: false }; // body: the calculator's answers, in cm and kg whatever is on screen. Saved with the targets, when they press "Use these targets"
+const LAST_STEP = 7, REDO_STEPS = 4; // redo: somebody already set up who only wants their numbers again. Goal to numbers, then back where they were; nothing is saved until they take them
 // Answers already given are filled in, never asked for again: a weight only once it is really theirs (everybody starts with 85 saved).
 function savedBody() { const st = S.settings; return { sex: st.sex, age: st.age, height: st.height, activity: st.activity, weight: st.onboarded || st.height ? st.weight : undefined, hu: st.heightUnit || 'cm', wu: st.weightUnit || 'kg' }; }
 function introOpen() { return !document.getElementById('intro').hidden; }
 // Open the questionnaire for a first-time user, but never restart one that's already under way (sync ticks call this too).
 function ensureIntro() { if (!S.settings.onboarded && !introOpen()) { openIntro(); track('setup'); } }
-function openIntro() { INTRO.goal = S.settings.onboarded ? (S.settings.goal || null) : null; INTRO.body = savedBody(); introStep(S.settings.onboarded ? 1 : 0); } // v100: a new person sees the welcome screen first
+function openRedo() { INTRO.redo = true; INTRO.goal = S.settings.goal || null; INTRO.body = savedBody(); introStep(1); }
+function openIntro() { INTRO.redo = false; INTRO.goal = S.settings.onboarded ? (S.settings.goal || null) : null; INTRO.body = savedBody(); introStep(S.settings.onboarded ? 1 : 0); } // v100: a new person sees the welcome screen first
 function introStep(n) {
   addAvoidText('intro-avoid-text'); // a food typed but not yet added counts: Next and Back used to drop it without a word
   const was = INTRO.step, moved = n !== was; INTRO.step = n;
   const el = document.getElementById('intro'), slide = moved || el.hidden ? (n < was ? 'back' : 'fwd') : 'still'; // the same step drawn again does not slide in again
-  const dots = n ? `<p class="istep">Step ${n} of ${LAST_STEP}${n < LAST_STEP ? ` · ${LAST_STEP - n} to go` : ''}</p><div class="pline"><i style="--was:${Math.round((was / LAST_STEP) * 100)}%;width:${Math.round((n / LAST_STEP) * 100)}%"></i></div>` : '';
+  const last = INTRO.redo ? REDO_STEPS : LAST_STEP, dots = n ? `<p class="istep">Step ${n} of ${last}${n < last ? ` · ${last - n} to go` : ''}</p><div class="pline"><i style="--was:${Math.round((Math.min(was, n + 1) / last) * 100)}%;width:${Math.round((n / last) * 100)}%"></i></div>` : '';
   const arc = ['curry', 'chilli', 'fajitas', 'bolognese', 'eggs'].map((k, i) => `<div style="transform:translateX(${(i - 2) * 100}px) translateZ(${((i - 2) ** 2) * 16}px) rotateY(${-(i - 2) * 18}deg)"><img src="img/meals/${k}.jpg" alt=""></div>`).join('');
   const freeDays = cloud.enabled && !tiered() && !paidUp() ? (S.trial?.days || TRIAL_DAYS) : 0;
   const goals = [['build', 'Build muscle', 'Rugby, lifting, bulking. 2g protein per kilo, calories up.'], ['lean', 'Stay lean and strong', 'Training most days, not bulking.'], ['lose', 'Lose fat, keep muscle', 'Calories down, protein high so you stay full.'], ['eatwell', 'Just eat well', 'Healthy, cheap, sorted. No targets to chase.']];
@@ -2569,7 +2578,7 @@ function introStep(n) {
   const budgets = [30, 40, 50, 60];
   const step = {
     0: `<div class="wl" style="position:relative">${cloud.enabled && !cloud.user ? '<button class="back" data-action="account" data-mode="signin" style="position:absolute;top:-6px;right:0;padding:10px 0 10px 14px;text-align:right">Sign in</button>' : ''}<span class="wlmark" aria-label="Fuel">FU<b>£</b>L</span>${freeDays ? `<span class="wl-badge">${S.trial?.codeName ? esc(S.trial.codeName) + '\u2019s code · ' : ''}Free for ${freeDays} days</span>` : ''}<h1>A week of meals, sorted on Sunday.</h1><p>Plan high-protein meals, shop at the cheapest price, cook once.</p><div class="wl-arc">${arc}</div><span class="ring"><button class="go" data-action="intro-start">Build my week</button></span><p class="wl-fine">${freeDays ? 'No account. No card.' : 'Five quick questions.'}</p></div>`,
-    1: `${gateInstallHint()}<h1>What's the goal?</h1><p>This sets your daily protein and calorie targets. You can change them any time.</p>${goals.map(([k, t, d]) => `<button class="opt ${picked === k ? 'on' : ''}" data-action="intro-goal" data-goal="${k}">${t}<small>${d}</small></button>`).join('')}`,
+    1: `${INTRO.redo ? '' : gateInstallHint()}<h1>What's the goal?</h1><p>This sets your daily protein and calorie targets. You can change them any time.</p>${goals.map(([k, t, d]) => `<button class="opt ${picked === k ? 'on' : ''}" data-action="intro-goal" data-goal="${k}">${t}<small>${d}</small></button>`).join('')}${INTRO.redo ? '<button class="back" data-action="calc-close">Cancel</button>' : ''}`,
     2: bodyStep(),
     3: activityStep(),
     4: numbersStep(),
@@ -2664,13 +2673,13 @@ function numbersStep() {
   return `<h1 class="one">Your daily numbers.</h1><div class="nm-main"><span>Maintenance calories</span><b>${num(e.maintenance)}<em>kcal</em></b><small>What you use in a day. Eat this and your weight stays the same.</small></div>
     <div class="nm-card onp"><div class="nm-head"><span>Your daily target</span><i>${chip}</i></div><b class="nm-big">${num(e.kcal, e.maintenance)}<em>kcal</em></b><div class="nm-bar" aria-hidden="true">${parts.map(([k, , g, per]) => `<i class="${k}" style="flex:${g * per} 0 0"></i>`).join('')}</div>
     <div class="nm-macros">${parts.map(([k, l, g]) => `<div><span class="${k}">${l}</span><b>${num(g)}<em>g</em></b></div>`).join('')}</div></div>
-    <p class="nm-why">${numbersWhy(e, goal)}</p><button class="go" data-action="intro-targets">Use these targets</button><p class="nm-fine">An estimate, not medical advice. If you are pregnant, breastfeeding, have a medical condition or have had an eating disorder, ask your GP first.</p><button class="back" data-action="intro-back">Back</button>`;
+    <p class="nm-why">${numbersWhy(e, goal)}${INTRO.redo ? ` Until now: ${(S.settings.kcalTarget || 0).toLocaleString()} kcal and ${S.settings.proteinTarget}g protein.` : ''}</p><button class="go" data-action="intro-targets">Use these targets</button><p class="nm-fine">An estimate, not medical advice. If you are pregnant, breastfeeding, have a medical condition or have had an eating disorder, ask your GP first.</p><button class="back" data-action="intro-back">Back</button>${INTRO.redo ? '<button class="back" data-action="calc-close">Keep my old targets</button>' : ''}`;
 }
 // Saved with the other settings, so they are in the account copy and the backup too. Carbs and fat are worked out from these two whenever they are shown.
 function useNumbers() {
-  const e = introNumbers(); if (!e) return; const st = S.settings, { hu, wu, ...b } = INTRO.body; Object.assign(st, P.tidyBody(b), { kcalTarget: e.kcal, proteinTarget: e.prot });
+  const e = introNumbers(); if (!e) return; const st = S.settings, { hu, wu, ...b } = INTRO.body; Object.assign(st, P.tidyBody(b)); if (INTRO.redo) { if (INTRO.goal) st.goal = INTRO.goal; delete S.weightAsk; } else Object.assign(st, { kcalTarget: e.kcal, proteinTarget: e.prot }); // redo: the targets go in below, which resizes the week
   if (hu === 'ft') st.heightUnit = 'ft'; else delete st.heightUnit; if (wu === 'st') st.weightUnit = 'st'; else delete st.weightUnit;
-  bustCaches(); save();
+  bustCaches(); save(); if (INTRO.redo) { closeIntro(); takeTargets(e); render(); }
 }
 // Numbers that run up to their value. The value is already on the page, so with motion switched off, or no frames, it simply stays.
 function tickUp(root) {
@@ -3005,12 +3014,15 @@ function onAction(e) {
   else if (a === 'go-tab') { if (S.tab === 'plan' && el.dataset.to !== 'plan') firstPaywall(); if (el.dataset.week && S.weeks[el.dataset.week]) S.activeWeek = el.dataset.week; if (el.dataset.to !== S.tab) pantryBase = null; const deeper = SUB_SCREENS.includes(el.dataset.to) && !SUB_SCREENS.includes(S.tab); if (deeper) S.prevTab = S.tab; if (el.dataset.to === 'cook') cookView = null; S.tab = el.dataset.to; planAdd = null; save(); render({ top: true, anim: deeper ? 'push' : '' }); if (S.tab === 'lockin') LOCK.opened(); }
   else if (a === 'scroll-pick') { const v = document.getElementById('view'), h = document.getElementById('pick-head'); if (h) v.scrollTo({ top: v.scrollTop + h.getBoundingClientRect().top - v.getBoundingClientRect().top - 6 }); }
   else if (a === 'intro') openIntro();
-  else if (a === 'intro-goal') { INTRO.goal = el.dataset.goal; S.settings.goal = INTRO.goal; bustCaches(); save(); introStep(2); }
+  else if (a === 'calc-start') { S.settings.calcAsked = true; save(); openRedo(); }
+  else if (a === 'calc-no') { S.settings.calcAsked = true; save(); render(); toast('No problem. It is in Settings if you change your mind.', 3500); }
+  else if (a === 'calc-close') { closeIntro(); render(); }
+  else if (a === 'intro-goal') { INTRO.goal = el.dataset.goal; if (!INTRO.redo) { S.settings.goal = INTRO.goal; bustCaches(); save(); } introStep(2); }
   else if (a === 'intro-sex') { INTRO.body.sex = el.dataset.v; haptic('tick'); el.parentElement.querySelectorAll('.opt').forEach((b) => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); }); }
   else if (a === 'intro-unit') { INTRO.body[el.dataset.k] = el.dataset.v; haptic('tick'); redrawDial(el.dataset.k === 'hu' ? 'height' : 'weight'); }
   else if (a === 'intro-body') { const no = P.bodyProblem(INTRO.body); if (no) { toast(bodyAsk(no), 3500); haptic('warn'); nudgeDial(no); return; } hideHint(); Object.assign(INTRO.body, P.tidyBody(INTRO.body)); introStep(3); }
   else if (a === 'intro-activity') { INTRO.body.activity = el.dataset.v; introStep(4); }
-  else if (a === 'intro-targets') { useNumbers(); introStep(5); }
+  else if (a === 'intro-targets') { useNumbers(); if (!INTRO.redo) introStep(5); }
   else if (a === 'intro-budget') { S.settings.budget = +el.dataset.budget; delete S.loan; save(); introStep(6); }
   else if (a === 'intro-budget-custom') {
     const l = +document.getElementById('intro-loan-left')?.value, u = document.getElementById('intro-loan-until')?.value;

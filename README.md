@@ -49,7 +49,7 @@ may ever be committed: see "Secrets" below.
 | `supabase/functions/revenuecat-webhook/` | Draft webhook for Apple In-App Purchase, with creator commission (`sales.mjs`). Not deployed. |
 | `supabase/tests/` | Tests for the SQL on a real Postgres in Node (PGlite). How to run them is below. |
 | `supabase/config.toml` | Supabase CLI config (local defaults; secrets are `env(...)` references, not values). |
-| `tools/hardening-setup.sh`, `growth-setup.sh`, `growth-2-setup.sh`, `growth-3-setup.sh` | One-off installers for the SQL above: they put the file on the clipboard, open Supabase's SQL editor, and check it went in. For the v110 launch follow `LAUNCH-STEPS.md` instead: `hardening-setup.sh` skips the SQL when any earlier copy is in. |
+| `tools/hardening-setup.sh`, `growth-setup.sh`, `growth-2-setup.sh`, `growth-3-setup.sh` | One-off installers for the SQL above: they put the file on the clipboard, open Supabase's SQL editor, and check it went in. For the v111 launch follow `LAUNCH-STEPS.md` instead: `hardening-setup.sh` skips the SQL when any earlier copy is in. |
 | `tools/set-stripe-secret.sh` | Stores the Stripe webhook signing secret in Supabase from the clipboard, so it is never typed or saved. |
 | `tools/prices/` | Supermarket price-refresh tooling. Its `README.md` is the routine. |
 | `tools/shots/`, `tools/compact/` | Screenshot / screen-recording scripts (need Playwright) and a CSS density experiment. |
@@ -58,12 +58,12 @@ may ever be committed: see "Secrets" below.
 | `.github/workflows/tests.yml` | Runs that check and the database tests on every pull request. |
 | `SETUP-CLOUD.md` | The original Supabase set-up guide, kept as history. |
 | `IOS-APP-STORE.md` | Where the App Store work stands. |
-| `LAUNCH-STEPS.md` | What Cameron does to launch v110: website, then App Store. |
+| `LAUNCH-STEPS.md` | What Cameron does to launch v111: website, then App Store. |
 
 ## Tests
 
 ```sh
-cd app && node --test tests/*.mjs        # 708 app tests; or `npm test` from the root
+cd app && node --test tests/*.mjs        # 715 app tests; or `npm test` from the root
 npm run check                            # the same tests plus the syntax and file checks
 
 # the database tests need PGlite, which is not a dependency of this repo:
